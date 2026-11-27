@@ -104,12 +104,19 @@ const RESIZE_HANDLE_STYLE: Record<
 };
 
 type DragSession = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
   ids: string[];
   offsets: Record<
     string,
     {
       centerX: number;
       centerY: number;
+      ghostWidth: number;
+      ghostHeight: number;
+      rotation: number;
       pdfWidth: number;
       pdfHeight: number;
     }
@@ -153,16 +160,16 @@ function createDragGhost(
   ghost.style.position = "fixed";
   ghost.style.left = "0px";
   ghost.style.top = "0px";
-  ghost.style.width = `${rect.width}px`;
-  ghost.style.height = `${rect.height}px`;
+  ghost.style.width = `${node.offsetWidth}px`;
+  ghost.style.height = `${node.offsetHeight}px`;
   ghost.style.margin = "0";
   ghost.style.pointerEvents = "none";
   ghost.style.zIndex = "2147483647";
-  ghost.style.opacity = "0.92";
+  ghost.style.opacity = node.style.opacity || "1";
   ghost.style.transition = "none";
   ghost.style.willChange = "transform";
   ghost.style.transform =
-    `translate3d(${rect.left}px, ${rect.top}px, 0)`;
+    `translate3d(${rect.left + rect.width / 2 - node.offsetWidth / 2}px, ${rect.top + rect.height / 2 - node.offsetHeight / 2}px, 0) ${node.style.transform || ""}`;
   ghost.style.cursor = "grabbing";
 
   document.body.appendChild(
@@ -593,13 +600,13 @@ export function AnnotationLayer(
             ? { clientX, clientY }
             : dragPointerRef.current;
 
-        if (!cancelled && session && pointer) {
+        if (!cancelled && session && pointer && (session.moved || Math.hypot(pointer.clientX - session.startX, pointer.clientY - session.startY) >= 3)) {
           const target = findPageLayerAtPoint(
             pointer.clientX,
             pointer.clientY,
           );
 
-          if (target) {
+          if (target && target.distance === 0) {
             props.onUpdateElements(
               new Set(session.ids),
               (element) => {
@@ -630,8 +637,8 @@ export function AnnotationLayer(
 
                 return {
                   pageId: target.pageId,
-                  x: point.x - offset.pdfWidth / 2,
-                  y: point.y - offset.pdfHeight / 2,
+                  x: Math.max(0, Math.min(target.pageWidth - offset.pdfWidth, point.x - offset.pdfWidth / 2)),
+                  y: Math.max(0, Math.min(target.pageHeight - offset.pdfHeight, point.y - offset.pdfHeight / 2)),
                 };
               },
             );
@@ -658,10 +665,9 @@ export function AnnotationLayer(
       const session =
         dragSessionRef.current;
 
-      if (!session) {
-        return;
-      }
-
+      if (!session || event.pointerId !== session.pointerId) return;
+      if (!session.moved && Math.hypot(event.clientX - session.startX, event.clientY - session.startY) < 3) return;
+      session.moved = true;
       dragPointerRef.current = {
         clientX: event.clientX,
         clientY: event.clientY,
@@ -706,21 +712,18 @@ export function AnnotationLayer(
             ghost.style.transform =
               `translate3d(${
                 pointer.clientX -
-                offset.centerX
+                offset.centerX - offset.ghostWidth / 2
               }px, ${
                 pointer.clientY -
-                offset.centerY
-              }px, 0)`;
+                offset.centerY - offset.ghostHeight / 2
+              }px, 0) rotate(${offset.rotation}deg)`;
           }
         });
     };
 
-    const onPointerUp = (event: PointerEvent) =>
-      finishCrossPageDrag(
-        false,
-        event.clientX,
-        event.clientY,
-      );
+    const onPointerUp = (event: PointerEvent) => {
+      if (dragSessionRef.current?.pointerId === event.pointerId) finishCrossPageDrag(false, event.clientX, event.clientY);
+    };
 
     const onPointerCancel = () =>
       finishCrossPageDrag(true);
@@ -828,7 +831,7 @@ export function AnnotationLayer(
     if (
       !props.interactive ||
       props.activeTool !== "select" ||
-      props.editingTextId
+      props.editingTextId || !event.isPrimary || event.button !== 0 || dragSessionRef.current
     ) {
       return;
     }
@@ -926,6 +929,9 @@ export function AnnotationLayer(
             event.clientX - centerX,
           centerY:
             event.clientY - centerY,
+          ghostWidth: node.offsetWidth,
+          ghostHeight: node.offsetHeight,
+          rotation: item.rotation || 0,
           pdfWidth: item.width,
           pdfHeight: item.height,
         };
@@ -958,6 +964,10 @@ export function AnnotationLayer(
     };
 
     dragSessionRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
       ids: created,
       offsets,
       ghosts,
@@ -2015,6 +2025,8 @@ export function AnnotationLayer(
             {
               position:
                 "absolute",
+              touchAction: props.activeTool === "select" ? "none" : undefined,
+              cursor: props.activeTool === "select" ? "grab" : undefined,
               left:
                 screenRect.left,
               top:
