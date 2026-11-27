@@ -39,6 +39,8 @@ import {
 import { cn } from "@/lib/utils";
 import {
   FONT_OPTIONS,
+  resizeElementDimension,
+  elementKeepsAspectRatio,
   type AnyElement,
   type ImageElement,
   type ShapeElement,
@@ -1211,270 +1213,19 @@ export function Toolbar(props: Props) {
 
                 <NumberField
                   label="W"
-                  value={
-                    props
-                      .shapeDefaults
-                      .strokeWidth
-                  }
-                  min={1}
-                  max={40}
-                  width="w-12"
-                  onChange={(
-                    strokeWidth,
-                  ) =>
-                    props.setShapeDefaults(
-                      {
-                        ...props.shapeDefaults,
-                        strokeWidth:
-                          Math.max(
-                            1,
-                            Math.min(
-                              40,
-                              strokeWidth ||
-                                1,
-                            ),
-                          ),
-                      },
-                    )
-                  }
-                />
-
-                <select
-                  value={
-                    props.shapeDefaults
-                      .dash
-                  }
-                  onChange={(event) =>
-                    props.setShapeDefaults(
-                      {
-                        ...props.shapeDefaults,
-                        dash:
-                          event.target
-                            .value as ShapeDash,
-                      },
-                    )
-                  }
-                  className="h-8 rounded-xl border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  <option value="solid">
-                    Solid
-                  </option>
-                  <option value="dashed">
-                    Dashed
-                  </option>
-                  <option value="dotted">
-                    Dotted
-                  </option>
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    props.setShapeDefaults(
-                      {
-                        ...props.shapeDefaults,
-                        fill:
-                          props
-                            .shapeDefaults
-                            .fill ===
-                          null
-                            ? "#ffffff"
-                            : null,
-                      },
-                    )
-                  }
-                  className={cn(
-                    "rounded-xl px-3 py-1.5 text-[10px] font-medium transition-colors",
-                    props.shapeDefaults
-                      .fill === null
-                      ? "hover:bg-slate-100 dark:hover:bg-slate-800"
-                      : "bg-red-50 text-[#DC2626] dark:bg-red-500/15 dark:text-red-300",
-                  )}
-                >
-                  {props.shapeDefaults
-                    .fill === null
-                    ? "No fill"
-                    : "Fill"}
-                </button>
-
-                <ColorButton
-                  value={
-                    props.shapeDefaults
-                      .fill ??
-                    "#ffffff"
-                  }
-                  title="Fill color"
-                  disabled={
-                    props.shapeDefaults
-                      .fill ===
-                    null
-                  }
-                  onChange={(fill) =>
-                    props.setShapeDefaults(
-                      {
-                        ...props.shapeDefaults,
-                        fill,
-                      },
-                    )
-                  }
-                />
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================
-          SELECTED ELEMENT PROPERTIES
-          THIS IS THE IMPORTANT PART:
-          normal document flow, never fixed over PDF.
-      ====================================================== */}
-      {hasSelection && (
-        <div className="relative z-30 shrink-0 border-b border-slate-200/80 bg-white/95 px-3 py-2 shadow-sm backdrop-blur dark:border-slate-800/80 dark:bg-slate-950/95">
-          <div
-            className="mx-auto flex max-h-[24dvh] max-w-[1500px] flex-wrap items-center gap-1.5 overflow-y-auto"
-            onPointerDown={(event) =>
-              event.stopPropagation()
-            }
-          >
-            {multi && (
-              <>
-                <span className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  {
-                    props.selectedElements
-                      .length
-                  }{" "}
-                  selected
-                </span>
-
-                <Divider />
-
-                <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
-                  <SmallButton
-                    icon={
-                      <AlignLeft />
-                    }
-                    title="Align left"
-                    onClick={() =>
-                      props.onAlign(
-                        "left",
-                      )
-                    }
-                  />
-
-                  <SmallButton
-                    icon={
-                      <AlignCenter />
-                    }
-                    title="Align center"
-                    onClick={() =>
-                      props.onAlign(
-                        "center",
-                      )
-                    }
-                  />
-
-                  <SmallButton
-                    icon={
-                      <AlignRight />
-                    }
-                    title="Align right"
-                    onClick={() =>
-                      props.onAlign(
-                        "right",
-                      )
-                    }
-                  />
-
-                  <SmallButton
-                    icon={
-                      <AlignHorizontalDistributeCenter />
-                    }
-                    title="Distribute horizontally"
-                    onClick={() =>
-                      props.onDistribute(
-                        "horizontal",
-                      )
-                    }
-                  />
-                </div>
-
-                <Divider />
-
-                <SmallButton
-                  icon={<Copy />}
-                  title="Duplicate"
-                  onClick={
-                    props.onDuplicate
-                  }
-                />
-
-                <SmallButton
-                  icon={<Trash2 />}
-                  title="Delete"
-                  onClick={
-                    props.onDelete
-                  }
-                />
-              </>
-            )}
-
-            {single && (
-              <>
-                <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
-                  <SmallButton
-                    icon={<Copy />}
-                    title="Duplicate"
-                    onClick={
-                      props.onDuplicate
-                    }
-                  />
-
-                  <SmallButton
-                    icon={<Trash2 />}
-                    title="Delete"
-                    onClick={
-                      props.onDelete
-                    }
-                  />
-                </div>
-
-                <NumberField
-                  label="W"
                   value={Number(single.width.toFixed(1))}
-                  min={16}
-                  onChange={(width) =>
-                    props.onUpdateElement(
-                      single.id,
-                      {
-                        width: Math.max(
-                          16,
-                          width ||
-                            16,
-                        ),
-                      },
-                    )
-                  }
+                  min={1}
+                  max={14400}
+                  onChange={width => props.onUpdateElement(single.id, resizeElementDimension(single, "width", width))}
                 />
-
                 <NumberField
                   label="H"
                   value={Number(single.height.toFixed(1))}
-                  min={16}
-                  onChange={(height) =>
-                    props.onUpdateElement(
-                      single.id,
-                      {
-                        height:
-                          Math.max(
-                            16,
-                            height ||
-                              16,
-                          ),
-                      },
-                    )
-                  }
+                  min={1}
+                  max={14400}
+                  onChange={height => props.onUpdateElement(single.id, resizeElementDimension(single, "height", height))}
                 />
+                {elementKeepsAspectRatio(single) && <span className="shrink-0 text-[10px] font-medium text-slate-500 dark:text-slate-400" title="Width and height scale together">Ratio locked</span>}
 
                 <NumberField
                   label="O"

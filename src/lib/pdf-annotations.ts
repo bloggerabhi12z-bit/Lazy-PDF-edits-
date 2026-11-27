@@ -8,7 +8,7 @@ import { pdfBottomY } from "@/lib/pdf-editor-coordinates";
  * Export coordinates are stored in unrotated page space and share the same
  * coordinate helpers as the on-screen AnnotationLayer. Page /Rotate is left to
  * pdf-lib/pdf.js so both paths use the same page-space origin and dimensions.
- * - Freehand pen strokes can be moved but not resized or rotated.
+ * - Freehand pen strokes can be moved, proportionally resized and rotated.
  * - Image "crop" is not implemented — replace / rotate / opacity are.
  * - Typed signatures use a standard italic serif font (no real handwriting
  *   font embedded).
@@ -162,7 +162,36 @@ export type AnyElement =
 
 export const FONT_OPTIONS = ["Helvetica", "TimesRoman", "Courier"] as const;
 
-export const ROTATABLE_TYPES = new Set<ElementType>(["text", "rect", "ellipse", "line", "arrow", "triangle", "star", "rounded-rect", "speech", "image"]);
+export const ROTATABLE_TYPES = new Set<ElementType>(["text", "rect", "ellipse", "line", "arrow", "triangle", "star", "rounded-rect", "speech", "image", "draw"]);
+
+/** Shared geometry for both handle dragging and numeric dimension controls. */
+export function elementKeepsAspectRatio(element: AnyElement): boolean {
+  return element.type === "image" || element.type === "draw" || element.type === "field-checkbox" || element.type === "field-radio";
+}
+
+export function resizedContent(element: AnyElement, width: number, height: number): Partial<AnyElement> {
+  const sx = width / Math.max(0.01, element.width);
+  const sy = height / Math.max(0.01, element.height);
+  if (element.type === "draw") {
+    return {
+      width, height,
+      points: element.points.map(point => ({ x: point.x * sx, y: point.y * sy })),
+      strokeWidth: Math.max(0.25, element.strokeWidth * Math.sqrt(sx * sy)),
+    } as Partial<DrawElement>;
+  }
+  return { width, height };
+}
+
+/** Resize through the properties bar without distorting pictures or drawings. */
+export function resizeElementDimension(element: AnyElement, axis: "width" | "height", value: number): Partial<AnyElement> {
+  if (!Number.isFinite(value)) return {};
+  const size = Math.max(1, Math.min(14400, value));
+  const factor = size / Math.max(0.01, element[axis]);
+  const locked = elementKeepsAspectRatio(element);
+  const width = axis === "width" ? size : locked ? element.width * factor : element.width;
+  const height = axis === "height" ? size : locked ? element.height * factor : element.height;
+  return resizedContent(element, width, height);
+}
 
 let uidCounter = 0;
 export function makeId(prefix: string) {

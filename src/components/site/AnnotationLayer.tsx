@@ -1987,11 +1987,7 @@ export function AnnotationLayer(
             isOnlySelected &&
             props.activeTool ===
               "select" &&
-            element.type !==
-              "draw" &&
-            !element.type.startsWith(
-              "field-",
-            );
+            !isEditingThis;
 
           const shape =
             element as ShapeElement & {
@@ -3185,6 +3181,7 @@ export function AnnotationLayer(
                       }
                       role="button"
                       aria-label={`Resize ${handle}`}
+                      title="Drag to resize"
                       onPointerDown={(
                         event,
                       ) =>
@@ -3200,9 +3197,10 @@ export function AnnotationLayer(
                         ...RESIZE_HANDLE_STYLE[
                           handle
                         ],
-                        width: 10,
-                        height: 10,
-                        borderRadius: 3,
+                        width: 14,
+                        height: 14,
+                        boxSizing: "border-box",
+                        borderRadius: 4,
                         background:
                           "#ffffff",
                         border:

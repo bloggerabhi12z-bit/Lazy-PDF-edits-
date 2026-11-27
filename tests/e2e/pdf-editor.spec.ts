@@ -206,3 +206,32 @@ test('freehand drawing is immediately movable and undo restores its position', a
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect.poll(async () => Math.abs(((await object.boundingBox())?.x ?? 0) - before.x)).toBeLessThan(2);
 });
+
+
+test('drawings resize proportionally and undo restores their original bounds', async ({ page }, testInfo) => {
+  const fixture = await writeFixture(testInfo.outputPath('resize-drawing'));
+  await openEditor(page, fixture.sourcePdf);
+  await page.getByRole('button', { name: 'Draw', exact: true }).click();
+  const box = await pageBox(page);
+  await page.mouse.move(box.x + box.width * .2, box.y + box.height * .15);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .35, box.y + box.height * .22, { steps: 15 });
+  await page.mouse.up();
+  const object = page.locator('[data-element-id]').first();
+  await expect(object).toBeVisible();
+  const before = await object.boundingBox();
+  const handle = object.getByRole('button', { name: 'Resize se', exact: true });
+  await expect(handle).toBeVisible();
+  const h = await handle.boundingBox();
+  if (!before || !h) throw new Error('Resize geometry unavailable');
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2 + 45, h.y + h.height / 2 + 30, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(async () => (await object.boundingBox())?.width ?? 0).toBeGreaterThan(before.width + 20);
+  const after = await object.boundingBox();
+  if (!after) throw new Error('Resized drawing unavailable');
+  expect(Math.abs(after.width / after.height - before.width / before.height)).toBeLessThan(.05);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect.poll(async () => Math.abs(((await object.boundingBox())?.width ?? 0) - before.width)).toBeLessThan(2);
+});

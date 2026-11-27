@@ -5,10 +5,7 @@ import {
   useReducer,
   useRef,
 } from "react";
-import type {
-  AnyElement,
-  TextElement,
-} from "@/lib/pdf-annotations";
+import { elementKeepsAspectRatio, resizedContent, type AnyElement, type TextElement } from "@/lib/pdf-annotations";
 import {
   elementScreenRect,
   rotateVector,
@@ -53,6 +50,7 @@ export type TransformInteraction =
       };
       startRotation: number;
       startFontSize?: number;
+      startElement: AnyElement;
       startClient: {
         x: number;
         y: number;
@@ -107,6 +105,7 @@ type TransformAction =
       };
       startRotation: number;
       startFontSize?: number;
+      startElement: AnyElement;
       startClient: {
         x: number;
         y: number;
@@ -176,6 +175,7 @@ export function transformReducer(
           action.startRotation,
         startFontSize:
           action.startFontSize,
+        startElement: action.startElement,
         startClient:
           action.startClient,
         latestClient:
@@ -234,6 +234,8 @@ function applyResizeHandle(
   },
   localDx: number,
   localDy: number,
+  proportional: boolean,
+  minSize: number,
 ) {
   let x = start.x;
   let y = start.y;
@@ -264,27 +266,24 @@ function applyResizeHandle(
       start.height + localDy;
   }
 
-  if (width < MIN_ELEMENT_SIZE) {
-    if (handle.includes("w")) {
-      x -=
-        MIN_ELEMENT_SIZE -
-        width;
-    }
-
-    width =
-      MIN_ELEMENT_SIZE;
+  if (proportional) {
+    const sx = width / Math.max(0.01, start.width);
+    const sy = height / Math.max(0.01, start.height);
+    const isHorizontal = handle.includes("w") || handle.includes("e");
+    const isVertical = handle.includes("n") || handle.includes("s");
+    const factor = isHorizontal && isVertical ? (Math.abs(sx - 1) >= Math.abs(sy - 1) ? sx : sy) : isHorizontal ? sx : sy;
+    // A horizontal or vertical pen line can have one dimension of just 1pt.
+    const minimum = Math.min(1, Math.max(minSize / Math.max(start.width, 0.01), minSize / Math.max(start.height, 0.01)));
+    const safeFactor = Math.min(14400 / Math.max(start.width, start.height, 1), Math.max(minimum, factor));
+    width = start.width * safeFactor;
+    height = start.height * safeFactor;
+  } else {
+    width = Math.max(minSize, Math.min(14400, width));
+    height = Math.max(minSize, Math.min(14400, height));
   }
-
-  if (height < MIN_ELEMENT_SIZE) {
-    if (handle.includes("n")) {
-      y -=
-        MIN_ELEMENT_SIZE -
-        height;
-    }
-
-    height =
-      MIN_ELEMENT_SIZE;
-  }
+  // Keep the opposite edge/corner fixed; side handles grow around the center.
+  x = handle.includes("w") ? start.x + start.width - width : handle.includes("e") ? start.x : start.x + (start.width - width) / 2;
+  y = handle.includes("n") ? start.y + start.height - height : handle.includes("s") ? start.y : start.y + (start.height - height) / 2;
 
   return {
     x,
@@ -415,6 +414,7 @@ export function useElementTransform(
           startRotation:
             element.rotation ||
             0,
+          startElement: element,
           startFontSize:
             element.type === "text"
               ? (
@@ -904,7 +904,6 @@ function resizePatch(
       dxScreen,
       dyScreen,
       -(
-        pageRotation +
         interaction.startRotation
       ),
     );
@@ -915,15 +914,22 @@ function resizePatch(
       interaction.start,
       dx,
       dy,
+      elementKeepsAspectRatio(interaction.startElement),
+      interaction.startElement.type === "draw" ? 1 : MIN_ELEMENT_SIZE,
     );
 
-  const patch: Partial<AnyElement> =
-    {
-      x: box.x,
-      y: box.y,
-      width: box.width,
-      height: box.height,
-    };
+  // Translate the change in local center into unrotated PDF coordinates.
+  // The displayed object is rotated around its center.
+  const centerDelta = rotateVector(
+    box.x + box.width / 2 - interaction.start.x - interaction.start.width / 2,
+    box.y + box.height / 2 - interaction.start.y - interaction.start.height / 2,
+    interaction.startRotation - pageRotation,
+  );
+  const patch: Partial<AnyElement> = {
+    ...resizedContent(interaction.startElement, box.width, box.height),
+    x: interaction.start.x + interaction.start.width / 2 + centerDelta.dx - box.width / 2,
+    y: interaction.start.y + interaction.start.height / 2 + centerDelta.dy - box.height / 2,
+  };
 
   if (
     interaction.startFontSize &&
