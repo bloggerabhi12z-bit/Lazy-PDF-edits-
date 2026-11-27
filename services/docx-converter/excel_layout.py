@@ -53,28 +53,34 @@ try:
     for sheet, area in visible:
         ranges = sheet.queryContentCells(STRING)
         for region in ranges.getRangeAddresses():
-            for row in range(region.StartRow, region.EndRow + 1):
-                for col in range(region.StartColumn, region.EndColumn + 1):
-                    cell = sheet.getCellByPosition(col, row)
-                    text = cell.getString()
-                    if not re.fullmatch(r'https?://[^\s<>"]+', text, re.IGNORECASE):
-                        continue
-                    try:
-                        parsed = urlsplit(text)
-                        if not parsed.hostname or parsed.username or parsed.password:
+            # Read bounded blocks in one UNO call, rather than crossing the
+            # process boundary twice for every ordinary text cell.
+            columns = region.EndColumn - region.StartColumn + 1
+            block_rows = max(1, min(128, 8192 // columns))
+            for first in range(region.StartRow, region.EndRow + 1, block_rows):
+                last = min(first + block_rows - 1, region.EndRow)
+                values = sheet.getCellRangeByPosition(region.StartColumn, first, region.EndColumn, last).getDataArray()
+                for row_offset, row_values in enumerate(values):
+                    for col_offset, text in enumerate(row_values):
+                        if not isinstance(text, str) or not re.fullmatch(r'https?://[^\s<>"]+', text, re.IGNORECASE):
                             continue
-                    except ValueError:
-                        continue
-                    fields = cell.getTextFields()
-                    if fields.hasElements():
-                        continue
-                    field = doc.createInstance('com.sun.star.text.TextField.URL')
-                    field.URL = text
-                    field.Representation = text
-                    cursor = cell.createTextCursor()
-                    cursor.gotoStart(False)
-                    cursor.gotoEnd(True)
-                    cell.insertTextContent(cursor, field, True)
+                        cell = sheet.getCellByPosition(region.StartColumn + col_offset, first + row_offset)
+                        try:
+                            parsed = urlsplit(text)
+                            if not parsed.hostname or parsed.username or parsed.password:
+                                continue
+                        except ValueError:
+                            continue
+                        fields = cell.getTextFields()
+                        if fields.hasElements():
+                            continue
+                        field = doc.createInstance('com.sun.star.text.TextField.URL')
+                        field.URL = text
+                        field.Representation = text
+                        cursor = cell.createTextCursor()
+                        cursor.gotoStart(False)
+                        cursor.gotoEnd(True)
+                        cell.insertTextContent(cursor, field, True)
     filter_data = (prop('UseTaggedPDF', True), prop('ExportBookmarks', True))
     doc.storeToURL(uno.systemPathToFileUrl(output), (prop('FilterName','calc_pdf_Export'),prop('FilterData',uno.Any('[]com.sun.star.beans.PropertyValue',filter_data)),prop('Overwrite',True)))
 finally:

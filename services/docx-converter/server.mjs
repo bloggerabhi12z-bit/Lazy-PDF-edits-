@@ -86,7 +86,21 @@ function isAuthorized(req) {
   return provided === CONVERTER_SECRET;
 }
 
+let officeCheck;
 async function findLibreOffice() {
+  if (!officeCheck) {
+    officeCheck = probeLibreOffice().then(command => {
+      if (!command) officeCheck = undefined;
+      return command;
+    }, error => {
+      officeCheck = undefined;
+      throw error;
+    });
+  }
+  return officeCheck;
+}
+
+async function probeLibreOffice() {
   const commands = [
     process.env.LIBREOFFICE_PATH,
     "libreoffice",
@@ -137,17 +151,10 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
   const input = join(root, "document" + extension);
   const output = join(root, "document.pdf");
 
-  await mkdir(profile, { recursive: true });
-  await writeFile(input, docx);
-
-  const libreOffice = await findLibreOffice();
+  try {
+  const [, , libreOffice] = await Promise.all([mkdir(profile, { recursive: true }), writeFile(input, docx), findLibreOffice()]);
 
   if (!libreOffice) {
-    await rm(root, {
-      recursive: true,
-      force: true,
-    });
-
     const error = new Error(
       "LibreOffice is not available on the conversion worker.",
     );
@@ -157,7 +164,6 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
     throw error;
   }
 
-  try {
     if (kind === "excel") {
       await execFileAsync("/usr/bin/python3", [fileURLToPath(new URL("./excel_layout.py", import.meta.url)), input, output, profile, layout, paper, orientation], { timeout: 45_000, maxBuffer: 1024 * 1024 });
       const { stdout } = await execFileAsync("pdftotext", [output, "-"], { timeout: 5000, maxBuffer: 16 * 1024 * 1024 });
@@ -466,6 +472,7 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  const started = performance.now();
   try {
     const {
       buffer,
@@ -481,6 +488,7 @@ const server = createServer(async (req, res) => {
         layout, paper, orientation,
       );
 
+    console.info("Office conversion completed", { kind: req.url === "/convert-excel" ? "excel" : "word", elapsedMs: Math.round(performance.now() - started) });
     sendPdf(
       res,
       result.pdf,
