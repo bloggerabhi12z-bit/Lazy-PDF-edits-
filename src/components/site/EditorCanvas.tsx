@@ -53,6 +53,11 @@ export function EditorCanvas(props: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 800, h: 600 });
   const [visible, setVisible] = useState<Set<number>>(new Set([0]));
+  const elementsByPage = useMemo(() => {
+    const grouped = new Map<string, AnyElement[]>();
+    for (const el of props.elements) { const list = grouped.get(el.pageId); if (list) list.push(el); else grouped.set(el.pageId, [el]); }
+    return grouped;
+  }, [props.elements]);
 
   useLayoutEffect(() => {
     const el = containerRef.current;
@@ -148,7 +153,7 @@ export function EditorCanvas(props: Props) {
             baseScale={baseScale}
             selectionMode={props.selectionMode}
             onToggleSelect={() => props.onToggleSelect(index)}
-            elements={props.elements.filter((element) => element.pageId === page.id)}
+            elements={elementsByPage.get(page.id) ?? []}
             activeTool={props.activeTool}
             selectedIds={props.selectedIds}
             onSetSelectedIds={props.onSetSelectedIds}
@@ -207,8 +212,6 @@ function PagePane(props: {
   onDuplicateElements: (ids: Set<string>) => void;
   onReplaceElements: (toRemove: string[], toAdd: AnyElement[]) => void;
   onSelectionRectChange: (rect: DOMRect | null) => void;
-  onZoomChange: (zoom: number) => void;
-  onFitWidth: () => void;
   drawStroke: DrawStroke;
   eraserSize: number;
   highlightSettings: HighlightSettings;

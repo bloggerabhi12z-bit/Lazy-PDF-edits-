@@ -65,6 +65,7 @@ type PdfPage = {
     };
   }) => {
     promise: Promise<void>;
+    cancel: () => void;
   };
 
   getTextContent?: () => Promise<{
@@ -76,6 +77,7 @@ type PdfPage = {
 
 type PdfDoc = {
   numPages: number;
+  destroy: () => Promise<void>;
   getPage: (
     index: number,
   ) => Promise<PdfPage>;
@@ -1605,6 +1607,7 @@ function PdfEditorInner({
 
   useEffect(() => {
     let cancelled = false;
+    let openedDoc: PdfDoc | undefined;
 
     setPhase("reading");
     setErrorMsg(null);
@@ -1637,11 +1640,8 @@ function PdfEditorInner({
             file,
           )) as unknown as PdfDoc;
 
-        if (
-          cancelled
-        ) {
-          return;
-        }
+        if (cancelled) { await doc.destroy(); return; }
+        openedDoc = doc;
 
         const draft =
           loadEditorDraft(
@@ -1747,6 +1747,7 @@ function PdfEditorInner({
 
     return () => {
       cancelled = true;
+      void openedDoc?.destroy().catch(() => undefined);
     };
   }, [
     file,
@@ -3043,9 +3044,7 @@ function PdfEditorInner({
         onApply={
           apply
         }
-        onReplace={
-          onReplace
-        }
+        onReplace={() => { if (saveStatus !== "unsaved" || window.confirm("Leave the editor? Unsaved changes may be lost.")) onReplace(); }}
         activeTool={
           activeTool
         }

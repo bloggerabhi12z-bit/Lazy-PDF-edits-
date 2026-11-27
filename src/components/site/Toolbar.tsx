@@ -1896,21 +1896,19 @@ export function Toolbar(props: Props) {
           PAGE PANEL
       ====================================================== */}
       {props.showPagePanel && (
-        <div className="absolute bottom-4 left-4 top-full z-[60] w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="absolute left-2 top-full z-[60] flex max-h-[min(65dvh,600px)] w-[min(240px,calc(100vw-16px))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
               Pages
             </span>
 
             <span className="text-[10px] text-slate-400">
-              {props.current +
-                1}
-              /
-              {props.pages.length}
+              {props.current + 1}/{props.pages.length}
             </span>
+            <SmallButton icon={<X />} title="Close pages" onClick={props.onTogglePagePanel} />
           </div>
 
-          <div className="max-h-[70vh] overflow-auto p-2">
+          <div className="min-h-0 flex-1 overflow-auto p-2">
             {props.pages.map(
               (page, index) => (
                 <div
@@ -1932,14 +1930,10 @@ export function Toolbar(props: Props) {
                     }
                     className="block w-full rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
                   >
-                    {props.thumbs[
-                      index
-                    ] ? (
+                    {!page.isBlank && props.thumbs[page.originalIndex] ? (
                       <img
                         src={
-                          props.thumbs[
-                            index
-                          ]
+                          props.thumbs[page.originalIndex]
                         }
                         alt={`Page ${
                           index + 1
@@ -1948,7 +1942,7 @@ export function Toolbar(props: Props) {
                       />
                     ) : (
                       <div className="grid aspect-[3/4] place-items-center text-[10px] text-slate-400">
-                        Blank page
+                        {page.isBlank ? "Blank page" : `Page ${index + 1} · preview unavailable`}
                       </div>
                     )}
                   </button>

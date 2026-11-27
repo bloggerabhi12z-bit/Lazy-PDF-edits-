@@ -170,3 +170,16 @@ test('form controls export as real AcroForm fields', async ({ page }, testInfo) 
   expect(fields).toHaveLength(1);
   expect(fields[0]?.getName()).toContain('checkbox');
 });
+
+
+test('mobile editor fits the page and exposes page navigation', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fixture = await writeFixture(testInfo.outputPath('mobile'));
+  await openEditor(page, fixture.sourcePdf);
+  await page.getByRole('button', { name: 'Fit width' }).click();
+  await expect.poll(async () => (await pageBox(page)).width).toBeLessThanOrEqual(390);
+  await page.getByRole('button', { name: 'Fit page' }).click();
+  await page.getByRole('button', { name: 'Pages', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Close pages' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close pages' }).click();
+});
