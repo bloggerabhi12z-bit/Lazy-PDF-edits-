@@ -1232,14 +1232,16 @@ export function ExcelToPdfTool() {
         throw new Error("The workbook produced no printable content.");
       }
       let smallText = false;
-      const previewPdf = await loadPdf(new File([blob], "preview.pdf", { type: "application/pdf" }));
+      try {
+      const previewPdf = await loadPdf(new File([blob], "preview.pdf", { type: "application/pdf" })) as unknown as { numPages: number; getPage(n: number): Promise<{ getTextContent(): Promise<{ items: Array<{ str?: string; transform?: number[] }> }> }> ; destroy(): Promise<void> };
       try {
         for (let n = 1; n <= Math.min(previewPdf.numPages, 8); n++) {
           const page = await previewPdf.getPage(n);
           const content = await page.getTextContent();
-          if (content.items.some(item => "str" in item && item.str.trim().length > 3 && Math.hypot(item.transform[2], item.transform[3]) < 8)) smallText = true;
+          if (content.items.some(item => item.str && item.str.trim().length > 3 && item.transform && Math.hypot(item.transform[2], item.transform[3]) < 8)) smallText = true;
         }
       } finally { await previewPdf.destroy(); }
+      } catch { /* Readability inspection is advisory; preserve valid output. */ }
       setResult({ pages: pdf.getPageCount(), smallText, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
