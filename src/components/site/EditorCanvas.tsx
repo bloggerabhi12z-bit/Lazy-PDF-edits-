@@ -156,7 +156,7 @@ export function EditorCanvas(props: Props) {
   }
 
   return (
-    <div ref={containerRef} onPointerDown={onContainerPointerDown} className="relative h-full w-full overflow-auto bg-[#f4f5f7] dark:bg-slate-950" style={{ cursor: props.activeTool === "hand" ? "grab" : undefined }}>
+    <div ref={containerRef} data-editor-scroll-host onPointerDown={onContainerPointerDown} className="relative h-full w-full overflow-auto bg-[#f4f5f7] dark:bg-slate-950" style={{ cursor: props.activeTool === "hand" ? "grab" : undefined }}>
       <div className="flex min-h-full min-w-full w-max flex-col items-center gap-4 px-3 py-4 pb-28 sm:gap-8 sm:px-6 sm:py-8">
         {props.pages.map((page, index) => (
           <PagePane

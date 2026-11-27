@@ -108,6 +108,8 @@ type DragSession = {
   startX: number;
   startY: number;
   moved: boolean;
+  scrollHost: HTMLElement | null;
+  originalOpacity: string[];
   ids: string[];
   offsets: Record<
     string,
@@ -176,7 +178,7 @@ function createDragGhost(
     ghost,
   );
 
-  node.style.visibility = "hidden";
+  ghost.style.visibility = "hidden";
 
   return ghost;
 }
@@ -184,9 +186,10 @@ function createDragGhost(
 function findPageLayerAtPoint(
   clientX: number,
   clientY: number,
+  root: HTMLElement | Document = document,
 ) {
   const layers = Array.from(
-    document.querySelectorAll<HTMLElement>(
+    root.querySelectorAll<HTMLElement>(
       "[data-annotation-layer='true']",
     ),
   );
@@ -580,6 +583,9 @@ export function AnnotationLayer(
       "field-",
     );
 
+  const commitMoveRef = useRef(props.onUpdateElements);
+  commitMoveRef.current = props.onUpdateElements;
+
   const finishCrossPageDrag =
     useCallback(
       (
@@ -604,10 +610,12 @@ export function AnnotationLayer(
           const target = findPageLayerAtPoint(
             pointer.clientX,
             pointer.clientY,
+            session.scrollHost ?? document,
           );
 
-          if (target && target.distance === 0) {
-            props.onUpdateElements(
+          const workspace = session.scrollHost?.getBoundingClientRect();
+          if (target && target.distance === 0 && (!workspace || (pointer.clientX >= workspace.left && pointer.clientX <= workspace.right && pointer.clientY >= workspace.top && pointer.clientY <= workspace.bottom))) {
+            commitMoveRef.current(
               new Set(session.ids),
               (element) => {
                 const offset = session.offsets[element.id];
@@ -645,10 +653,9 @@ export function AnnotationLayer(
           }
         }
 
-        for (const node of session?.originals ?? []) {
-          node.style.visibility = "";
-          node.style.willChange = "";
-        }
+        session?.originals.forEach((node, index) => {
+          node.style.opacity = session.originalOpacity[index];
+        });
 
         for (const ghost of session?.ghosts ?? []) {
           ghost.remove();
@@ -657,76 +664,57 @@ export function AnnotationLayer(
         dragPointerRef.current = null;
         document.body.style.cursor = "";
       },
-      [props.onUpdateElements],
+      [],
     );
 
   useEffect(() => {
-    const onPointerMove = (event: PointerEvent) => {
-      const session =
-        dragSessionRef.current;
-
-      if (!session || event.pointerId !== session.pointerId) return;
-      if (!session.moved && Math.hypot(event.clientX - session.startX, event.clientY - session.startY) < 3) return;
-      session.moved = true;
-      dragPointerRef.current = {
-        clientX: event.clientX,
-        clientY: event.clientY,
-      };
-
-      if (dragRafRef.current !== null) {
-        return;
+    // Only the drag preview moves each frame. React state and undo history
+    // are updated once, when the pointer is released on a document page.
+    const frame = () => {
+      dragRafRef.current = null;
+      const session = dragSessionRef.current;
+      const pointer = dragPointerRef.current;
+      if (!session?.moved || !pointer) return;
+      session.ghosts.forEach((ghost, index) => {
+        const offset = session.offsets[session.ids[index]];
+        ghost.style.transform = `translate3d(${pointer.clientX - offset.centerX - offset.ghostWidth / 2}px, ${pointer.clientY - offset.centerY - offset.ghostHeight / 2}px, 0) rotate(${offset.rotation}deg)`;
+      });
+      const host = session.scrollHost;
+      if (!host) return;
+      const rect = host.getBoundingClientRect();
+      const edge = Math.min(72, rect.height / 4);
+      const speed = (distance: number) => Math.min(22, Math.max(0, (edge - distance) / edge * 22));
+      const inside = pointer.clientX >= rect.left && pointer.clientX <= rect.right && pointer.clientY >= rect.top && pointer.clientY <= rect.bottom;
+      if (!inside) return;
+      const dy = pointer.clientY < rect.top + edge ? -speed(pointer.clientY - rect.top) : pointer.clientY > rect.bottom - edge ? speed(rect.bottom - pointer.clientY) : 0;
+      const dx = pointer.clientX < rect.left + edge ? -speed(pointer.clientX - rect.left) : pointer.clientX > rect.right - edge ? speed(rect.right - pointer.clientX) : 0;
+      if (dx || dy) {
+        const oldX = host.scrollLeft, oldY = host.scrollTop;
+        host.scrollLeft += dx; host.scrollTop += dy;
+        if (host.scrollLeft !== oldX || host.scrollTop !== oldY) dragRafRef.current = requestAnimationFrame(frame);
       }
+    };
 
-      dragRafRef.current =
-        requestAnimationFrame(() => {
-          dragRafRef.current = null;
-
-          const pointer =
-            dragPointerRef.current;
-
-          const currentSession =
-            dragSessionRef.current;
-
-          if (!pointer || !currentSession) {
-            return;
-          }
-
-          for (
-            let index = 0;
-            index < currentSession.ghosts.length;
-            index += 1
-          ) {
-            const ghost =
-              currentSession.ghosts[index];
-
-            const id =
-              currentSession.ids[index];
-
-            const offset =
-              currentSession.offsets[id];
-
-            if (!ghost || !offset) {
-              continue;
-            }
-
-            ghost.style.transform =
-              `translate3d(${
-                pointer.clientX -
-                offset.centerX - offset.ghostWidth / 2
-              }px, ${
-                pointer.clientY -
-                offset.centerY - offset.ghostHeight / 2
-              }px, 0) rotate(${offset.rotation}deg)`;
-          }
-        });
+    const onPointerMove = (event: PointerEvent) => {
+      const session = dragSessionRef.current;
+      if (!session || event.pointerId !== session.pointerId) return;
+      if (!session.moved) {
+        if (Math.hypot(event.clientX - session.startX, event.clientY - session.startY) < 3) return;
+        session.moved = true;
+        session.originals.forEach(node => { node.style.opacity = "0"; });
+        session.ghosts.forEach(ghost => { ghost.style.visibility = "visible"; });
+      }
+      dragPointerRef.current = { clientX: event.clientX, clientY: event.clientY };
+      if (dragRafRef.current === null) dragRafRef.current = requestAnimationFrame(frame);
     };
 
     const onPointerUp = (event: PointerEvent) => {
       if (dragSessionRef.current?.pointerId === event.pointerId) finishCrossPageDrag(false, event.clientX, event.clientY);
     };
 
-    const onPointerCancel = () =>
-      finishCrossPageDrag(true);
+    const onPointerCancel = (event: PointerEvent) => {
+      if (dragSessionRef.current?.pointerId === event.pointerId || !event.isTrusted) finishCrossPageDrag(true);
+    };
 
     const onBlur = () =>
       finishCrossPageDrag(true);
@@ -752,6 +740,7 @@ export function AnnotationLayer(
     );
 
     return () => {
+      finishCrossPageDrag(true);
       window.removeEventListener(
         "pointermove",
         onPointerMove,
@@ -892,6 +881,7 @@ export function AnnotationLayer(
     }
 
     const originals: HTMLElement[] = [];
+    const originalOpacity: string[] = [];
     const ghosts: HTMLElement[] = [];
     const offsets: DragSession["offsets"] = {};
 
@@ -937,6 +927,7 @@ export function AnnotationLayer(
         };
 
         originals.push(node);
+        originalOpacity.push(node.style.opacity);
         ghosts.push(ghost);
 
         return id;
@@ -968,6 +959,8 @@ export function AnnotationLayer(
       startX: event.clientX,
       startY: event.clientY,
       moved: false,
+      scrollHost: layerRef.current?.closest<HTMLElement>("[data-editor-scroll-host]") ?? null,
+      originalOpacity,
       ids: created,
       offsets,
       ghosts,

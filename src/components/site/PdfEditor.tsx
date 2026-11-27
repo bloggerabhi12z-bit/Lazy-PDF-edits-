@@ -630,11 +630,9 @@ function PdfEditorInner({
           ],
         );
 
-        setSelectedIds(
-          new Set([
-            element.id,
-          ]),
-        );
+        setSelectedIds(new Set([element.id]));
+        // Every new object is immediately ready for movement or resizing.
+        setActiveTool("select");
       },
       [
         commit,
@@ -2786,26 +2784,9 @@ function PdfEditorInner({
             return;
           }
 
-          let finalBlob =
-            result.blob;
-
-          try {
-            finalBlob =
-              await stampElements(
-                result.blob,
-                pages,
-                elements,
-              );
-          } catch (error) {
-            console.error(
-              "Stamp failed",
-              error,
-            );
-
-            toast.error(
-              "Saved, but some annotations could not be embedded.",
-            );
-          }
+          // Never report a successful export with missing annotations.
+          // If embedding fails, the outer catch retains all edits for retry.
+          const finalBlob = await stampElements(result.blob, pages, elements);
 
           let thumbUrl:
             | string

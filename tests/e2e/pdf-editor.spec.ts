@@ -183,3 +183,26 @@ test('mobile editor fits the page and exposes page navigation', async ({ page },
   await expect(page.getByRole('button', { name: 'Close pages' })).toBeVisible();
   await page.getByRole('button', { name: 'Close pages' }).click();
 });
+
+
+test('freehand drawing is immediately movable and undo restores its position', async ({ page }, testInfo) => {
+  const fixture = await writeFixture(testInfo.outputPath('move-drawing'));
+  await openEditor(page, fixture.sourcePdf);
+  await page.getByRole('button', { name: 'Draw', exact: true }).click();
+  const box = await pageBox(page);
+  await page.mouse.move(box.x + box.width * .2, box.y + box.height * .15);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .35, box.y + box.height * .22, { steps: 12 });
+  await page.mouse.up();
+  const object = page.locator('[data-element-id]').first();
+  await expect(object).toBeVisible();
+  const before = await object.boundingBox();
+  if (!before) throw new Error('Missing drawing');
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 + 45, before.y + before.height / 2 + 30, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(async () => (await object.boundingBox())?.x ?? 0).toBeGreaterThan(before.x + 40);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect.poll(async () => Math.abs(((await object.boundingBox())?.x ?? 0) - before.x)).toBeLessThan(2);
+});
