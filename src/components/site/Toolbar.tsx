@@ -1439,7 +1439,7 @@ export function Toolbar(props: Props) {
 
                 <NumberField
                   label="W"
-                  value={single.width}
+                  value={Number(single.width.toFixed(1))}
                   min={16}
                   onChange={(width) =>
                     props.onUpdateElement(
@@ -1457,7 +1457,7 @@ export function Toolbar(props: Props) {
 
                 <NumberField
                   label="H"
-                  value={single.height}
+                  value={Number(single.height.toFixed(1))}
                   min={16}
                   onChange={(height) =>
                     props.onUpdateElement(

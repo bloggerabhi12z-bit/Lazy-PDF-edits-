@@ -253,14 +253,14 @@ function PdfEditorInner({
   const [
     zoom,
     setZoom,
-  ] = useState(0.6);
+  ] = useState(1);
 
   const [
     fitMode,
     setFitMode,
   ] = useState<
     "width" | "page" | "custom"
-  >("custom");
+  >("width");
 
   const [
     thumbs,
@@ -3078,7 +3078,7 @@ function PdfEditorInner({
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-slate-50 font-sans dark:bg-slate-950">
+    <div className="fixed inset-0 z-[9999] flex min-w-0 flex-col overflow-hidden bg-slate-50 font-sans dark:bg-slate-950">
       <Toolbar
         fileName={
           file.name
@@ -3302,7 +3302,7 @@ function PdfEditorInner({
         }
       />
 
-      <main className="min-h-0 flex-1">
+      <main className="min-h-0 min-w-0 flex-1">
         {phase ===
           "reading" ||
         phase ===

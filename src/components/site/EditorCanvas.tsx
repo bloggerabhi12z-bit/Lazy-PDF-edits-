@@ -6,7 +6,7 @@ import type { EditorPage, Phase, Tool } from "./editor-types";
 
 type PdfPage = {
   getViewport: (o: { scale: number; rotation?: number }) => { width: number; height: number };
-  render: (o: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void> };
+  render: (o: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void>; cancel: () => void };
 };
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage> };
 
@@ -63,9 +63,7 @@ export function EditorCanvas(props: Props) {
   }, []);
 
   const baseScale = useMemo(() => {
-    if (!props.pdf) return 1.5;
-    if (props.fitMode === "custom") return 1.5 * props.zoom;
-    return props.fitMode === "width" ? 1.5 : 1.2;
+    return props.fitMode === "custom" ? props.zoom : 1;
   }, [props.pdf, props.fitMode, props.zoom]);
 
   useEffect(() => {
@@ -82,18 +80,37 @@ export function EditorCanvas(props: Props) {
         });
         return next;
       });
-      const top = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (top) {
-        const idx = Number.parseInt((top.target as Element).getAttribute("data-page-index") || "-1", 10);
-        if (idx >= 0) props.onCurrentChange(idx);
-      }
     }, { root: el, rootMargin: "50% 0px", threshold: 0 });
     items.forEach((item) => io.observe(item));
     return () => io.disconnect();
   }, [props.pages.length, props.onCurrentChange]);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bounds = el.getBoundingClientRect();
+        let best = -1, largest = 0;
+        for (const node of el.querySelectorAll<HTMLElement>("[data-page-index]")) {
+          const rect = node.getBoundingClientRect();
+          const height = Math.max(0, Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top));
+          if (height > largest) { largest = height; best = Number(node.dataset.pageIndex); }
+        }
+        if (best >= 0) props.onCurrentChange(best);
+      });
+    };
+    el.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    update();
+    return () => { el.removeEventListener("scroll", update); observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [props.pages, props.onCurrentChange, props.zoom, props.fitMode]);
+
   function onContainerPointerDown(e: ReactPointerEvent) {
-    if (props.activeTool !== "hand") return;
+    if (props.activeTool !== "hand" || e.pointerType === "touch" || (e.target as Element).closest("button")) return;
     const el = containerRef.current;
     if (!el) return;
     props.panStateRef.current = { startX: e.clientX, startY: e.clientY, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop, el };
@@ -116,7 +133,7 @@ export function EditorCanvas(props: Props) {
 
   return (
     <div ref={containerRef} onPointerDown={onContainerPointerDown} className="relative h-full w-full overflow-auto bg-[#f4f5f7] dark:bg-slate-950" style={{ cursor: props.activeTool === "hand" ? "grab" : undefined }}>
-      <div className="flex min-h-full flex-col items-center gap-8 px-4 py-10 pb-36">
+      <div className="flex min-h-full min-w-full w-max flex-col items-center gap-4 px-3 py-4 pb-28 sm:gap-8 sm:px-6 sm:py-8">
         {props.pages.map((page, index) => (
           <PagePane
             key={page.id}
@@ -153,9 +170,9 @@ export function EditorCanvas(props: Props) {
         ))}
       </div>
       <div className="pointer-events-none fixed bottom-5 right-5 z-30 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <button type="button" aria-label="Zoom out" onClick={() => props.onZoomChange(Math.max(0.5, +(props.zoom - 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">−</button>
-        <button type="button" aria-label="Fit width" onClick={props.onFitWidth} className="pointer-events-auto min-w-14 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">{props.fitMode === "custom" ? `${Math.round(props.zoom * 100)}%` : "Fit"}</button>
-        <button type="button" aria-label="Zoom in" onClick={() => props.onZoomChange(Math.min(3, +(props.zoom + 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">+</button>
+        <button type="button" aria-label="Zoom out" onClick={() => props.onZoomChange(Math.max(0.5, +((props.fitMode === "custom" ? props.zoom : 1) - 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">−</button>
+        <button type="button" aria-label="Fit width" onClick={props.onFitWidth} className="pointer-events-auto min-w-14 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">{props.fitMode === "custom" ? `${Math.round(props.zoom * 100)}% fit` : "Fit"}</button>
+        <button type="button" aria-label="Zoom in" onClick={() => props.onZoomChange(Math.min(3, +((props.fitMode === "custom" ? props.zoom : 1) + 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">+</button>
       </div>
     </div>
   );
@@ -217,37 +234,58 @@ function PagePane(props: {
 
   const scale = useMemo(() => {
     if (!dims) return 1;
-    if (props.fitMode === "custom") return props.baseScale;
-    const pad = 16;
-    if (props.fitMode === "width") return Math.max(320, props.containerWidth - pad) / dims.w;
-    return Math.min(Math.max(320, props.containerWidth - pad) / dims.w, Math.max(320, props.containerHeight - pad) / dims.h);
+    const pad = props.containerWidth >= 640 ? 48 : 24;
+    const widthFit = Math.min(1.5, Math.max(1, props.containerWidth - pad) / dims.w);
+    if (props.fitMode === "custom") return widthFit * props.baseScale;
+    if (props.fitMode === "width") return widthFit;
+    return Math.min(widthFit, Math.max(1, props.containerHeight - 32) / dims.h);
   }, [dims, props.fitMode, props.baseScale, props.containerWidth, props.containerHeight]);
 
-  const displayW = dims ? dims.w * scale : 600;
-  const displayH = dims ? dims.h * scale : 800;
+  const displayW = dims ? dims.w * scale : Math.max(1, Math.min(600, props.containerWidth - 48));
+  const displayH = dims ? dims.h * scale : displayW * 1.414;
 
+  const [renderError, setRenderError] = useState(false);
   useEffect(() => {
-    if (!props.visible || !dims || props.page.isBlank) return;
+    if (!props.visible || !dims || props.page.isBlank) {
+      const canvas = canvasRef.current;
+      if (canvas) { canvas.width = 0; canvas.height = 0; }
+      if (!props.page.isBlank) setRendered(false);
+      return;
+    }
     let cancelled = false;
+    let task: ReturnType<PdfPage["render"]> | undefined;
+    setRenderError(false);
+    setRendered(false);
     void (async () => {
       try {
         const page = await props.pdf.getPage(props.page.originalIndex + 1);
-        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
-        const viewport = page.getViewport({ scale: Math.max(scale, 1) * dpr, rotation: props.page.rotation });
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-        canvas.style.width = `${Math.ceil(displayW)}px`;
-        canvas.style.height = `${Math.ceil(displayH)}px`;
-        const ctx = canvas.getContext("2d", { alpha: false });
-        if (!ctx || cancelled) return;
-        await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-        if (!cancelled) setRendered(true);
-      } catch { /* page errors remain isolated to this page */ }
+        if (cancelled) return;
+        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+        const rasterScale = Math.min(scale * dpr, 4096 / Math.max(dims.w, dims.h), Math.sqrt(8_000_000 / (dims.w * dims.h)));
+        const viewport = page.getViewport({ scale: rasterScale, rotation: props.page.rotation });
+        // Each render owns a separate canvas, avoiding concurrent PDF.js draws.
+        const scratch = document.createElement("canvas");
+        scratch.width = Math.ceil(viewport.width);
+        scratch.height = Math.ceil(viewport.height);
+        try {
+          const ctx = scratch.getContext("2d", { alpha: false });
+          if (!ctx) throw new Error("Canvas unavailable");
+          task = page.render({ canvas: scratch, canvasContext: ctx, viewport });
+          await task.promise;
+          if (cancelled) return;
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          canvas.width = scratch.width;
+          canvas.height = scratch.height;
+          const target = canvas.getContext("2d");
+          if (!target) throw new Error("Canvas unavailable");
+          target.drawImage(scratch, 0, 0);
+          setRendered(true);
+        } finally { scratch.width = 0; scratch.height = 0; }
+      } catch { if (!cancelled) setRenderError(true); }
     })();
-    return () => { cancelled = true; };
-  }, [props.visible, dims, scale, props.pdf, props.page.originalIndex, props.page.rotation, displayW, displayH]);
+    return () => { cancelled = true; task?.cancel(); };
+  }, [props.visible, dims, scale, props.pdf, props.page.originalIndex, props.page.rotation]);
 
   const rotation = ((Math.round(props.page.rotation) % 360) + 360) % 360 as 0 | 90 | 180 | 270;
   const unrotatedPageWidth = rotation === 90 || rotation === 270 ? (dims?.h ?? 842) : (dims?.w ?? 595);
@@ -258,14 +296,14 @@ function PagePane(props: {
       id={`pdf-page-${props.index}`}
       data-page-index={props.index}
       className={cn(
-        "group relative overflow-hidden bg-white shadow-[0_8px_30px_rgba(15,23,42,0.08)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.28)]",
+        "group relative shrink-0 overflow-hidden bg-white shadow-[0_8px_30px_rgba(15,23,42,0.08)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.28)]",
         props.selectionMode && "cursor-pointer",
       )}
       style={{ width: displayW, height: displayH }}
       onClick={props.selectionMode ? props.onToggleSelect : undefined}
     >
       <canvas ref={canvasRef} className="block h-full w-full bg-white" />
-      {!rendered && !props.page.isBlank && <div className="absolute inset-0 grid animate-pulse place-items-center bg-slate-50 text-xs text-slate-400 dark:bg-slate-900 dark:text-slate-500">Rendering…</div>}
+      {!rendered && !props.page.isBlank && <div className="absolute inset-0 grid animate-pulse place-items-center bg-slate-50 text-xs text-slate-400 dark:bg-slate-900 dark:text-slate-500">{renderError ? "Page preview unavailable. Try changing zoom or reopening the file." : "Rendering…"}</div>}
       {dims && (
         <AnnotationLayer
           pageId={props.page.id}
