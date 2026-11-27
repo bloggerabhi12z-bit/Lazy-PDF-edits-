@@ -136,183 +136,6 @@ function escapeSpreadsheetXml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character]!);
 }
 
-async function readWorkbookSections(file: File) {
-  const zip = await JSZip.loadAsync(await file.arrayBuffer());
-  const workbookXml = await zip.file("xl/workbook.xml")?.async("text");
-  if (!workbookXml) throw new Error("This workbook does not contain readable worksheets.");
-  const sheetNames = [...workbookXml.matchAll(/<sheet[^>]*name="([^"]+)"/g)].map((match) => xmlText(match[1]));
-  const sharedXml = await zip.file("xl/sharedStrings.xml")?.async("text");
-  const sharedStrings = sharedXml ? [...sharedXml.matchAll(/<si[^>]*>([\s\S]*?)<\/si>/g)].map((match) => xmlText(match[1])) : [];
-  const worksheetPaths = Object.keys(zip.files).filter((path) => /^xl\/worksheets\/sheet\d+\.xml$/.test(path)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  return Promise.all(worksheetPaths.map(async (path, index) => {
-    const xml = await zip.file(path)!.async("text");
-    const rows = [...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map((rowMatch) => {
-      const cells = [...rowMatch[1].matchAll(/<c([^>]*)>([\s\S]*?)<\/c>/g)].map((cellMatch) => {
-        const raw = cellMatch[2].match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? cellMatch[2].match(/<t[^>]*>([\s\S]*?)<\/t>/)?.[1] ?? "";
-        return /t="s"/.test(cellMatch[1]) ? sharedStrings[Number(raw)] ?? "" : xmlText(raw);
-      });
-      return cells.join(",");
-    });
-    return { heading: sheetNames[index] ?? `Sheet ${index + 1}`, body: rows.join("\n") };
-  }));
-}
-
-/* -------------------------- Excel → PDF table rendering -------------------------- */
-
-function colLetterToIndex(letter: string) {
-  let n = 0;
-  for (const ch of letter) n = n * 26 + (ch.charCodeAt(0) - 64);
-  return n - 1;
-}
-
-async function readWorkbookGrid(file: File) {
-  const zip = await JSZip.loadAsync(await file.arrayBuffer());
-  const workbookXml = await zip.file("xl/workbook.xml")?.async("text");
-  if (!workbookXml) throw new Error("This workbook does not contain readable worksheets.");
-  const sheetNames = [...workbookXml.matchAll(/<sheet[^>]*name="([^"]+)"/g)].map((m) => xmlText(m[1]));
-  const sharedXml = await zip.file("xl/sharedStrings.xml")?.async("text");
-  const sharedStrings = sharedXml
-    ? [...sharedXml.matchAll(/<si[^>]*>([\s\S]*?)<\/si>/g)].map((m) => xmlText(m[1]))
-    : [];
-  const worksheetPaths = Object.keys(zip.files)
-    .filter((p) => /^xl\/worksheets\/sheet\d+\.xml$/.test(p))
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-
-  return Promise.all(
-    worksheetPaths.map(async (path, index) => {
-      const xml = await zip.file(path)!.async("text");
-      const rowMatches = [...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)];
-      const rows: string[][] = rowMatches.map((rowMatch) => {
-        const cellMatches = [...rowMatch[1].matchAll(/<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)];
-        const rowCells: string[] = [];
-        cellMatches.forEach((m) => {
-          const attrs = m[1];
-          const inner = m[2] ?? "";
-          const colMatch = /r="([A-Z]+)\d*"/.exec(attrs);
-          const colIdx = colMatch ? colLetterToIndex(colMatch[1]) : rowCells.length;
-          const t = /t="([a-z]+)"/.exec(attrs)?.[1];
-          const raw =
-            inner.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? inner.match(/<t[^>]*>([\s\S]*?)<\/t>/)?.[1] ?? "";
-          const value = t === "s" ? sharedStrings[Number(raw)] ?? "" : xmlText(raw);
-          while (rowCells.length < colIdx) rowCells.push("");
-          rowCells[colIdx] = value;
-        });
-        return rowCells;
-      });
-      const colCount = Math.max(1, ...rows.map((r) => r.length));
-      const padded = rows.map((r) => {
-        const copy = [...r];
-        while (copy.length < colCount) copy.push("");
-        return copy;
-      });
-      return { heading: sheetNames[index] ?? `Sheet ${index + 1}`, rows: padded };
-    }),
-  );
-}
-
-function truncateToWidth(
-  text: string,
-  maxWidth: number,
-  font: { widthOfTextAtSize: (t: string, s: number) => number },
-  size: number,
-) {
-  if (font.widthOfTextAtSize(text, size) <= maxWidth) return text;
-  let t = text;
-  while (t.length > 1 && font.widthOfTextAtSize(`${t}…`, size) > maxWidth) t = t.slice(0, -1);
-  return `${t}…`;
-}
-
-/**
- * Built-in PDF fonts use WinAnsi and throw for characters outside that
- * encoding. Preserve a readable approximation so one cell cannot abort the
- * entire workbook conversion.
- */
-function toPdfSafeText(value: string) {
-  return value
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2013\u2014\u2212]/g, "-")
-    .replace(/\u2026/g, "...")
-    .replace(/[\u00B9\u00B2\u00B3]/g, (character) => ({ "¹": "1", "²": "2", "³": "3" })[character]!)
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036F]/g, "")
-    .replace(/[^\x20-\x7E\n\r\t]/g, "?");
-}
-
-async function renderSpreadsheetPdf(sheets: Array<{ heading: string; rows: string[][] }>) {
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
-
-  const pageWidth = 841.89; // A4 landscape
-  const pageHeight = 595.28;
-  const margin = 36;
-  const fontSize = 8;
-  const rowHeight = 18;
-  const headerColor = rgb(0.09, 0.32, 0.26);
-  const headerTextColor = rgb(1, 1, 1);
-  const borderColor = rgb(0.85, 0.85, 0.85);
-  const textColor = rgb(0.1, 0.1, 0.1);
-  const zebraColor = rgb(0.96, 0.97, 0.96);
-  const MAX_COLS = 12;
-
-  for (const sheet of sheets) {
-    if (!sheet.rows.length) continue;
-    const colCount = Math.min(sheet.rows[0].length || 1, MAX_COLS);
-    const usableWidth = pageWidth - margin * 2;
-    const colWidth = usableWidth / colCount;
-
-    let page = doc.addPage([pageWidth, pageHeight]);
-    let cursorY = pageHeight - margin;
-
-    page.drawText(toPdfSafeText(sheet.heading), { x: margin, y: cursorY, size: 14, font: boldFont, color: rgb(0.05, 0.05, 0.05) });
-    cursorY -= 26;
-
-    function drawRow(cells: string[], isHeader: boolean, zebra: boolean) {
-      if (isHeader) {
-        page.drawRectangle({ x: margin, y: cursorY - rowHeight, width: usableWidth, height: rowHeight, color: headerColor });
-      } else if (zebra) {
-        page.drawRectangle({ x: margin, y: cursorY - rowHeight, width: usableWidth, height: rowHeight, color: zebraColor });
-      }
-      for (let ci = 0; ci < colCount; ci++) {
-        page.drawRectangle({
-          x: margin + ci * colWidth,
-          y: cursorY - rowHeight,
-          width: colWidth,
-          height: rowHeight,
-          borderColor,
-          borderWidth: 0.5,
-        });
-      }
-      cells.slice(0, colCount).forEach((cell, ci) => {
-        const usedFont = isHeader ? boldFont : font;
-        const safeCell = toPdfSafeText(cell ?? "").replace(/[\r\n]+/g, " ");
-        page.drawText(truncateToWidth(safeCell, colWidth - 8, usedFont, fontSize), {
-          x: margin + ci * colWidth + 4,
-          y: cursorY - rowHeight + 5,
-          size: fontSize,
-          font: usedFont,
-          color: isHeader ? headerTextColor : textColor,
-        });
-      });
-      cursorY -= rowHeight;
-    }
-
-    drawRow(sheet.rows[0], true, false);
-    for (let ri = 1; ri < sheet.rows.length; ri++) {
-      if (cursorY - rowHeight < margin) {
-        page = doc.addPage([pageWidth, pageHeight]);
-        cursorY = pageHeight - margin;
-        drawRow(sheet.rows[0], true, false);
-      }
-      drawRow(sheet.rows[ri], false, ri % 2 === 0);
-    }
-  }
-
-  const bytes = await doc.save();
-  return new Blob([bytes.buffer as ArrayBuffer], { type: "application/pdf" });
-}
-
 /* -------------------------- HTML → PDF visual renderer -------------------------- */
 /**
  * Renders arbitrary HTML into a real, paginated, visually-styled PDF using
@@ -1378,32 +1201,46 @@ export function WordToPdfTool() {
 export function ExcelToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [layout, setLayout] = useState("fit");
   async function run() {
-    if (!file) return;
+    if (!file || busy) return;
+    if (!/\.xlsx?$/i.test(file.name) || !file.size || file.size > 4 * 1024 * 1024) {
+      toast.error("Choose a non-empty XLS or XLSX file up to 4 MB.");
+      return;
+    }
     setBusy(true);
     try {
-      const sheets = await readWorkbookGrid(file);
-      const pdfBlob = await renderSpreadsheetPdf(sheets);
-      downloadBlob(pdfBlob, `lazy-pdf-${file.name.replace(/\.xlsx?$/i, "")}.pdf`, "application/pdf");
-      toast.success("Excel converted.");
+      const form = new FormData();
+      form.append("file", file);
+      form.append("layout", layout);
+      const response = await fetch("/api/excel-to-pdf", { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.message || "Spreadsheet conversion failed (" + response.status + ").");
+      }
+      const blob = await response.blob();
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const pdf = await PDFDocument.load(bytes);
+      if (!pdf.getPageCount() || !pdf.getPages().some(page => page.node.Contents())) {
+        throw new Error("The workbook produced no printable content.");
+      }
+      downloadBlob(blob, "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf", "application/pdf");
+      toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Excel conversion failed.");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
   return (
-    <FileToPdf
-      accept={{
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-        "application/vnd.ms-excel": [".xls"],
-      }}
-      file={file}
-      setFile={setFile}
-      busy={busy}
-      run={run}
-      label="Convert Excel to PDF"
-    />
+    <div className="space-y-4">
+      <p className="rounded-xl border border-border bg-card p-4 text-sm">Excel files are sent to our conversion service. XLS and XLSX up to 4 MB. Review the exported PDF for formatting differences.</p>
+      <label className="block text-sm font-medium">Page layout
+        <select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={layout} disabled={busy} onChange={event => setLayout(event.target.value)}>
+          <option value="fit">Fit each worksheet on one page (best for small tables)</option>
+          <option value="original">Use workbook print settings (best for large sheets)</option>
+        </select>
+      </label>
+      <FileToPdf accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} file={file} setFile={setFile} busy={busy} run={run} label="Convert Excel to PDF" />
+    </div>
   );
 }
 

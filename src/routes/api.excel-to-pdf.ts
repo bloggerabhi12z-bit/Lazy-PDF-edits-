@@ -1,0 +1,95 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+// LibreOffice conversion can take several seconds for larger documents —
+// extend past Vercel's short default timeout.
+export const maxDuration = 60;
+
+export const Route = createFileRoute("/api/excel-to-pdf")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const converterUrl = process.env.DOCX_CONVERTER_URL || "http://localhost:8081";
+
+        try {
+          const formData = await request.formData();
+          const file = formData.get("file");
+
+          if (!(file instanceof File) || file.size === 0) {
+            return Response.json(
+              { error: "No file provided", message: "Please upload an Excel workbook." },
+              { status: 400 }
+            );
+          }
+
+          if (!/\.xlsx?$/i.test(file.name)) {
+            return Response.json(
+              { error: "Invalid file type", message: "Only XLS and XLSX files are supported." },
+              { status: 400 }
+            );
+          }
+
+          if (file.size > 4 * 1024 * 1024) {
+            return Response.json(
+              { error: "File too large", message: "File size exceeds 4 MB limit." },
+              { status: 413 }
+            );
+          }
+
+          const forwardFormData = new FormData();
+          forwardFormData.append("file", file);
+          forwardFormData.append("layout", formData.get("layout") === "fit" ? "fit" : "original");
+
+          const converterSecret = process.env.DOCX_CONVERTER_SECRET;
+
+          const response = await fetch(`${converterUrl}/convert-excel`, {
+            method: "POST",
+            body: forwardFormData,
+            signal: AbortSignal.timeout(55_000),
+            headers: converterSecret ? { Authorization: `Bearer ${converterSecret}` } : undefined,
+          });
+
+          if (!response.ok) {
+            let errorMessage = "Conversion failed";
+            try {
+              const errorData = await response.json();
+              errorMessage = errorData.message || errorData.error || errorMessage;
+            } catch {
+              errorMessage = `Server returned status ${response.status}`;
+            }
+
+            return Response.json(
+              { error: "Conversion failed", message: errorMessage },
+              { status: response.status }
+            );
+          }
+
+          const pdfBlob = await response.blob();
+
+          return new Response(pdfBlob, {
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": `attachment; filename="${file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.xlsx?$/i, ".pdf")}"`,
+              "Cache-Control": "no-store",
+            },
+          });
+        } catch (error) {
+          console.error("Excel to PDF conversion error:", error);
+
+          const message = error instanceof Error ? error.message : "An unexpected error occurred";
+
+          if (message.includes("fetch") || message.includes("network") || message.includes("ECONNREFUSED")) {
+            return Response.json(
+              { error: "Service unavailable", message: "Unable to connect to PDF conversion service." },
+              { status: 503 }
+            );
+          }
+
+          return Response.json(
+            { error: "Conversion error", message },
+            { status: 500 }
+          );
+        }
+      },
+    },
+  },
+});

@@ -123,13 +123,14 @@ async function findLibreOffice() {
   return null;
 }
 
-async function convertDocxToPdf(docx, originalName) {
+async function convertDocxToPdf(docx, originalName, kind = "word", layout = "original") {
   const root = await mkdtemp(
     join(tmpdir(), "lazypdf-docx-"),
   );
 
   const profile = join(root, "profile");
-  const input = join(root, "document.docx");
+  const extension = kind === "excel" ? (/\.xlsx$/i.test(originalName) ? ".xlsx" : ".xls") : ".docx";
+  const input = join(root, "document" + extension);
   const output = join(root, "document.pdf");
 
   await mkdir(profile, { recursive: true });
@@ -161,7 +162,7 @@ async function convertDocxToPdf(docx, originalName) {
         "--nofirststartwizard",
         `-env:UserInstallation=file://${profile}`,
         "--convert-to",
-        "pdf:writer_pdf_Export",
+        kind === "excel" ? (layout === "fit" ? 'pdf:calc_pdf_Export:{"SinglePageSheets":{"type":"boolean","value":"true"}}' : "pdf:calc_pdf_Export") : "pdf:writer_pdf_Export",
         "--outdir",
         root,
         input,
@@ -252,7 +253,7 @@ async function convertDocxToPdf(docx, originalName) {
 
     const baseName =
       originalName
-        .replace(/\.docx$/i, "")
+        .replace(/\.(docx|xlsx|xls)$/i, "")
         .trim() || "document";
 
     return {
@@ -267,7 +268,7 @@ async function convertDocxToPdf(docx, originalName) {
   }
 }
 
-async function parseUpload(req) {
+async function parseUpload(req, kind = "word") {
   const contentLength = Number(
     req.headers["content-length"] || 0,
   );
@@ -330,9 +331,9 @@ async function parseUpload(req) {
 
   const name = value.name || "document.docx";
 
-  if (!/\.docx$/i.test(name)) {
+  if (!(kind === "excel" ? /\.xlsx?$/i : /\.docx$/i).test(name)) {
     const error = new Error(
-      "Only .docx files are supported.",
+      kind === "excel" ? "Only XLS and XLSX files are supported." : "Only DOCX files are supported.",
     );
 
     error.code = "INVALID_FILE_TYPE";
@@ -355,9 +356,10 @@ async function parseUpload(req) {
       ]),
     );
 
-  if (buffer.length < 4 || !isZip) {
+  const isLegacyExcel = kind === "excel" && /\.xls$/i.test(name) && buffer.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+  if (buffer.length < 4 || (!isZip && !isLegacyExcel)) {
     const error = new Error(
-      "The uploaded file is not a valid DOCX package.",
+      "The uploaded file is not a valid Office document.",
     );
 
     error.code = "INVALID_FILE_TYPE";
@@ -368,6 +370,7 @@ async function parseUpload(req) {
   return {
     buffer,
     name,
+    layout: form.get("layout") === "fit" ? "fit" : "original",
   };
 }
 
@@ -424,7 +427,7 @@ const server = createServer(async (req, res) => {
 
   if (
     req.method !== "POST" ||
-    req.url !== "/convert"
+    !["/convert", "/convert-excel"].includes(req.url)
   ) {
     sendJson(
       res,
@@ -457,12 +460,15 @@ const server = createServer(async (req, res) => {
     const {
       buffer,
       name,
-    } = await parseUpload(req);
+      layout,
+    } = await parseUpload(req, req.url === "/convert-excel" ? "excel" : "word");
 
     const result =
       await convertDocxToPdf(
         buffer,
         name,
+        req.url === "/convert-excel" ? "excel" : "word",
+        layout,
       );
 
     sendPdf(

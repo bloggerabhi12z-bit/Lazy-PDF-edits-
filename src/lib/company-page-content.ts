@@ -82,7 +82,7 @@ Lazy PDF is built around a simple idea: your documents are yours, and they shoul
 
 ## Local-first processing
 
-Most PDF tools process files locally. Word to PDF sends DOCX files to a conversion service; cloud-link imports also use our server.
+Most PDF tools process files locally. Word to PDF and Excel to PDF send Office files to a conversion service; cloud-link imports also use our server.
 
 ## What this means in practice
 
@@ -114,13 +114,13 @@ This Privacy Policy explains how Lazy PDF ("Lazy PDF," "we," "us," or "our") han
 
 ## 1. The short version
 
-Most PDF tools process selected files locally. Word to PDF sends the selected DOCX to a conversion service, which uses temporary files and attempts cleanup after conversion. Cloud-link imports also pass through our server. Editor drafts may be saved in local browser storage.
+Most PDF tools process selected files locally. Word to PDF and Excel to PDF send selected Office files to a conversion service, which uses temporary files and attempts cleanup after conversion. Cloud-link imports also pass through our server. Editor drafts may be saved in local browser storage.
 
 ## 2. Information we collect
 
 ### a) Files you process
 
-Standard local tool operations happen on your device. Server-assisted Word conversion and cloud imports transmit document bytes to complete the requested operation.
+Standard local tool operations happen on your device. Server-assisted Office conversion and cloud imports transmit document bytes to complete the requested operation.
 
 ### b) Account information (optional)
 

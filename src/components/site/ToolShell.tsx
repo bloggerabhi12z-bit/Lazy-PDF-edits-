@@ -60,6 +60,8 @@ export function ToolShell({
         <p className="mt-5 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
           {tool.slug === "word-to-pdf"
             ? "Server-assisted conversion: your DOCX is sent to our conversion service. Maximum file size: 4 MB."
+            : tool.slug === "excel-to-pdf"
+            ? "Server-assisted conversion: your XLS or XLSX is sent to our conversion service. Maximum file size: 4 MB."
             : "Local processing: selected files are processed in your browser. Optional cloud-link imports use our server."}
         </p>
         <div className="mt-10">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6">This tool is still in development. Please explore our available PDF tools.</p>}</div>
