@@ -1,17 +1,20 @@
+import { officeBindings } from "./office-bindings.server";
+
 // The public converter address is not a secret. Keep a production fallback
 // for the known LazyPDF hosts, but never infer or embed an authorization key.
 export function officeConverterConfig(request: Request): { base: string; secret?: string } | null {
   const host = new URL(request.url).hostname;
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(host);
   const production = ["lazypdf.in", "www.lazypdf.in", "lazy-pdf-edits.bloggerabhi12z.workers.dev"].includes(host);
-  const configured = process.env.DOCX_CONVERTER_URL?.trim();
+  const bindings = officeBindings(request);
+  const configured = bindings.DOCX_CONVERTER_URL?.trim();
   const raw = configured || (local ? "http://localhost:8081" : production ? "https://lazy-pdf-edits.onrender.com" : "");
   if (!raw) return null;
   const parsed = new URL(raw);
   if (!["https:", "http:"].includes(parsed.protocol) || (!local && parsed.protocol !== "https:") || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error("Invalid Office converter URL");
   }
-  return { base: raw.replace(/\/+$/, ""), secret: process.env.DOCX_CONVERTER_SECRET };
+  return { base: raw.replace(/\/+$/, ""), secret: bindings.DOCX_CONVERTER_SECRET };
 }
 
 // A single server-side conversion attempt. Explicit busy/startup errors can
@@ -26,6 +29,7 @@ export async function officeConversionFailure(response: Response): Promise<Respo
   const body: { error?: string; requestId?: string } = await response.json().catch(() => ({}));
   const code = typeof body?.error === "string" ? body.error : "";
   const requestId = typeof body?.requestId === "string" && /^[a-f0-9-]{36}$/i.test(body.requestId) ? body.requestId : undefined;
+  const authFailure = response.status === 401 || response.status === 403;
   const retryable = response.status === 503 && ["WORKER_BUSY", "LIBREOFFICE_UNAVAILABLE"].includes(code);
   const status = response.status === 401 || response.status === 403 ? 503 : response.status;
   const message = response.status === 401 || response.status === 403
@@ -38,7 +42,7 @@ export async function officeConversionFailure(response: Response): Promise<Respo
     : code === "PDF_NOT_GENERATED" ? "The conversion engine could not open or export this document. Check that it opens normally and is not password-protected."
     : "The conversion service could not complete this document. Please try again.";
   console.warn("Office worker failure", { status: response.status, code: code || "UPSTREAM_ERROR", requestId });
-  return Response.json({ error: retryable ? code : "CONVERSION_FAILED", message, retryable, requestId }, { status, headers: { "Cache-Control": "no-store", ...(retryable ? { "Retry-After": "3" } : {}) } });
+  return Response.json({ error: authFailure ? (code === "ORIGIN_NOT_ALLOWED" ? "ORIGIN_NOT_ALLOWED" : "CONVERTER_AUTH_REJECTED") : retryable ? code : "CONVERSION_FAILED", message, retryable, requestId }, { status, headers: { "Cache-Control": "no-store", ...(retryable ? { "Retry-After": "3" } : {}) } });
 }
 
 export async function officeReadiness(request: Request): Promise<Response> {
@@ -51,13 +55,13 @@ export async function officeReadiness(request: Request): Promise<Response> {
     return reply(false, "CONFIG_INVALID", 503);
   }
   if (!config) return reply(false, "CONFIG_MISSING", 503);
-  const { base } = config;
+  const { base, secret } = config;
   try {
     // A Render cold start can exceed the old 25-second health timeout.
-    const response = await fetch(base + "/health", { signal: AbortSignal.any([request.signal, AbortSignal.timeout(52_000)]), cache: "no-store" });
+    const response = await fetch(base + "/health", { headers: { "X-LazyPDF-Check-Auth": "1", ...(secret ? { Authorization: `Bearer ${secret}` } : {}) }, signal: AbortSignal.any([request.signal, AbortSignal.timeout(52_000)]), cache: "no-store" });
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
-      return reply(false, response.status === 401 || response.status === 403 ? "HEALTH_ACCESS_DENIED" : response.status === 404 ? "HEALTH_NOT_FOUND" : "UPSTREAM_NOT_READY", 503);
+      return reply(false, response.status === 401 ? (secret ? "CONVERTER_AUTH_REJECTED" : "CONVERTER_SECRET_MISSING") : response.status === 403 ? "HEALTH_ACCESS_DENIED" : response.status === 404 ? "HEALTH_NOT_FOUND" : "UPSTREAM_NOT_READY", 503);
     }
     const body = await response.json().catch(() => null);
     return body?.ok === true ? reply(true, "READY", 200) : reply(false, "UPSTREAM_NOT_READY", 503);

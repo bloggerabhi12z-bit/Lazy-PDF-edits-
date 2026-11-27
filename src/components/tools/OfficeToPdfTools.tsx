@@ -26,7 +26,7 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
           const info = await response.json().catch(() => null);
           if (response.ok && info?.ready === true) return true;
           reasonRef.current = typeof info?.reason === "string" ? info.reason : "HEALTH_HTTP_" + response.status;
-          if (["CONFIG_MISSING", "CONFIG_INVALID", "HEALTH_ACCESS_DENIED", "HEALTH_NOT_FOUND"].includes(reasonRef.current)) return false;
+          if (["CONFIG_MISSING", "CONFIG_INVALID", "HEALTH_ACCESS_DENIED", "HEALTH_NOT_FOUND", "CONVERTER_SECRET_MISSING", "CONVERTER_AUTH_REJECTED"].includes(reasonRef.current)) return false;
         } catch { reasonRef.current = "HEALTH_NETWORK_OR_TIMEOUT"; }
         if (!controller.signal.aborted && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 1500));
       }
@@ -60,6 +60,7 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
   return { state, wait: start, warm: () => { void start(); }, failureMessage: () => {
     const reason = reasonRef.current;
     if (["CONFIG_MISSING", "CONFIG_INVALID"].includes(reason)) return "The conversion service is not configured correctly. Your file has not been uploaded. Please contact support. (" + reason + ")";
+    if (["CONVERTER_SECRET_MISSING", "CONVERTER_AUTH_REJECTED"].includes(reason)) return "The conversion service authorization failed. Your file has not been uploaded. Please contact support. (" + reason + ")";
     if (["HEALTH_ACCESS_DENIED", "HEALTH_NOT_FOUND"].includes(reason)) return "The conversion service is unavailable. Your file has not been uploaded. Please contact support. (" + reason + ")";
     const safeReason = /^[A-Z_0-9]{1,40}$/.test(reason) ? " (" + reason + ")" : "";
     return "The conversion service did not become ready. Your file has not been uploaded. Please try again." + safeReason;

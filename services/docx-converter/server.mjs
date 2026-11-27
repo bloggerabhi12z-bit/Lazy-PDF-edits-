@@ -416,6 +416,10 @@ const server = createServer(async (req, res) => {
     req.method === "GET" &&
     pathname === "/health"
   ) {
+    if (req.headers["x-lazypdf-check-auth"] === "1" && !isAuthorized(req)) {
+      sendJson(res, 401, { error: "UNAUTHORIZED", message: "Missing or invalid authorization." }, origin);
+      return;
+    }
     const libreOffice =
       await findLibreOffice();
 
