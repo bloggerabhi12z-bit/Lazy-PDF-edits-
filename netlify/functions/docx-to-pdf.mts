@@ -1,37 +1,7 @@
 import { Handler, HandlerEvent } from "@netlify/functions";
 
-const CONVERTER_URL = process.env.DOCX_CONVERTER_URL || "http://localhost:8080";
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
-
-function extractFileFromMultipart(bodyBuffer: Buffer, boundary: string): Buffer | null {
-  const boundaryStr = `--${boundary}`;
-  const boundaryBuffer = Buffer.from(boundaryStr);
-  
-  let idx = bodyBuffer.indexOf(boundaryBuffer);
-  if (idx === -1) return null;
-  
-  idx += boundaryBuffer.length;
-  
-  let headersEnd = bodyBuffer.indexOf("\r\n\r\n", idx);
-  if (headersEnd === -1) {
-    headersEnd = bodyBuffer.indexOf("\n\n", idx);
-    if (headersEnd === -1) return null;
-    idx = headersEnd + 2;
-  } else {
-    idx = headersEnd + 4;
-  }
-  
-  let endIdx = bodyBuffer.indexOf(boundaryBuffer, idx);
-  if (endIdx === -1) return null;
-  
-  if (bodyBuffer[endIdx - 2] === 13 && bodyBuffer[endIdx - 1] === 10) {
-    endIdx -= 2;
-  } else if (bodyBuffer[endIdx - 1] === 10) {
-    endIdx -= 1;
-  }
-  
-  return bodyBuffer.slice(idx, endIdx);
-}
+const CONVERTER_URL = process.env.DOCX_CONVERTER_URL || "http://localhost:8081";
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
 
 async function convertDocxToPdf(docxBuffer: Buffer): Promise<{ success: boolean; pdfBuffer?: Buffer; error?: string; message?: string }> {
   try {
@@ -45,6 +15,7 @@ async function convertDocxToPdf(docxBuffer: Buffer): Promise<{ success: boolean;
     const response = await fetch(`${CONVERTER_URL}/convert`, {
       method: "POST",
       body: formData,
+      headers: process.env.DOCX_CONVERTER_SECRET ? { Authorization: `Bearer ${process.env.DOCX_CONVERTER_SECRET}` } : undefined,
       signal: controller.signal,
     });
     
@@ -215,14 +186,14 @@ const handler: Handler = async (event: HandlerEvent) => {
       };
     }
 
-    // Validate file size (50 MB limit)
-    if (docxBuffer.length > 50 * 1024 * 1024) {
+    // Validate file size (4 MB limit)
+    if (docxBuffer.length > 4 * 1024 * 1024) {
       return {
         statusCode: 413,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           error: "Payload too large",
-          message: "File size exceeds 50 MB limit.",
+          message: "File size exceeds 4 MB limit.",
         }),
       };
     }

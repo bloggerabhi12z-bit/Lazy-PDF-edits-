@@ -12,9 +12,9 @@ export const Route = createFileRoute("/api/word-to-pdf")({
 
         try {
           const formData = await request.formData();
-          const file = formData.get("file") as File | null;
+          const file = formData.get("file");
 
-          if (!file) {
+          if (!(file instanceof File) || file.size === 0) {
             return Response.json(
               { error: "No file provided", message: "Please upload a Word document." },
               { status: 400 }
@@ -43,6 +43,7 @@ export const Route = createFileRoute("/api/word-to-pdf")({
           const response = await fetch(`${converterUrl}/convert`, {
             method: "POST",
             body: forwardFormData,
+            signal: AbortSignal.timeout(55_000),
             headers: converterSecret ? { Authorization: `Bearer ${converterSecret}` } : undefined,
           });
 
@@ -66,7 +67,7 @@ export const Route = createFileRoute("/api/word-to-pdf")({
           return new Response(pdfBlob, {
             headers: {
               "Content-Type": "application/pdf",
-              "Content-Disposition": `attachment; filename="${file.name.replace(/\.docx$/i, ".pdf")}"`,
+              "Content-Disposition": `attachment; filename="${file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.docx$/i, ".pdf")}"`,
               "Cache-Control": "no-store",
             },
           });

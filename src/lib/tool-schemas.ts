@@ -12,13 +12,6 @@ export function buildToolSchemas(tool: ToolMeta, seo: ToolSeo, url: string) {
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any (web browser)",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.9",
-      reviewCount: "1284",
-      bestRating: "5",
-      worstRating: "1",
-    },
   };
 
   const faqPage = {
@@ -36,7 +29,6 @@ export function buildToolSchemas(tool: ToolMeta, seo: ToolSeo, url: string) {
     "@type": "HowTo",
     name: `How to ${tool.name.toLowerCase()}`,
     description: seo.metaDescription,
-    totalTime: "PT1M",
     step: seo.howTo.map((s: HowToStep, i: number) => ({
       "@type": "HowToStep",
       position: i + 1,

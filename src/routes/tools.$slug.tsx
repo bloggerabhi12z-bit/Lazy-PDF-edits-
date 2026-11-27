@@ -9,7 +9,7 @@ export const Route = createFileRoute("/tools/$slug")({
   loader: ({ params }) => {
     const tool = getTool(params.slug);
     if (!tool) throw notFound();
-    return { slug: tool.slug, seoSlug: tool.seoSlug, name: tool.name };
+    return { slug: tool.slug, seoSlug: tool.seoSlug, name: tool.name, status: tool.status };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
@@ -21,10 +21,11 @@ export const Route = createFileRoute("/tools/$slug")({
       };
     }
     // Canonical points to the SEO URL to consolidate ranking signal.
-    const canonical = `/${loaderData.seoSlug}`;
+    const canonical = `https://www.lazypdf.in/${loaderData.seoSlug}`;
     return {
       meta: [
         { title: `${loaderData.name} — Lazy PDF` },
+        ...(loaderData.status !== "ready" ? [{ name: "robots", content: "noindex" }] : []),
         { property: "og:url", content: canonical },
       ],
       links: [{ rel: "canonical", href: canonical }],

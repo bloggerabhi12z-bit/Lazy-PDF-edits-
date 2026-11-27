@@ -26,15 +26,17 @@ export const Route = createFileRoute("/$slug")({
     const tool = getToolBySeoSlug(params.slug);
     if (!tool) return { meta: [{ name: "robots", content: "noindex" }] };
     const seo = getToolSeo(tool);
-    const url = `/${tool.seoSlug}`;
+    const path = `/${tool.seoSlug}`;
+    const url = `https://www.lazypdf.in${path}`;
     const schemas = buildToolSchemas(tool, seo, url);
     const breadcrumbSchema = getBreadcrumbSchema([
       { label: "PDF Tools", to: "/tools" },
-      { label: tool.name, to: url },
+      { label: tool.name, to: path },
     ]);
     return {
       meta: [
         { title: seo.metaTitle },
+        ...(tool.status !== "ready" ? [{ name: "robots", content: "noindex" }] : []),
         { name: "description", content: seo.metaDescription },
         { name: "keywords", content: tool.keywords.join(", ") },
         { property: "og:title", content: seo.metaTitle },

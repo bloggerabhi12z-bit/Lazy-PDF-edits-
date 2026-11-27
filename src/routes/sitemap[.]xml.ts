@@ -16,12 +16,11 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const today = new Date().toISOString().slice(0, 10);
 
         const staticEntries: Entry[] = [
-          { path: "/", changefreq: "weekly", priority: "1.0", lastmod: today },
-          { path: "/tools", changefreq: "weekly", priority: "0.9", lastmod: today },
-          { path: "/blog", changefreq: "weekly", priority: "0.8", lastmod: today },
+          { path: "/", changefreq: "weekly", priority: "1.0" },
+          { path: "/tools", changefreq: "weekly", priority: "0.9" },
+          { path: "/blog", changefreq: "weekly", priority: "0.8" },
         ];
 
         // Each tool at its SEO URL (canonical). Skip /tools/{slug} — canonical
@@ -30,7 +29,6 @@ export const Route = createFileRoute("/sitemap.xml")({
           path: `/${t.seoSlug}`,
           changefreq: "monthly",
           priority: "0.8",
-          lastmod: today,
         }));
 
         const blogEntries: Entry[] = POSTS.map((p) => ({
