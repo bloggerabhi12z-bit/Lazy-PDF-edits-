@@ -4,6 +4,8 @@ FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libreoffice-writer \
     libreoffice-calc \
+    python3-uno \
+    poppler-utils \
     fontconfig \
     fonts-crosextra-carlito \
     fonts-crosextra-caladea \
@@ -24,6 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY server.mjs ./server.mjs
+COPY excel_layout.py ./excel_layout.py
 COPY fonts.conf /etc/fonts/conf.d/99-lazypdf-office.conf
 
 # Fail the image build rather than silently deploy incorrect Office font metrics.

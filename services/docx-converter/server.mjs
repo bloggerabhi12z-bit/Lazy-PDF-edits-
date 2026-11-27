@@ -10,6 +10,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const execFileAsync = promisify(execFile);
 import { randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 8081);
@@ -123,7 +127,7 @@ async function findLibreOffice() {
   return null;
 }
 
-async function convertDocxToPdf(docx, originalName, kind = "word", layout = "original") {
+async function convertDocxToPdf(docx, originalName, kind = "word", layout = "original", paper = "a3", orientation = "auto") {
   const root = await mkdtemp(
     join(tmpdir(), "lazypdf-docx-"),
   );
@@ -154,7 +158,11 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
   }
 
   try {
-    await new Promise((resolve, reject) => {
+    if (kind === "excel") {
+      await execFileAsync("/usr/bin/python3", [fileURLToPath(new URL("./excel_layout.py", import.meta.url)), input, output, profile, layout, paper, orientation], { timeout: 45_000, maxBuffer: 1024 * 1024 });
+      const { stdout } = await execFileAsync("pdftotext", [output, "-"], { timeout: 5000, maxBuffer: 16 * 1024 * 1024 });
+      if (!stdout.trim()) throw new Error("No printable spreadsheet text found. Check the workbook print area or choose a different layout.");
+    } else await new Promise((resolve, reject) => {
       const args = [
         "--headless",
         "--nologo",
@@ -162,7 +170,7 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
         "--nofirststartwizard",
         `-env:UserInstallation=file://${profile}`,
         "--convert-to",
-        kind === "excel" ? (layout === "fit" ? 'pdf:calc_pdf_Export:{"SinglePageSheets":{"type":"boolean","value":"true"}}' : "pdf:calc_pdf_Export") : "pdf:writer_pdf_Export",
+        "pdf:writer_pdf_Export",
         "--outdir",
         root,
         input,
@@ -370,7 +378,9 @@ async function parseUpload(req, kind = "word") {
   return {
     buffer,
     name,
-    layout: form.get("layout") === "fit" ? "fit" : "original",
+    layout: ["fit", "original", "width"].includes(form.get("layout")) ? form.get("layout") : "width",
+    paper: ["a4", "a3", "letter"].includes(form.get("paper")) ? form.get("paper") : "a3",
+    orientation: ["auto", "portrait", "landscape"].includes(form.get("orientation")) ? form.get("orientation") : "auto",
   };
 }
 
@@ -460,7 +470,7 @@ const server = createServer(async (req, res) => {
     const {
       buffer,
       name,
-      layout,
+      layout, paper, orientation,
     } = await parseUpload(req, req.url === "/convert-excel" ? "excel" : "word");
 
     const result =
@@ -468,7 +478,7 @@ const server = createServer(async (req, res) => {
         buffer,
         name,
         req.url === "/convert-excel" ? "excel" : "word",
-        layout,
+        layout, paper, orientation,
       );
 
     sendPdf(

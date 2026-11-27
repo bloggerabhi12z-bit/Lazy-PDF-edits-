@@ -1201,18 +1201,25 @@ export function WordToPdfTool() {
 export function ExcelToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [layout, setLayout] = useState("original");
+  const [layout, setLayout] = useState("width");
+  const [paper, setPaper] = useState("a3");
+  const [orientation, setOrientation] = useState("auto");
+  const [result, setResult] = useState<{ url: string; blob: Blob; name: string } | null>(null);
+  useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
   async function run() {
     if (!file || busy) return;
     if (!/\.xlsx?$/i.test(file.name) || !file.size || file.size > 4 * 1024 * 1024) {
       toast.error("Choose a non-empty XLS or XLSX file up to 4 MB.");
       return;
     }
+    setResult(null);
     setBusy(true);
     try {
       const form = new FormData();
       form.append("file", file);
       form.append("layout", layout);
+      form.append("paper", paper);
+      form.append("orientation", orientation);
       const response = await fetch("/api/excel-to-pdf", { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
       if (!response.ok) {
         const error = await response.json().catch(() => null);
@@ -1224,7 +1231,7 @@ export function ExcelToPdfTool() {
       if (!pdf.getPageCount() || !pdf.getPages().some(page => page.node.Contents())) {
         throw new Error("The workbook produced no printable content.");
       }
-      downloadBlob(blob, "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf", "application/pdf");
+      setResult({ url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Excel conversion failed.");
@@ -1235,12 +1242,18 @@ export function ExcelToPdfTool() {
       <p className="rounded-xl border border-border bg-card p-4 text-sm">Excel files are sent to our conversion service. XLS and XLSX up to 4 MB. Review the exported PDF for formatting differences.</p>
       <label className="block text-sm font-medium">Page layout
         <select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={layout} disabled={busy} onChange={event => setLayout(event.target.value)}>
+          <option value="width">Fit all columns to page width (recommended)</option>
           <option value="fit">Fit each worksheet on one page (best for small tables)</option>
           <option value="original">Use workbook print settings (best for large sheets)</option>
         </select>
       </label>
-      {layout === "fit" && <p role="status" className="text-sm text-muted-foreground">Fit mode may include hidden worksheets and ignores print areas. Large sheets may become difficult to read. Remove sensitive hidden content before using this option.</p>}
-      <FileToPdf accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} file={file} setFile={setFile} busy={busy} run={run} label="Convert Excel to PDF" />
+      {layout !== "original" && <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Paper size<select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={paper} disabled={busy} onChange={e => setPaper(e.target.value)}><option value="a3">A3</option><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+        <label className="text-sm">Orientation<select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={orientation} disabled={busy} onChange={e => setOrientation(e.target.value)}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+      </div>}
+      {layout === "fit" && <p className="text-sm text-muted-foreground">Large worksheets may become difficult to read. Fit to width is recommended for long tables.</p>}
+      <FileToPdf accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} file={file} setFile={next => { setResult(null); setFile(next); }} busy={busy} run={run} label="Convert Excel to PDF" />
+      {result && <div className="space-y-3 rounded-xl border border-border p-3"><p className="font-medium">Review converted PDF</p><iframe title="Converted spreadsheet PDF preview" src={result.url} className="h-[480px] w-full rounded-lg border border-border" /><Button variant="action" onClick={() => downloadBlob(result.blob, result.name, "application/pdf")}>Download PDF</Button></div>}
     </div>
   );
 }
