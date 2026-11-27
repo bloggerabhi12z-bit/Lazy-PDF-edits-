@@ -17,7 +17,7 @@ import { toast } from "sonner";
 function PdfAction({ file, setFile, busy, run, children }: { file: File | null; setFile: (file: File | null) => void; busy: boolean; run: () => void; children: React.ReactNode }) {
   return (
     <div className="space-y-6">
-      {!file ? <DropZone onFiles={(files) => setFile(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} hint="Drop one PDF to begin." /> : <SingleFilePicker file={file} onChange={() => setFile(null)} />}
+      {!file ? <DropZone onFiles={(files) => setFile(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} hint="Drop one PDF to begin." /> : <SingleFilePicker file={file} onChange={() => { if (!busy) setFile(null); }} />}
       <div className="flex justify-stretch sm:justify-end">
         <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -80,16 +80,37 @@ export function RemoveBlankPagesTool() {
     if (!file) return;
     setBusy(true);
     try {
-      const pages = await extractPdfText(file);
-      const keep = pages.map((text, index) => text.trim() ? index : -1).filter((index) => index >= 0);
-      if (!keep.length) throw new Error("No text-bearing pages were found.");
-      if (keep.length === pages.length) throw new Error("No blank text pages were found.");
+      const pdf = await loadPdf(file);
+      const keep: number[] = [];
+      const total = pdf.numPages;
+      try {
+        for (let index = 0; index < total; index++) {
+          const page = await pdf.getPage(index + 1);
+          const text = await page.getTextContent();
+          if (text.items.some(item => (item.str ?? "").trim())) { keep.push(index); continue; }
+          // Conservatively retain anything with visible ink, including scanned pages.
+          const size = page.getViewport({ scale: 1 });
+          const canvas = await renderPdfPageToCanvas(pdf, index + 1, Math.min(1, 1800 / Math.max(size.width, size.height)));
+          try {
+            const ctx = canvas.getContext("2d");
+            if (!ctx) throw new Error("Unable to inspect page.");
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let ink = false;
+            for (let n = 0; n < data.length; n += 4) {
+              if (data[n + 3] > 0 && (data[n] < 250 || data[n + 1] < 250 || data[n + 2] < 250)) { ink = true; break; }
+            }
+            if (ink) keep.push(index);
+          } finally { canvas.width = 0; canvas.height = 0; }
+        }
+      } finally { await pdf.destroy(); }
+      if (!keep.length) throw new Error("All pages appear blank. The original document has been retained.");
+      if (keep.length === total) throw new Error("No visually blank pages were found.");
       const source = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
       const output = await PDFDocument.create();
       const copied = await output.copyPages(source, keep);
       copied.forEach((page) => output.addPage(page));
       downloadBlob(await output.save(), `lazy-pdf-no-blank-pages-${file.name}`);
-      toast.success(`${pages.length - keep.length} blank pages removed.`);
+      toast.success(`${total - keep.length} visually blank pages removed. Review the result before downloading.`);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not remove blank pages."); }
     finally { setBusy(false); }
   }

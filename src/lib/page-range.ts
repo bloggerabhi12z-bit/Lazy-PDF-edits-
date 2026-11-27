@@ -8,10 +8,12 @@ export function parsePageRange(input: string, max: number): number[] {
       let a = parseInt(m[1], 10);
       let b = parseInt(m[2], 10);
       if (a > b) [a, b] = [b, a];
-      for (let i = a; i <= b; i++) if (i >= 1 && i <= max) out.add(i);
+      if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < 1 || b > max) throw new Error("Page range must be between 1 and " + max);
+      for (let i = a; i <= b; i++) out.add(i);
     } else if (/^\d+$/.test(p)) {
       const n = parseInt(p, 10);
-      if (n >= 1 && n <= max) out.add(n);
+      if (!Number.isSafeInteger(n) || n < 1 || n > max) throw new Error("Page must be between 1 and " + max);
+      out.add(n);
     } else {
       throw new Error(`Invalid entry: "${p}"`);
     }
@@ -25,7 +27,7 @@ export function parsePageOrder(input: string, max: number): number[] {
   for (const p of input.split(",").map((s) => s.trim()).filter(Boolean)) {
     if (!/^\d+$/.test(p)) throw new Error(`Invalid page: "${p}"`);
     const n = parseInt(p, 10);
-    if (n < 1 || n > max) throw new Error(`Page ${n} out of range 1-${max}`);
+    if (!Number.isSafeInteger(n) || n < 1 || n > max) throw new Error(`Page ${n} out of range 1-${max}`);
     out.push(n);
   }
   return out;

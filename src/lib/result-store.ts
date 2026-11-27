@@ -24,6 +24,7 @@ export function useLastResult() {
   const [r, setR] = useState<DownloadResult | null>(current);
   useEffect(() => {
     listeners.add(setR);
+    setR(current);
     return () => { listeners.delete(setR); };
   }, []);
   return r;

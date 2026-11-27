@@ -9,20 +9,6 @@ import { formatBytes } from "@/lib/download";
 export function ResultPreview() {
   const result = useLastResult();
 
-  const recordDownload = () => {
-    if (!result) return;
-    void fetch("/.netlify/functions/history", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        filename: result.name,
-        mime: result.mime,
-        size: result.size,
-        tool: window.location.pathname.split("/").filter(Boolean).pop() ?? "pdf-tool",
-      }),
-    }).catch(() => undefined);
-  };
-
   useEffect(() => {
     if (!result) return;
     // Scroll preview into view so users can review before downloading
@@ -104,13 +90,13 @@ export function ResultPreview() {
                 </dl>
                 <div className="mt-4 flex gap-2 text-xs leading-relaxed text-muted-foreground sm:mt-5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-signal" />
-                  Files are processed in your browser and are not stored.
+                  Review the output before sharing. Processing varies by tool.
                 </div>
               </div>
 
               {/* Desktop / tablet download button — hidden on mobile in favor of the sticky bar below */}
               <Button asChild size="lg" className="hidden w-full sm:flex">
-                <a href={result.url} download={result.name} onClick={recordDownload}>
+                <a href={result.url} download={result.name}>
                   <Download className="mr-2 h-5 w-5" />
                   Download file
                 </a>
@@ -126,7 +112,7 @@ export function ResultPreview() {
           {/* Sticky mobile download bar — keeps the primary action reachable without scrolling past the preview */}
           <div className="sticky bottom-0 z-10 border-t border-border bg-card px-4 py-3 sm:hidden">
             <Button asChild size="lg" className="w-full">
-              <a href={result.url} download={result.name} onClick={recordDownload}>
+              <a href={result.url} download={result.name}>
                 <Download className="mr-2 h-5 w-5" />
                 Download file
               </a>
@@ -192,7 +178,7 @@ function DocxPreview({ url }: { url: string }) {
         </div>
       ) : html ? (
         <article className="prose prose-sm mx-auto min-h-full w-full max-w-full break-words bg-white px-4 py-6 text-ink shadow-lg prose-headings:font-display prose-headings:text-ink prose-p:text-ink prose-a:break-all prose-a:text-signal sm:max-w-3xl sm:px-8 sm:py-10">
-          <div dangerouslySetInnerHTML={{ __html: html }} />
+          <iframe title="Word document preview" sandbox="" srcDoc={html} className="min-h-[400px] w-full" />
         </article>
       ) : (
         <div className="grid h-full min-h-[220px] place-items-center text-xs text-muted-foreground animate-pulse sm:min-h-[300px]">
@@ -210,7 +196,10 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    const urls: string[] = [];
+    let pdf: Awaited<ReturnType<typeof import("@/lib/pdf-render")["loadPdf"]>> | undefined;
     setPages([]);
+    setTotal(0);
     setLoading(true);
 
     (async () => {
@@ -219,7 +208,7 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
         const res = await fetch(url);
         const blob = await res.blob();
         const file = new File([blob], name, { type: "application/pdf" });
-        const pdf = await loadPdf(file);
+        pdf = await loadPdf(file);
 
         if (cancelled) return;
         setTotal(pdf.numPages);
@@ -230,7 +219,10 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
 
           const canvas = await renderPdfPageToCanvas(pdf, i, 1.3); // Balanced rendering resolution scale
           const b = await canvasToBlob(canvas, "image/jpeg", 0.8);
+          canvas.width = 0; canvas.height = 0;
+          if (cancelled) return;
           const u = URL.createObjectURL(b);
+          urls.push(u);
 
           if (!cancelled) {
             setPages((prev) => [...prev, u]);
@@ -239,12 +231,14 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
       } catch {
         if (!cancelled) setPages([]);
       } finally {
+        await pdf?.destroy().catch(() => undefined);
         if (!cancelled) setLoading(false);
       }
     })();
 
     return () => {
       cancelled = true;
+      urls.forEach(u => URL.revokeObjectURL(u));
     };
   }, [url, name]);
 
@@ -271,6 +265,7 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
             Rendering preview ({pages.length} / {Math.min(total, 8)})...
           </div>
         )}
+        {!loading && pages.length === 0 && <p className="p-4 text-sm text-muted-foreground">Preview unavailable. Download the file to view it.</p>}
         {!loading && total > 8 && (
           <div className="rounded-full bg-secondary px-3 py-1.5 text-center text-xs text-muted-foreground">
             Preview shows the first 8 of {total} pages. The download includes every page.

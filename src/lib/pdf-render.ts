@@ -2,6 +2,7 @@ import workerSrc from "pdfjs-dist/build/pdf.worker.mjs?url";
 
 type PdfDocumentProxy = {
   numPages: number;
+  destroy: () => Promise<void>;
   getPage: (pageNumber: number) => Promise<PdfPageProxy>;
 };
 
@@ -20,7 +21,10 @@ export async function loadPdf(file: File, password?: string): Promise<PdfDocumen
 
 export async function renderPdfPageToCanvas(pdf: PdfDocumentProxy, pageNumber: number, scale = 2) {
   const page = await pdf.getPage(pageNumber);
-  const viewport = page.getViewport({ scale });
+  const size = page.getViewport({ scale: 1 });
+  if (!Number.isFinite(size.width) || !Number.isFinite(size.height) || size.width <= 0 || size.height <= 0) throw new Error("Invalid page dimensions.");
+  const safeScale = Math.min(scale, 8192 / Math.max(size.width, size.height), Math.sqrt(16_000_000 / (size.width * size.height)));
+  const viewport = page.getViewport({ scale: safeScale });
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
@@ -39,10 +43,12 @@ export async function canvasToBlob(canvas: HTMLCanvasElement, mime: string, qual
 export async function extractPdfText(file: File, password?: string) {
   const pdf = await loadPdf(file, password);
   const pages: string[] = [];
+  try {
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
     pages.push(content.items.map((item) => item.str ?? "").join(" ").replace(/\s+/g, " ").trim());
   }
   return pages;
+  } finally { await pdf.destroy(); }
 }
