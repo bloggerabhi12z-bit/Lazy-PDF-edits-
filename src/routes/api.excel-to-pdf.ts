@@ -1,4 +1,4 @@
-import { requestOfficeConversion } from "@/lib/office-conversion.server";
+import { requestOfficeConversion, officeReadiness } from "@/lib/office-conversion.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 // LibreOffice conversion can take several seconds for larger documents —
@@ -8,6 +8,7 @@ export const maxDuration = 60;
 export const Route = createFileRoute("/api/excel-to-pdf")({
   server: {
     handlers: {
+      GET: () => officeReadiness(),
       POST: async ({ request }) => {
         const converterUrl = process.env.DOCX_CONVERTER_URL || "http://localhost:8081";
 

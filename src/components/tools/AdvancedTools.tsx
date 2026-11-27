@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
@@ -1079,11 +1079,34 @@ export function OcrPdfTool() {
   );
 }
 
+
+// Warm only on real file selection; no periodic keep-alive requests or file uploads.
+function useOfficeReadiness(file: File | null, endpoint: string) {
+  const [state, setState] = useState<"idle" | "starting" | "ready" | "unavailable">("idle");
+  const pending = useRef<Promise<boolean> | null>(null);
+  useEffect(() => {
+    if (!file || file.size === 0 || file.size > 4 * 1024 * 1024 || !/\.(docx|xlsx|xls)$/i.test(file.name)) {
+      setState("idle"); pending.current = null; return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    setState("starting");
+    const probe = fetch(endpoint, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(57_000)]) })
+      .then(async response => response.ok && (await response.json()).ready === true)
+      .catch(() => false);
+    pending.current = probe;
+    void probe.then(ready => { if (active) setState(ready ? "ready" : "unavailable"); });
+    return () => { active = false; controller.abort(); if (pending.current === probe) pending.current = null; };
+  }, [file, endpoint]);
+  return { state, wait: async () => { if (pending.current) await pending.current; } };
+}
+
 export function WordToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<"idle" | "uploading" | "converting" | "done" | "error">("idle");
+  const readiness = useOfficeReadiness(file, "/api/word-to-pdf");
 
   async function run() {
     if (!file || busy) return;
@@ -1115,6 +1138,7 @@ export function WordToPdfTool() {
       setStatus("uploading");
       setProgress(25);
 
+      await readiness.wait();
       const formData = new FormData();
       formData.append("file", file);
 
@@ -1181,6 +1205,8 @@ export function WordToPdfTool() {
   }
 
   return (
+    <div className="space-y-3">
+    {file && readiness.state === "starting" && <p role="status" className="text-sm text-muted-foreground">Starting the conversion service. The first request may take longer.</p>}
     <FileToPdf
       accept={{
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
@@ -1193,6 +1219,7 @@ export function WordToPdfTool() {
       progress={progress}
       status={status}
     />
+    </div>
   );
 }
 
@@ -1200,6 +1227,7 @@ export function ExcelToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const readiness = useOfficeReadiness(file, "/api/excel-to-pdf");
   const [layout, setLayout] = useState("width");
   const [paper, setPaper] = useState("a3");
   const [orientation, setOrientation] = useState("auto");
@@ -1215,6 +1243,7 @@ export function ExcelToPdfTool() {
     setResult(null);
     setBusy(true);
     try {
+      await readiness.wait();
       const form = new FormData();
       form.append("file", file);
       form.append("layout", layout);
@@ -1285,7 +1314,7 @@ export function ExcelToPdfTool() {
           </div>
           {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="font-semibold text-sm">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
           <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <p role="status" className="text-sm text-muted-foreground">{busy ? "Converting your workbook… This may take longer on the first request." : "Review the output before sharing."}</p>
+            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service… Your file has not been uploaded yet." : busy ? "Converting your workbook…" : readiness.state === "unavailable" ? "The conversion service may be slow to respond. You can still try converting." : "Review the output before sharing."}</p>
             <Button variant="action" size="xl" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert Excel to PDF"}</Button>
           </div>
         </div>
