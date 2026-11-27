@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, accessSync, constants } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -102,43 +102,14 @@ async function findLibreOffice() {
 }
 
 async function probeLibreOffice() {
-  const commands = [
-    process.env.LIBREOFFICE_PATH,
-    "libreoffice",
-    "soffice",
-  ].filter(Boolean);
-
+  // Avoid spawning an extra LibreOffice process on a cold, CPU-limited worker.
+  const commands = [process.env.LIBREOFFICE_PATH, "libreoffice", "soffice"].filter(Boolean);
   for (const command of commands) {
-    const available = await new Promise((resolve) => {
-      const child = spawn(
-        command,
-        ["--version"],
-        {
-          stdio: ["ignore", "pipe", "ignore"],
-        },
-      );
-
-      const timer = setTimeout(() => {
-        child.kill("SIGKILL");
-        resolve(false);
-      }, 5000);
-
-      child.once("error", () => {
-        clearTimeout(timer);
-        resolve(false);
-      });
-
-      child.once("exit", (code) => {
-        clearTimeout(timer);
-        resolve(code === 0);
-      });
-    });
-
-    if (available) {
-      return command;
+    const candidates = command.includes("/") ? [command] : (process.env.PATH || "/usr/bin:/bin").split(":").filter(Boolean).map(dir => join(dir, command));
+    for (const path of candidates) {
+      try { accessSync(path, constants.X_OK); return path; } catch { /* try next path */ }
     }
   }
-
   return null;
 }
 
@@ -516,9 +487,11 @@ const server = createServer(async (req, res) => {
       randomUUID();
 
     console.error(
-      "DOCX conversion failed",
+      "Office conversion failed",
       {
         requestId,
+        kind: req.url === "/convert-excel" ? "excel" : "word",
+        elapsedMs: Math.round(performance.now() - started),
         code: error?.code,
         message:
           error instanceof Error

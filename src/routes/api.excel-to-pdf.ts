@@ -1,4 +1,4 @@
-import { requestOfficeConversion, officeReadiness } from "@/lib/office-conversion.server";
+import { requestOfficeConversion, officeReadiness, officeConversionFailure } from "@/lib/office-conversion.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 // LibreOffice conversion can take several seconds for larger documents —
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/excel-to-pdf")({
     handlers: {
       GET: () => officeReadiness(),
       POST: async ({ request }) => {
-        const converterUrl = process.env.DOCX_CONVERTER_URL || "http://localhost:8081";
+        const converterUrl = (process.env.DOCX_CONVERTER_URL || "http://localhost:8081").replace(/\/+$/, "");
 
         try {
           const formData = await request.formData();
@@ -52,14 +52,13 @@ export const Route = createFileRoute("/api/excel-to-pdf")({
 
           const response = await requestOfficeConversion(`${converterUrl}/convert-excel`, forwardFormData, converterSecret, request.signal);
 
-          if (!response.ok) {
-            console.warn("Excel worker rejected conversion", { status: response.status });
-            const status = response.status;
-            const message = status === 413 ? "File exceeds the 4 MB limit." : status === 400 ? "Choose a valid, non-empty Excel workbook." : status === 504 ? "Conversion took too long. Please try again." : "Excel conversion is temporarily unavailable. Please try again.";
-            return Response.json({ error: "Conversion failed", message }, { status });
-          }
+          if (!response.ok) return officeConversionFailure(response);
 
           const pdfBlob = await response.blob();
+          if (pdfBlob.size < 5 || await pdfBlob.slice(0, 5).text() !== "%PDF-") {
+            console.warn("Office worker returned invalid PDF");
+            return Response.json({ error: "INVALID_PDF", message: "The conversion service did not return a valid PDF." }, { status: 502 });
+          }
 
           return new Response(pdfBlob, {
             headers: {

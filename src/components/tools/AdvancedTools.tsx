@@ -1095,21 +1095,57 @@ export function OcrPdfTool() {
 function useOfficeReadiness(file: File | null, endpoint: string) {
   const [state, setState] = useState<"idle" | "starting" | "ready" | "unavailable">("idle");
   const pending = useRef<Promise<boolean> | null>(null);
-  useEffect(() => {
-    if (!file || file.size === 0 || file.size > 4 * 1024 * 1024 || !/\.(docx|xlsx|xls)$/i.test(file.name)) {
-      setState("idle"); pending.current = null; return;
-    }
-    let active = true;
+  const controllerRef = useRef<AbortController | null>(null);
+  const start = () => {
+    if (pending.current) return pending.current;
     const controller = new AbortController();
+    controllerRef.current = controller;
     setState("starting");
-    const probe = fetch(endpoint, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(57_000)]) })
-      .then(async response => response.ok && (await response.json()).ready === true)
-      .catch(() => false);
+    const probe = (async () => {
+      const deadline = Date.now() + 85_000;
+      while (!controller.signal.aborted && Date.now() < deadline) {
+        try {
+          const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(Math.min(30_000, Math.max(1, deadline - Date.now())))]) });
+          if (response.ok && (await response.json()).ready === true) return true;
+        } catch { /* sleeping worker or temporary network failure */ }
+        if (!controller.signal.aborted && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 1500));
+      }
+      return false;
+    })();
     pending.current = probe;
-    void probe.then(ready => { if (active) setState(ready ? "ready" : "unavailable"); });
-    return () => { active = false; controller.abort(); if (pending.current === probe) pending.current = null; };
+    void probe.then(ready => {
+      if (pending.current === probe) {
+        pending.current = null;
+        if (!controller.signal.aborted) setState(ready ? "ready" : "unavailable");
+      }
+    });
+    return probe;
+  };
+  useEffect(() => {
+    if (!file || !file.size || file.size > 4 * 1024 * 1024 || !/\.(docx|xlsx|xls)$/i.test(file.name)) { setState("idle"); return; }
+    void start();
+    return () => { controllerRef.current?.abort(); pending.current = null; };
   }, [file, endpoint]);
-  return { state, wait: async () => { if (pending.current) await pending.current; } };
+  return { state, wait: () => pending.current ?? (state === "ready" ? Promise.resolve(true) : start()) };
+}
+
+async function submitOfficeConversion(endpoint: string, form: FormData): Promise<Response> {
+  const retryUntil = Date.now() + 30_000;
+  for (;;) {
+    const response = await fetch(endpoint, { method: "POST", body: form, signal: AbortSignal.timeout(65_000) });
+    if (response.status !== 503 || Date.now() >= retryUntil) return response;
+    const info = await response.clone().json().catch(() => null);
+    // Only retry when the worker explicitly confirms it could not start.
+    if (!info?.retryable) return response;
+    await response.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, 3000));
+  }
+}
+
+async function officeErrorMessage(response: Response): Promise<string> {
+  const body = await response.json().catch(() => null);
+  const message = typeof body?.message === "string" && body.message.length <= 240 ? body.message : response.status === 413 ? "The document exceeds the conversion size limit." : response.status === 504 ? "Conversion took too long. Please try again." : "The conversion service is temporarily unavailable. Please try again.";
+  return typeof body?.requestId === "string" && /^[a-f0-9-]{36}$/i.test(body.requestId) ? message + " Reference: " + body.requestId : message;
 }
 
 export function WordToPdfTool() {
@@ -1132,12 +1168,12 @@ export function WordToPdfTool() {
     }
     setBusy(true); setFailure(""); setResult(null);
     try {
-      await readiness.wait();
+      if (!(await readiness.wait())) { setFailure("The free conversion server is still starting or unavailable. Your file has not been sent. Please try again."); return; }
       const form = new FormData();
       form.append("file", file);
-      const response = await fetch("/api/word-to-pdf", { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+      const response = await submitOfficeConversion("/api/word-to-pdf", form);
       if (!response.ok) {
-        setFailure(response.status === 413 ? "Your document exceeds the 4 MB limit." : response.status === 400 ? "Choose a valid, non-empty Word document." : response.status === 504 ? "Conversion took too long. Please try again." : "We couldn’t convert your document right now. Please try again.");
+        setFailure(await officeErrorMessage(response));
         return;
       }
       const blob = await response.blob();
@@ -1214,15 +1250,15 @@ export function ExcelToPdfTool() {
     setResult(null);
     setBusy(true);
     try {
-      await readiness.wait();
+      if (!(await readiness.wait())) { setFailure("The free conversion server is still starting or unavailable. Your file has not been sent. Please try again."); return; }
       const form = new FormData();
       form.append("file", file);
       form.append("layout", layout);
       form.append("paper", paper);
       form.append("orientation", orientation);
-      const response = await fetch("/api/excel-to-pdf", { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+      const response = await submitOfficeConversion("/api/excel-to-pdf", form);
       if (!response.ok) {
-        setFailure(response.status === 413 ? "Your workbook exceeds the 4 MB limit." : response.status === 400 ? "Choose a valid, non-empty Excel workbook." : response.status === 504 ? "Conversion took too long. Please try again." : "We couldn’t convert your workbook right now. Please try again.");
+        setFailure(await officeErrorMessage(response));
         return;
       }
       const blob = await response.blob();

@@ -1,30 +1,34 @@
-// Share one deadline across attempts. Only retry explicit temporary upstream
-// failures; never retry a timeout (the worker may still be converting).
+// A single server-side conversion attempt. Explicit busy/startup errors can
+// be retried by the browser, outside the serverless invocation deadline.
 export async function requestOfficeConversion(url: string, form: FormData, secret?: string, clientSignal?: AbortSignal): Promise<Response> {
-  const deadline = Date.now() + 53_000;
-  const headers = secret ? { Authorization: `Bearer ${secret}` } : undefined;
-  for (let attempt = 0; ; attempt++) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) throw new DOMException("Conversion timed out", "TimeoutError");
-    const timeout = AbortSignal.timeout(remaining);
-    const signal = clientSignal ? AbortSignal.any([clientSignal, timeout]) : timeout;
-    const response = await fetch(url, { method: "POST", body: form, headers, signal });
-    if (attempt !== 0 || ![502, 503].includes(response.status) || deadline - Date.now() < 12_000 || clientSignal?.aborted) return response;
-    // Do not retry a rate-limited or invalid document, or a response with a
-    // Retry-After instruction longer than our request budget.
-    const retryAfter = response.headers.get("retry-after");
-    if (retryAfter !== null && (!/^\d+$/.test(retryAfter) || Number(retryAfter) > 2)) return response;
-    await response.body?.cancel();
-    console.info("Office conversion retry", { status: response.status });
-    await new Promise(resolve => setTimeout(resolve, Math.max(1000, Number(retryAfter || 0) * 1000)));
-  }
+  const timeout = AbortSignal.timeout(53_000);
+  const signal = clientSignal ? AbortSignal.any([clientSignal, timeout]) : timeout;
+  return fetch(url, { method: "POST", body: form, headers: secret ? { Authorization: `Bearer ${secret}` } : undefined, signal });
 }
 
-// A user-initiated readiness probe sends no document data.
+export async function officeConversionFailure(response: Response): Promise<Response> {
+  const body: { error?: string; requestId?: string } = await response.json().catch(() => ({}));
+  const code = typeof body?.error === "string" ? body.error : "";
+  const requestId = typeof body?.requestId === "string" && /^[a-f0-9-]{36}$/i.test(body.requestId) ? body.requestId : undefined;
+  const retryable = response.status === 503 && ["WORKER_BUSY", "LIBREOFFICE_UNAVAILABLE"].includes(code);
+  const status = response.status === 401 || response.status === 403 ? 503 : response.status;
+  const message = response.status === 401 || response.status === 403
+    ? "The conversion service is not configured correctly. Please contact support."
+    : code === "WORKER_BUSY" ? "The conversion service is busy. Please try again shortly."
+    : code === "LIBREOFFICE_UNAVAILABLE" ? "The conversion engine is still starting. Please try again shortly."
+    : status === 413 ? "The document exceeds the conversion size limit."
+    : status === 400 ? "Choose a valid, non-empty supported Office document."
+    : status === 504 ? "Conversion took too long. Please try again."
+    : code === "PDF_NOT_GENERATED" ? "The conversion engine could not open or export this document. Check that it opens normally and is not password-protected."
+    : "The conversion service could not complete this document. Please try again.";
+  console.warn("Office worker failure", { status: response.status, code: code || "UPSTREAM_ERROR", requestId });
+  return Response.json({ error: retryable ? code : "CONVERSION_FAILED", message, retryable, requestId }, { status, headers: { "Cache-Control": "no-store", ...(retryable ? { "Retry-After": "3" } : {}) } });
+}
+
 export async function officeReadiness(): Promise<Response> {
   try {
-    const base = process.env.DOCX_CONVERTER_URL || "http://localhost:8081";
-    const response = await fetch(base.replace(/\/$/, "") + "/health", { signal: AbortSignal.timeout(53_000), cache: "no-store" });
+    const base = (process.env.DOCX_CONVERTER_URL || "http://localhost:8081").replace(/\/+$/, "");
+    const response = await fetch(base + "/health", { signal: AbortSignal.timeout(25_000), cache: "no-store" });
     const ready = response.ok && (await response.json()).ok === true;
     return Response.json({ ready }, { status: ready ? 200 : 503, headers: { "Cache-Control": "no-store" } });
   } catch {
