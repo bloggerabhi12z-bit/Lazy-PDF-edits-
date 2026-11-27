@@ -72,7 +72,7 @@ For media inquiries or partnership proposals, see our [Press](/press) page or re
 
 ---
 
-*Lazy PDF — a calmer way to work with PDFs. Everything runs in your browser; nothing is uploaded.*`;
+*Lazy PDF — a calmer way to work with PDFs. Most tools run in your browser; server-assisted tools and cloud imports are exceptions.*`;
 
 export const SECURITY = `# Security
 
@@ -82,7 +82,7 @@ Lazy PDF is built around a simple idea: your documents are yours, and they shoul
 
 ## Local-first processing
 
-Every core PDF tool — merge, split, compress, rotate, convert, sign, and more — runs entirely in your browser using client-side code. When you drop a file into Lazy PDF, it is read and processed on your own device, not transmitted to our servers to perform the tool's function.
+Most PDF tools process files locally. Word to PDF sends DOCX files to a conversion service; cloud-link imports also use our server.
 
 ## What this means in practice
 
@@ -114,13 +114,13 @@ This Privacy Policy explains how Lazy PDF ("Lazy PDF," "we," "us," or "our") han
 
 ## 1. The short version
 
-Lazy PDF's PDF and file-conversion tools run locally in your browser. The files you use to merge, split, compress, convert, sign, or otherwise edit are **not sent to our servers** to perform those actions. We do not read, store, or sell the contents of your documents.
+Most PDF tools process selected files locally. Word to PDF sends the selected DOCX to a conversion service, which uses temporary files and attempts cleanup after conversion. Cloud-link imports also pass through our server. Editor drafts may be saved in local browser storage.
 
 ## 2. Information we collect
 
 ### a) Files you process
 
-Standard tool operations happen on your device. We do not receive or retain the file contents.
+Standard local tool operations happen on your device. Server-assisted Word conversion and cloud imports transmit document bytes to complete the requested operation.
 
 ### b) Account information (optional)
 
@@ -152,7 +152,7 @@ We do not sell your personal information. We may share limited information with 
 
 ## 5. Data retention
 
-- **Document contents:** Not retained, since processing happens locally on your device.
+- **Document contents:** Most processing is local. Server-assisted conversion uses temporary files and attempts cleanup; editor drafts may remain in browser storage.
 - **Account metadata:** Retained while your account is active or as needed to provide the Service.
 - **Analytics data:** Retained according to our analytics providers' standard retention periods.
 
@@ -229,7 +229,7 @@ export const PRESS = `# Press
 
 ## About Lazy PDF
 
-Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressing, converting, signing, and protecting documents without uploading files to a server. Every core tool processes files locally on the user's device, and the full toolkit is available at no cost with no watermarks.
+Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressing, converting, signing, and protecting documents without uploading files to a server. Most tools process files locally on the user's device, and the full toolkit is available at no cost with no watermarks.
 
 **Website:** [www.lazypdf.in](https://www.lazypdf.in)  
 **Twitter/X:** [@lazypdf](https://twitter.com/lazypdf)

@@ -1,54 +1,55 @@
-import { MergeTool } from "@/components/tools/MergeTool";
-import { SplitTool } from "@/components/tools/SplitTool";
-import { CompressTool } from "@/components/tools/CompressTool";
-import { RotateTool } from "@/components/tools/RotateTool";
-import { ImagesToPdfTool } from "@/components/tools/ImagesToPdfTool";
-import { ExtractPagesTool } from "@/components/tools/ExtractPagesTool";
-import { DeletePagesTool } from "@/components/tools/DeletePagesTool";
-import { RearrangePagesTool } from "@/components/tools/RearrangePagesTool";
-import { WatermarkTool } from "@/components/tools/WatermarkTool";
-import { PageNumbersTool } from "@/components/tools/PageNumbersTool";
-import { HeaderFooterTool } from "@/components/tools/HeaderFooterTool";
-import { MetadataTool } from "@/components/tools/MetadataTool";
-import { RepairTool } from "@/components/tools/RepairTool";
-import { FlattenTool } from "@/components/tools/FlattenTool";
-import {
-  DuplicatePagesTool,
-  MarkdownToPdfTool,
-  OcrImagesTool,
-  PdfToLongImageTool,
-  RemoveBlankPagesTool,
-  RemoveMetadataTool,
-} from "@/components/tools/StirlingTools";
-import {
-  ComparePdfsTool,
-  CropPdfTool,
-  EditPdfTool,
-  EpubToPdfTool,
-  ExcelToPdfTool,
-  ExtractImagesTool,
-  ExtractTextTool,
-  FillFormsTool,
-  HtmlToPdfTool,
-  OcrPdfTool,
-  PdfToEpubTool,
-  PdfToExcelTool,
-  PdfToHtmlTool,
-  PdfToImagesTool,
-  PdfToPowerPointTool,
-  PdfToWordTool,
-  PowerPointToPdfTool,
-  ProtectPdfTool,
-  RedactPdfTool,
-  RemoveWatermarkTool,
-  ScanToPdfTool,
-  SignPdfTool,
-  UnlockPdfTool,
-  WordToPdfTool,
-} from "@/components/tools/AdvancedTools";
+import { lazy, Suspense } from "react";
+const MergeTool = lazy(() => import("@/components/tools/MergeTool").then(m => ({ default: m.MergeTool })));
+const SplitTool = lazy(() => import("@/components/tools/SplitTool").then(m => ({ default: m.SplitTool })));
+const CompressTool = lazy(() => import("@/components/tools/CompressTool").then(m => ({ default: m.CompressTool })));
+const RotateTool = lazy(() => import("@/components/tools/RotateTool").then(m => ({ default: m.RotateTool })));
+const ImagesToPdfTool = lazy(() => import("@/components/tools/ImagesToPdfTool").then(m => ({ default: m.ImagesToPdfTool })));
+const ExtractPagesTool = lazy(() => import("@/components/tools/ExtractPagesTool").then(m => ({ default: m.ExtractPagesTool })));
+const DeletePagesTool = lazy(() => import("@/components/tools/DeletePagesTool").then(m => ({ default: m.DeletePagesTool })));
+const RearrangePagesTool = lazy(() => import("@/components/tools/RearrangePagesTool").then(m => ({ default: m.RearrangePagesTool })));
+const WatermarkTool = lazy(() => import("@/components/tools/WatermarkTool").then(m => ({ default: m.WatermarkTool })));
+const PageNumbersTool = lazy(() => import("@/components/tools/PageNumbersTool").then(m => ({ default: m.PageNumbersTool })));
+const HeaderFooterTool = lazy(() => import("@/components/tools/HeaderFooterTool").then(m => ({ default: m.HeaderFooterTool })));
+const MetadataTool = lazy(() => import("@/components/tools/MetadataTool").then(m => ({ default: m.MetadataTool })));
+const RepairTool = lazy(() => import("@/components/tools/RepairTool").then(m => ({ default: m.RepairTool })));
+const FlattenTool = lazy(() => import("@/components/tools/FlattenTool").then(m => ({ default: m.FlattenTool })));
+const DuplicatePagesTool = lazy(() => import("@/components/tools/StirlingTools").then(m => ({ default: m.DuplicatePagesTool })));
+const MarkdownToPdfTool = lazy(() => import("@/components/tools/StirlingTools").then(m => ({ default: m.MarkdownToPdfTool })));
+const OcrImagesTool = lazy(() => import("@/components/tools/StirlingTools").then(m => ({ default: m.OcrImagesTool })));
+const PdfToLongImageTool = lazy(() => import("@/components/tools/StirlingTools").then(m => ({ default: m.PdfToLongImageTool })));
+const RemoveBlankPagesTool = lazy(() => import("@/components/tools/StirlingTools").then(m => ({ default: m.RemoveBlankPagesTool })));
+const RemoveMetadataTool = lazy(() => import("@/components/tools/StirlingTools").then(m => ({ default: m.RemoveMetadataTool })));
+const ComparePdfsTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ComparePdfsTool })));
+const CropPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.CropPdfTool })));
+const EditPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.EditPdfTool })));
+const EpubToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.EpubToPdfTool })));
+const ExcelToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExcelToPdfTool })));
+const ExtractImagesTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExtractImagesTool })));
+const ExtractTextTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExtractTextTool })));
+const FillFormsTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.FillFormsTool })));
+const HtmlToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.HtmlToPdfTool })));
+const OcrPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.OcrPdfTool })));
+const PdfToEpubTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToEpubTool })));
+const PdfToExcelTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToExcelTool })));
+const PdfToHtmlTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToHtmlTool })));
+const PdfToImagesTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToImagesTool })));
+const PdfToPowerPointTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToPowerPointTool })));
+const PdfToWordTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToWordTool })));
+const PowerPointToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PowerPointToPdfTool })));
+const ProtectPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ProtectPdfTool })));
+const RedactPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.RedactPdfTool })));
+const RemoveWatermarkTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.RemoveWatermarkTool })));
+const ScanToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ScanToPdfTool })));
+const SignPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.SignPdfTool })));
+const UnlockPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.UnlockPdfTool })));
+const WordToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.WordToPdfTool })));
 import type { ReactNode } from "react";
 
 export function renderTool(slug: string): ReactNode {
+  return <Suspense key={slug} fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Loading tool…</p>}>{renderSelectedTool(slug)}</Suspense>;
+}
+
+function renderSelectedTool(slug: string): ReactNode {
   switch (slug) {
     case "merge": return <MergeTool />;
     case "split": return <SplitTool />;

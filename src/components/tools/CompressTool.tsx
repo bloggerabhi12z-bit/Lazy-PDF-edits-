@@ -5,259 +5,85 @@ import { SingleFilePicker } from "@/components/site/SingleFilePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { downloadBlob, formatBytes } from "@/lib/download";
-import { Loader2 } from "lucide-react";
+import { loadPdf, renderPdfPageToCanvas, canvasToBlob } from "@/lib/pdf-render";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
-type Level = "low" | "medium" | "high";
-type Mode = "preset" | "manual";
-type Unit = "KB" | "MB";
-
-const LEVELS: { id: Level; label: string; desc: string; objectsPerTick: number }[] = [
-  { id: "low", label: "Low", desc: "Best quality, smaller savings", objectsPerTick: 40 },
-  { id: "medium", label: "Medium", desc: "Balanced quality & size", objectsPerTick: 100 },
-  { id: "high", label: "High", desc: "Smallest size, more aggressive", objectsPerTick: 300 },
-];
-
-// Heuristic: small files are almost always text-only (little room to shrink).
-// Anything under this is flagged as "lean" so we don't overpromise.
-const LEAN_FILE_THRESHOLD_BYTES = 1024 * 1024; // 1 MB
+const presets = [{ label: "High quality", dpi: 150, quality: 0.85 }, { label: "Balanced", dpi: 110, quality: 0.65 }, { label: "Smallest", dpi: 72, quality: 0.45 }] as const;
 
 export function CompressTool() {
   const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<Mode>("preset");
-  const [level, setLevel] = useState<Level>("medium");
-  const [targetValue, setTargetValue] = useState<string>("");
-  const [targetUnit, setTargetUnit] = useState<Unit>("KB");
+  const [raster, setRaster] = useState(false);
+  const [level, setLevel] = useState(1);
+  const [target, setTarget] = useState("");
+  const [unit, setUnit] = useState("KB");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ before: number; after: number; hitTarget?: boolean } | null>(null);
-
-  const isLeanFile = !!file && file.size < LEAN_FILE_THRESHOLD_BYTES;
-
-  function handleFileSet(f: File | null) {
-    setFile(f);
-    setResult(null);
-    if (f) {
-      setTargetUnit(f.size < 1024 * 1024 ? "KB" : "MB");
-      setTargetValue("");
-    }
-  }
-
-  async function stripMetadata(src: PDFDocument) {
-    src.setTitle("");
-    src.setSubject("");
-    src.setKeywords([]);
-    src.setProducer("");
-    src.setCreator("");
-    src.setAuthor("");
-  }
-
-  async function saveAt(src: PDFDocument, objectsPerTick: number) {
-    return src.save({
-      useObjectStreams: true,
-      addDefaultPage: false,
-      objectsPerTick,
-    });
-  }
-
-  function targetToBytes(): number {
-    const n = parseFloat(targetValue);
-    if (!n || n <= 0) return 0;
-    return targetUnit === "KB" ? n * 1024 : n * 1024 * 1024;
+  const [progress, setProgress] = useState("");
+  const [result, setResult] = useState("");
+  function select(next: File | null) {
+    if (next && (next.size === 0 || next.size > 50 * 1024 * 1024)) { toast.error("Select a non-empty PDF up to 50 MB."); return; }
+    setFile(next); setResult(""); setTarget(""); setRaster(false);
   }
 
   async function compress() {
-    if (!file) return;
-    setBusy(true);
-    setResult(null);
+    if (!file || busy) return;
+    const targetBytes = target.trim() ? Number(target) * (unit === "MB" ? 1024 * 1024 : 1024) : 0;
+    if (target.trim() && (!Number.isFinite(targetBytes) || targetBytes <= 0 || targetBytes >= file.size)) {
+      toast.error("Enter a positive target smaller than the original file."); return;
+    }
+    setBusy(true); setResult(""); setProgress("Optimizing document…");
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-
-      if (mode === "preset") {
-        const src = await PDFDocument.load(bytes, { updateMetadata: false });
-        await stripMetadata(src);
-        const cfg = LEVELS.find((l) => l.id === level)!;
-        const out = await saveAt(src, cfg.objectsPerTick);
-        setResult({ before: file.size, after: out.byteLength });
-        downloadBlob(out, `lazy-pdf-compressed-${file.name}`);
-        toast.success("Compressed PDF ready.");
-      } else {
-        const targetBytes = targetToBytes();
-        if (!targetBytes) {
-          toast.error(`Enter a valid target size in ${targetUnit}.`);
-          return;
-        }
-        if (targetBytes >= file.size) {
-          toast.error(
-            `Target (${formatBytes(targetBytes)}) is larger than the original (${formatBytes(file.size)}) — nothing to compress.`
-          );
-          return;
-        }
-
-        const attempts = [40, 100, 200, 300, 500];
-        let best: Uint8Array | null = null;
-
-        for (const objectsPerTick of attempts) {
-          const src = await PDFDocument.load(bytes, { updateMetadata: false });
-          await stripMetadata(src);
-          const out = await saveAt(src, objectsPerTick);
-          if (!best || out.byteLength < best.byteLength) best = out;
-          if (out.byteLength <= targetBytes) {
-            best = out;
-            break;
+      const original = new Uint8Array(await file.arrayBuffer());
+      let best = original;
+      let flattened = false;
+      const source = await PDFDocument.load(original, { updateMetadata: false });
+      const optimized = await source.save({ useObjectStreams: true, addDefaultPage: false });
+      if (optimized.byteLength < best.byteLength) best = optimized;
+      if (raster && (!targetBytes || best.byteLength > targetBytes)) {
+        const pdf = await loadPdf(file);
+        try {
+          const attempts = targetBytes ? presets.slice(level) : [presets[level]];
+          for (const preset of attempts) {
+            const output = await PDFDocument.create();
+            for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+              setProgress(preset.label + ": page " + pageNumber + " of " + pdf.numPages);
+              const page = await pdf.getPage(pageNumber);
+              const size = page.getViewport({ scale: 1 });
+              const scale = Math.min(preset.dpi / 72, 4096 / Math.max(size.width, size.height));
+              const canvas = await renderPdfPageToCanvas(pdf, pageNumber, scale);
+              try {
+                const image = await output.embedJpg(await (await canvasToBlob(canvas, "image/jpeg", preset.quality)).arrayBuffer());
+                output.addPage([size.width, size.height]).drawImage(image, { x: 0, y: 0, width: size.width, height: size.height });
+              } finally { canvas.width = 0; canvas.height = 0; }
+            }
+            const bytes = await output.save();
+            if (bytes.byteLength < best.byteLength) { best = bytes; flattened = true; }
+            if (targetBytes && best.byteLength <= targetBytes) break;
           }
-        }
-
-        if (best) {
-          const hitTarget = best.byteLength <= targetBytes;
-          setResult({ before: file.size, after: best.byteLength, hitTarget });
-          downloadBlob(best, `lazy-pdf-compressed-${file.name}`);
-          if (hitTarget) {
-            toast.success("Compressed PDF ready — target size reached.");
-          } else if (isLeanFile) {
-            toast.warning(
-              "This file is already lean — expect 10–20% savings. We reduced it as much as possible, but couldn't hit your exact target."
-            );
-          } else {
-            toast.warning(
-              `Couldn't fully reach ${targetValue} ${targetUnit} — this is the smallest we could get without re-encoding images.`
-            );
-          }
+        } finally {
+          await (pdf as typeof pdf & { destroy?: () => Promise<void> }).destroy?.();
         }
       }
-    } catch {
-      toast.error("Compression failed.");
-    } finally {
-      setBusy(false);
-    }
+      const saved = 100 * (file.size - best.byteLength) / file.size;
+      setResult(formatBytes(file.size) + " → " + formatBytes(best.byteLength) + " · " + saved.toFixed(1) + "% saved" + (flattened ? " · image-based output" : "") + (targetBytes ? best.byteLength <= targetBytes ? " · target reached" : " · target not reached" : ""));
+      downloadBlob(best, (saved > 0 ? "lazy-pdf-compressed-" : "lazy-pdf-original-") + file.name);
+      if (!saved) toast.info("No smaller output found. Original file returned.");
+      else if (targetBytes && best.byteLength > targetBytes) toast.warning("Target not reached. Smallest result is ready.");
+      else toast.success("PDF ready.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Compression failed."); }
+    finally { setBusy(false); setProgress(""); }
   }
 
-  return (
-    <div className="space-y-6">
-      {!file ? (
-        <DropZone
-          onFiles={(fs) => handleFileSet(fs[0] ?? null)}
-          accept={{ "application/pdf": [".pdf"] }}
-          multiple={false}
-          hint="Drop a PDF to shrink."
-        />
-      ) : (
-        <SingleFilePicker file={file} onChange={() => handleFileSet(null)}>
-          {result && (
-            <div className="rounded-xl bg-signal-soft/40 p-4 text-sm">
-              <div className="font-medium">
-                Saved {(((result.before - result.after) / result.before) * 100).toFixed(1)}%
-              </div>
-              <div className="text-muted-foreground">
-                {formatBytes(result.before)} → {formatBytes(result.after)}
-              </div>
-              {mode === "manual" && result.hitTarget === false && (
-                <div className="mt-1 text-xs text-amber-600">
-                  {isLeanFile
-                    ? "This file is already lean — expect 10–20% savings. Reduced as much as possible, but not to the exact target."
-                    : "Target not fully reached — see note above."}
-                </div>
-              )}
-            </div>
-          )}
-        </SingleFilePicker>
-      )}
-
-      {file && (
-        <div className="space-y-4">
-          {/* Mode toggle */}
-          <div className="inline-flex rounded-xl border border-border p-1">
-            {(["preset", "manual"] as Mode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                className={cn(
-                  "rounded-lg px-4 py-1.5 text-sm font-medium transition-colors",
-                  mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-                )}
-              >
-                {m === "preset" ? "Presets" : "Manual size"}
-              </button>
-            ))}
-          </div>
-
-          {mode === "preset" ? (
-            <div className="space-y-2">
-              <div className="text-sm font-medium">Compression level</div>
-              <div className="grid grid-cols-3 gap-2">
-                {LEVELS.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => setLevel(l.id)}
-                    className={cn(
-                      "rounded-xl border p-3 text-left transition-colors",
-                      level === l.id
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:bg-muted/50"
-                    )}
-                  >
-                    <div className="text-sm font-medium">{l.label}</div>
-                    <div className="text-xs text-muted-foreground">{l.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="text-sm font-medium">Target size</div>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  placeholder={targetUnit === "KB" ? "e.g. 12" : "e.g. 0.5"}
-                  value={targetValue}
-                  onChange={(e) => setTargetValue(e.target.value)}
-                  className="w-32"
-                />
-                <div className="inline-flex rounded-lg border border-border p-0.5">
-                  {(["KB", "MB"] as Unit[]).map((u) => (
-                    <button
-                      key={u}
-                      type="button"
-                      onClick={() => setTargetUnit(u)}
-                      className={cn(
-                        "rounded-md px-3 py-1 text-xs font-medium transition-colors",
-                        targetUnit === u
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-muted"
-                      )}
-                    >
-                      {u}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  (original: {formatBytes(file.size)})
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                We'll try to get as close as possible. Since embedded images aren't re-encoded,
-                very small targets on image-heavy PDFs may not be fully reachable.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="flex justify-end">
-        <Button
-          variant="action"
-          size="xl"
-          onClick={compress}
-          disabled={!file || busy || (mode === "manual" && !targetValue)}
-        >
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Compress PDF
-        </Button>
-      </div>
-    </div>
-  );
+  return <div className="space-y-6">
+    {!file ? <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} maxSize={50 * 1024 * 1024} hint="Select a PDF up to 50 MB." /> : <>
+      <SingleFilePicker file={file} onChange={() => { if (!busy) select(null); }} />
+      <p className="text-sm text-muted-foreground">Structural optimization avoids rasterizing pages. Editing a signed PDF may invalidate its digital signatures.</p>
+      <label className="flex items-start gap-3 rounded-xl border border-border p-4"><input type="checkbox" checked={raster} disabled={busy} onChange={e => setRaster(e.target.checked)} /><span>Allow image-based compression for smaller files. <strong>This removes searchable text, links, forms and digital signatures from rasterized pages.</strong></span></label>
+      {raster && <label className="block text-sm">Image quality<select className="mt-2 block w-full rounded-lg border border-border bg-background p-2" value={level} disabled={busy} onChange={e => setLevel(Number(e.target.value))}>{presets.map((preset, i) => <option key={preset.label} value={i}>{preset.label}</option>)}</select></label>}
+      <label className="block text-sm">Optional target size<Input className="mt-2" type="number" min="0.1" step="any" value={target} disabled={busy} onChange={e => setTarget(e.target.value)} placeholder="e.g. 200" /></label>
+      <label className="block text-sm">Size unit<select className="ml-2 rounded border border-border bg-background p-2" value={unit} disabled={busy} onChange={e => setUnit(e.target.value)}><option>KB</option><option>MB</option></select></label>
+      {progress && <p role="status" className="text-sm">{progress}</p>}
+      {result && <p role="status" className="rounded-lg border border-border p-3">{result}</p>}
+      <Button variant="action" size="xl" disabled={busy} onClick={compress}>{busy ? "Processing…" : "Compress PDF"}</Button>
+    </>}
+  </div>;
 }

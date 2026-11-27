@@ -34,7 +34,16 @@ const P = "Lazy PDF";
 export function getToolSeo(tool: ToolMeta): ToolSeo {
   const base = defaultSeo(tool);
   const override = OVERRIDES[tool.slug];
-  return override ? { ...base, ...override(base, tool) } : base;
+  const seo = override ? { ...base, ...override(base, tool) } : base;
+  const special: Record<string, { intro: string; faq: FaqItem; features: string[] }> = {
+    "word-to-pdf": { intro: "Convert DOCX files up to 4 MB with server-assisted processing. Your file is transmitted to the conversion service. Review the resulting layout and fonts.", faq: { q: "Are files uploaded?", a: "Yes. DOCX conversion sends the file to our conversion service. The worker uses temporary files and attempts cleanup." }, features: ["DOCX input up to 4 MB", "Server-assisted conversion", "PDF output"] },
+    "pdf-to-word": { intro: "Create a Word document containing rendered PDF page images. Text is not editable. Use Extract Text for plain text.", faq: { q: "Can I edit the text?", a: "No. The DOCX contains page images, not reconstructed text." }, features: ["Image-based DOCX", "Local processing"] },
+    "compress": { intro: "Optimize PDF structure or explicitly enable image-based compression for smaller files. Image-based output loses searchable text, links, forms and digital signatures. Target sizes are not guaranteed.", faq: { q: "Will the target size always be reached?", a: "No. Results vary. The original file is returned if no smaller result is found." }, features: ["Structural optimization", "Optional image quality settings", "Target size in KB or MB"] },
+    "powerpoint-to-pdf": { intro: "Extract slide text from PPTX and export it to PDF. Original slide layouts, images and charts are not preserved.", faq: { q: "Is the original slide design preserved?", a: "No. This is a slide-text export." }, features: ["PPTX text extraction", "Local processing"] }
+  };
+  const info = special[tool.slug];
+  if (!info) return seo;
+  return { ...seo, metaDescription: info.intro, intro: info.intro, benefits: [{ title: "Clear output", body: info.intro }], features: info.features, howTo: [{ name: "Select a supported file", text: info.intro }, { name: "Process", text: "Choose the available settings and start processing." }, { name: "Review output", text: "Check the result before using or sharing it." }], useCases: [], tips: ["Keep your original document and review the exported result."], problems: [{ problem: "Processing failed", solution: "Check the file type, size and whether the original opens correctly." }], faqs: [info.faq], conclusion: info.intro };
 }
 
 function defaultSeo(tool: ToolMeta): ToolSeo {
