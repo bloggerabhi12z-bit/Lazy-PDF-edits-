@@ -1201,7 +1201,7 @@ export function WordToPdfTool() {
 export function ExcelToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [layout, setLayout] = useState("fit");
+  const [layout, setLayout] = useState("original");
   async function run() {
     if (!file || busy) return;
     if (!/\.xlsx?$/i.test(file.name) || !file.size || file.size > 4 * 1024 * 1024) {
@@ -1239,6 +1239,7 @@ export function ExcelToPdfTool() {
           <option value="original">Use workbook print settings (best for large sheets)</option>
         </select>
       </label>
+      {layout === "fit" && <p role="status" className="text-sm text-muted-foreground">Fit mode may include hidden worksheets and ignores print areas. Large sheets may become difficult to read. Remove sensitive hidden content before using this option.</p>}
       <FileToPdf accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} file={file} setFile={setFile} busy={busy} run={run} label="Convert Excel to PDF" />
     </div>
   );
