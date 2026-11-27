@@ -1205,21 +1205,28 @@ export function WordToPdfTool() {
   }
 
   return (
-    <div className="space-y-3">
-    {file && readiness.state === "starting" && <p role="status" className="text-sm text-muted-foreground">Starting the conversion service. The first request may take longer.</p>}
-    <FileToPdf
-      accept={{
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-      }}
-      file={file}
-      setFile={setFile}
-      busy={busy}
-      run={run}
-      label="Convert Word to PDF"
-      progress={progress}
-      status={status}
-    />
-    </div>
+    <section className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+        <div className="min-w-0 bg-background/40 p-5 sm:p-7">
+          <h2 className="mb-4 text-lg font-semibold">Word document</h2>
+          {!file ? <DropZone accept={{ "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] }} multiple={false} maxSize={4 * 1024 * 1024} onFiles={files => setFile(files[0] ?? null)} hint="DOCX · Up to 4 MB" /> :
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-600"><FileText className="h-6 w-6" /></div>
+              <div className="min-w-0 flex-1"><p className="break-all text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-muted-foreground">{formatBytes(file.size)}</p></div>
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => { setFile(null); setStatus("idle"); }}>Replace</Button>
+            </div>}
+        </div>
+        <aside className="min-w-0 space-y-5 border-t border-border p-5 sm:p-7 lg:border-l lg:border-t-0">
+          <div><h2 className="text-lg font-semibold">Conversion settings</h2><p className="mt-1 text-sm text-muted-foreground">Convert using the document’s original page layout.</p></div>
+          <div className="divide-y divide-border rounded-xl border border-border text-sm">
+            <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Output format</span><span className="font-medium">PDF</span></div>
+            <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Page layout</span><span className="font-medium">Original</span></div>
+          </div>
+          <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service…" : busy ? "Converting your document…" : status === "done" ? "Your PDF is ready." : status === "error" ? "Conversion unsuccessful. You can try again." : "Your PDF will be available after conversion."}</p>
+          <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : status === "error" ? "Try again" : "Convert to PDF"}</Button>
+        </aside>
+      </div>
+    </section>
   );
 }
 
@@ -1280,14 +1287,14 @@ export function ExcelToPdfTool() {
   const chooseFile = (next: File | null) => { setFile(next); setResult(null); setFailure(""); };
   const selectClass = "mt-2 block w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-60";
   return (
-    <section className="mx-auto max-w-5xl space-y-5">
+    <section className="mx-auto max-w-6xl space-y-5">
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="border-b border-border px-5 py-4 sm:px-7">
           <h2 className="text-lg font-semibold">Convert your workbook</h2>
           <p className="mt-1 text-sm text-muted-foreground">Choose a file, adjust the layout and preview your PDF.</p>
         </div>
-        <div className="space-y-6 p-5 sm:p-7">
-          <div>
+        <div className="grid min-w-0 gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+          <div className="min-w-0 bg-background/40 p-5 sm:p-7">
             <h3 className="mb-3 text-sm font-semibold">1. Excel workbook</h3>
             {!file ? <DropZone accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} multiple={false} maxSize={4 * 1024 * 1024} onFiles={files => chooseFile(files[0] ?? null)} hint="XLS or XLSX · Up to 4 MB" /> :
               <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-4">
@@ -1296,11 +1303,11 @@ export function ExcelToPdfTool() {
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => chooseFile(null)}>Replace</Button>
               </div>}
           </div>
-          <div className="border-t border-border pt-5">
+          <div className="min-w-0 space-y-5 border-t border-border p-5 sm:p-7 lg:border-l lg:border-t-0">
             <h3 className="text-sm font-semibold">2. PDF layout</h3>
             <p className="mt-1 text-xs text-muted-foreground">Fit to width keeps related columns together.</p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-medium sm:col-span-2">Page scaling
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              <label className="text-sm font-medium sm:col-span-2 lg:col-span-1">Page scaling
                 <select className={selectClass} value={layout} disabled={busy} onChange={e => { setLayout(e.target.value); setResult(null); setFailure(""); }}>
                   <option value="width">Fit to width (recommended)</option><option value="fit">Fit each worksheet on one page</option><option value="original">Original workbook print settings</option>
                 </select>
@@ -1311,11 +1318,11 @@ export function ExcelToPdfTool() {
               </>}
             </div>
             {layout === "fit" && <p className="mt-3 text-xs text-muted-foreground">Large worksheets may be difficult to read at this scale.</p>}
-          </div>
           {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="font-semibold text-sm">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
-          <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-border pt-5">
             <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service… Your file has not been uploaded yet." : busy ? "Converting your workbook…" : readiness.state === "unavailable" ? "The conversion service may be slow to respond. You can still try converting." : "Review the output before sharing."}</p>
-            <Button variant="action" size="xl" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert Excel to PDF"}</Button>
+            <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert Excel to PDF"}</Button>
+          </div>
           </div>
         </div>
       </div>

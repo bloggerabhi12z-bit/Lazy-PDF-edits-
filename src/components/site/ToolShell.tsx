@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { ShieldCheck, Server } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
@@ -23,6 +24,7 @@ export function ToolShell({
   }, [tool.slug]);
 
   const seo = getToolSeo(tool);
+  const serverAssisted = ["word-to-pdf", "excel-to-pdf"].includes(tool.slug);
 
   return (
     <div className="min-h-screen">
@@ -30,7 +32,7 @@ export function ToolShell({
 
       <main
         id="top"
-        className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10"
+        className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8"
       >
         <Breadcrumbs
           items={[
@@ -39,34 +41,31 @@ export function ToolShell({
           ]}
         />
 
-        <header className="mt-6 flex items-start gap-4 border-b border-border pb-7">
-          <div className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-xl bg-signal-soft text-signal">
+        <header className="mx-auto mt-7 flex max-w-3xl flex-col items-center gap-3 text-center sm:mt-10">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-signal-soft text-signal">
             <tool.icon className="h-6 w-6 text-ink" />
           </div>
 
           <div className="min-w-0">
-            <h1 className="font-display text-2xl tracking-tight sm:text-3xl">
+            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
               {seo.h1}
             </h1>
 
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+            <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               {tool.description}
             </p>
           </div>
         </header>
 
-        <ToolTabs activeSlug={tool.slug} />
+        <div className="mt-7 min-w-0 sm:mt-9">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6">This tool is still in development. Please explore our available PDF tools.</p>}</div>
 
-        <p className="mt-5 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
-          {tool.slug === "word-to-pdf"
-            ? "Server-assisted conversion: your DOCX is sent to our conversion service. Maximum file size: 4 MB."
-            : tool.slug === "excel-to-pdf"
-            ? "Server-assisted conversion · XLS and XLSX up to 4 MB. Your workbook is sent to our conversion service."
-            : "Local processing: selected files are processed in your browser. Optional cloud-link imports use our server."}
-        </p>
-        <div className="mt-6">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6">This tool is still in development. Please explore our available PDF tools.</p>}</div>
+        <div className="mx-auto mt-4 flex max-w-3xl items-start justify-center gap-2 px-2 text-center text-xs leading-relaxed text-muted-foreground sm:items-center">
+          {serverAssisted ? <Server aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}
+          <span>{serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : "Processing depends on the selected tool. Optional cloud imports use our server."}</span>
+        </div>
 
         <ResultPreview />
+        <ToolTabs activeSlug={tool.slug} />
 
         <ToolSeoContent tool={tool} seo={seo} />
       </main>
