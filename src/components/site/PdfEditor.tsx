@@ -248,21 +248,18 @@ function PdfEditorInner({
     setCurrent,
   ] = useState(0);
 
-  /*
-   * Initial editor preview:
-   * 60% instead of the previous 100% / width-fit mode.
-   */
+  // Open at 95% of normal size, adapting to narrower screens.
   const [
     zoom,
     setZoom,
-  ] = useState(1);
+  ] = useState(0.95);
 
   const [
     fitMode,
     setFitMode,
   ] = useState<
     "width" | "page" | "custom"
-  >("page");
+  >("custom");
 
   const [
     thumbs,

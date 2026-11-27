@@ -137,6 +137,24 @@ export function EditorCanvas(props: Props) {
     window.addEventListener("pointercancel", cleanup);
   }
 
+  // When leaving a fit mode, zoom relative to the current page's actual
+  // scale, not an unrelated 100% baseline.
+  function adjustZoom(delta: number) {
+    let zoom = props.zoom;
+    if (props.fitMode !== "custom") {
+      const page = containerRef.current?.querySelector<HTMLElement>(`[data-page-index="${props.current}"] [data-annotation-layer="true"]`);
+      if (page) {
+        const scale = Number(page.dataset.scale);
+        const rotation = Number(page.dataset.rotation);
+        const width = Number(rotation === 90 || rotation === 270 ? page.dataset.pageHeight : page.dataset.pageWidth);
+        const pad = containerSize.w >= 640 ? 48 : 24;
+        const baseline = Math.min(1, Math.max(1, containerSize.w - pad) / width);
+        if (Number.isFinite(scale) && Number.isFinite(baseline) && baseline > 0) zoom = scale / baseline;
+      }
+    }
+    props.onZoomChange(Math.max(0.1, Math.min(3, +(zoom + delta).toFixed(2))));
+  }
+
   return (
     <div ref={containerRef} onPointerDown={onContainerPointerDown} className="relative h-full w-full overflow-auto bg-[#f4f5f7] dark:bg-slate-950" style={{ cursor: props.activeTool === "hand" ? "grab" : undefined }}>
       <div className="flex min-h-full min-w-full w-max flex-col items-center gap-4 px-3 py-4 pb-28 sm:gap-8 sm:px-6 sm:py-8">
@@ -176,11 +194,11 @@ export function EditorCanvas(props: Props) {
         ))}
       </div>
       <div className="pointer-events-none fixed bottom-5 right-5 z-30 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <button type="button" aria-label="Zoom out" onClick={() => props.onZoomChange(Math.max(0.5, +((props.fitMode === "custom" ? props.zoom : 1) - 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">−</button>
+        <button type="button" aria-label="Zoom out" onClick={() => adjustZoom(-0.1)} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">−</button>
         <button type="button" aria-label="Fit page" aria-pressed={props.fitMode === "page"} onClick={props.onFitPage} className={cn("pointer-events-auto rounded-lg px-2 py-2 text-xs font-medium", props.fitMode === "page" ? "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white" : "text-slate-500")}>Page</button>
         <button type="button" aria-label="Fit width" aria-pressed={props.fitMode === "width"} onClick={props.onFitWidth} className={cn("pointer-events-auto rounded-lg px-2 py-2 text-xs font-medium", props.fitMode === "width" ? "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white" : "text-slate-500")}>Width</button>
-        {props.fitMode === "custom" && <span className="px-1 text-xs tabular-nums text-slate-500">{Math.round(props.zoom * 100)}% of width fit</span>}
-        <button type="button" aria-label="Zoom in" onClick={() => props.onZoomChange(Math.min(3, +((props.fitMode === "custom" ? props.zoom : 1) + 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">+</button>
+        {props.fitMode === "custom" && <span title="Zoom relative to normal size, or screen width on narrow displays" className="px-1 text-xs tabular-nums text-slate-500">{Math.round(props.zoom * 100)}%</span>}
+        <button type="button" aria-label="Zoom in" onClick={() => adjustZoom(0.1)} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">+</button>
       </div>
     </div>
   );
@@ -242,7 +260,7 @@ function PagePane(props: {
     if (!dims) return 1;
     const pad = props.containerWidth >= 640 ? 48 : 24;
     const widthFit = Math.min(1.5, Math.max(1, props.containerWidth - pad) / dims.w);
-    if (props.fitMode === "custom") return widthFit * props.baseScale;
+    if (props.fitMode === "custom") return Math.min(1, widthFit) * props.baseScale;
     if (props.fitMode === "width") return widthFit;
     return Math.min(widthFit, Math.max(1, props.containerHeight - 64) / dims.h);
   }, [dims, props.fitMode, props.baseScale, props.containerWidth, props.containerHeight]);
