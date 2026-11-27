@@ -23,10 +23,12 @@ export function withOfficeBindings<T>(request: Request, env: unknown, callback: 
 export function officeBindings(request: Request): OfficeBindings {
   // Nitro's request runtime is preferred over a possibly bundled process shim.
   // The request-scoped store also survives a request clone by TanStack Start.
+  const runtime = globalThis as typeof globalThis & { __lazyPdfOfficeBindings?: () => OfficeBindings };
   return {
     ...readBindings(process.env),
     ...readBindings(globalThis.process?.env),
     ...storage.getStore(),
     ...readBindings((request as RuntimeRequest).runtime?.cloudflare?.env),
+    ...readBindings(runtime.__lazyPdfOfficeBindings?.()),
   };
 }

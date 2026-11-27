@@ -21,7 +21,7 @@ Nitro generates the Worker entry point, assets configuration and Wrangler deploy
 In Worker Settings > Variables and Secrets, set:
 
 - `DOCX_CONVERTER_URL`: `https://lazy-pdf-edits.onrender.com` (confirm against existing production configuration).
-- `DOCX_CONVERTER_SECRET`: the existing shared converter secret, if configured on Render. Store as a secret, never as a VITE_* variable or in Git.
+- `DOCX_CONVERTER_SECRET`: the existing shared converter secret from Render. Required for Cloudflare deployment. Store as a runtime secret on the Worker named `lazy-pdf-edits`, never as a VITE_* variable, in build variables, or in Git. Wrangler checks that the required secret exists before deployment. To set it interactively without putting its value in shell history, run `npx wrangler secret put DOCX_CONVERTER_SECRET --name lazy-pdf-edits` from an authenticated local Wrangler session. Use `npx wrangler secret list --name lazy-pdf-edits` to verify the secret name (not its value). The native Cloudflare-only Nitro plugin reads the binding directly at runtime.
 
 Keep Render and Supabase running. Cloudflare Workers do not run the Docker/LibreOffice conversion service. The existing server routes forward Word and Excel documents to Render.
 

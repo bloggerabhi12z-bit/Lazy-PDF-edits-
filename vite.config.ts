@@ -14,6 +14,7 @@ export default defineConfig({
   nitro: cloudflare
     ? {
         preset: "cloudflare_module",
+        plugins: ["./server-runtime/cloudflare-office-bindings.mjs"],
         compatibilityDate: "2026-06-03",
         cloudflare: {
           wrangler: {
@@ -24,6 +25,7 @@ export default defineConfig({
             },
             workers_dev: true,
             keep_vars: true,
+            secrets: { required: ["DOCX_CONVERTER_SECRET"] },
           },
         },
       }
