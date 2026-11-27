@@ -1104,128 +1104,81 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
 export function WordToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [status, setStatus] = useState<"idle" | "uploading" | "converting" | "done" | "error">("idle");
+  const [failure, setFailure] = useState("");
+  const [result, setResult] = useState<{ url: string; name: string; size: number; pages: number } | null>(null);
   const readiness = useOfficeReadiness(file, "/api/word-to-pdf");
+  useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
+
+  function chooseFile(next: File | null) {
+    setFile(next); setResult(null); setFailure("");
+  }
 
   async function run() {
     if (!file || busy) return;
-
-    if (file.size === 0) {
-      toast.error("Please select a non-empty Word document.");
+    if (!/\.docx$/i.test(file.name) || !file.size || file.size > 4 * 1024 * 1024) {
+      setFailure("Choose a non-empty DOCX file up to 4 MB.");
       return;
     }
-
-    if (file.size > 4 * 1024 * 1024) {
-      toast.error("File size exceeds 4 MB limit for now — larger document support is coming soon.");
-      return;
-    }
-
-    const isWordDocument =
-      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-      /\.docx$/i.test(file.name);
-
-    if (!isWordDocument) {
-      toast.error("Please select a valid .docx Word document.");
-      return;
-    }
-
-    setBusy(true);
-    setStatus("uploading");
-    setProgress(10);
-
+    setBusy(true); setFailure(""); setResult(null);
     try {
-      setStatus("uploading");
-      setProgress(25);
-
       await readiness.wait();
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch("/api/word-to-pdf", {
-        method: "POST",
-        body: formData,
-        signal: AbortSignal.timeout(60_000),
-      });
-
-      setStatus("converting");
-      setProgress(60);
-
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/word-to-pdf", { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
       if (!response.ok) {
-        let message = "Word to PDF conversion failed.";
-        try {
-          const errorData = await response.json();
-          message = errorData.message || errorData.error || message;
-        } catch {
-          message = `Conversion service returned status ${response.status}.`;
-        }
-        throw new Error(message);
+        setFailure(response.status === 413 ? "Your document exceeds the 4 MB limit." : response.status === 400 ? "Choose a valid, non-empty Word document." : response.status === 504 ? "Conversion took too long. Please try again." : "We couldn’t convert your document right now. Please try again.");
+        return;
       }
-
-      const pdfBlob = await response.blob();
-      setProgress(80);
-
-      if (!(pdfBlob instanceof Blob) || pdfBlob.size === 0) {
-        throw new Error("The conversion produced an empty PDF.");
-      }
-
-      const baseName = file.name.replace(/\.docx?$/i, "").trim() || "document";
-      const outputName = `${baseName}.pdf`;
-
-      setProgress(90);
-      downloadBlob(pdfBlob, outputName, "application/pdf");
-
-      setProgress(100);
-      setStatus("done");
-      toast.success("Word document converted to PDF successfully.");
-
-      setTimeout(() => {
-        setFile(null);
-        setStatus("idle");
-        setProgress(0);
-      }, 2000);
+      const blob = await response.blob();
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      if (bytes.length < 5 || new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new Error("Invalid PDF");
+      const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
+      const pages = pdf.getPageCount();
+      if (!pages) throw new Error("Empty PDF");
+      // Do not reject intentionally blank pages, image-only documents or forms.
+      // Do not rewrite the returned PDF: retain its original bytes and layout.
+      setResult({ url: URL.createObjectURL(blob), name: (file.name.replace(/\.docx$/i, "").trim() || "document") + ".pdf", size: blob.size, pages });
     } catch (error) {
-      console.error("Word to PDF conversion failed:", error);
-      setStatus("error");
-
-      const errorMessage = error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "Word conversion could not be completed. Please try again or choose another file.";
-
-      if (errorMessage.includes("Unsupported")) {
-        toast.error("The document contains unsupported formatting or content types.");
-      } else if (errorMessage.includes("corrupted")) {
-        toast.error("The file appears to be corrupted or not a valid DOCX document.");
-      } else if (errorMessage.includes("empty")) {
-        toast.error("The document is empty or contains no convertible content.");
-      } else {
-        toast.error(errorMessage);
-      }
-    } finally {
-      setBusy(false);
-    }
+      setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t create a valid PDF. Try again or choose another document.");
+    } finally { setBusy(false); }
   }
 
   return (
-    <section className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-      <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
-        <div className="min-w-0 bg-background/40 p-5 sm:p-7">
-          <h2 className="mb-4 text-lg font-semibold">Word document</h2>
-          {!file ? <DropZone accept={{ "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] }} multiple={false} maxSize={4 * 1024 * 1024} onFiles={files => setFile(files[0] ?? null)} hint="DOCX · Up to 4 MB" /> :
-            <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-600"><FileText className="h-6 w-6" /></div>
-              <div className="min-w-0 flex-1"><p className="break-all text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-muted-foreground">{formatBytes(file.size)}</p></div>
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => { setFile(null); setStatus("idle"); }}>Replace</Button>
-            </div>}
-        </div>
-        <aside className="min-w-0 space-y-5 border-t border-border p-5 sm:p-7 lg:border-l lg:border-t-0">
-          <div><h2 className="text-lg font-semibold">Conversion settings</h2><p className="mt-1 text-sm text-muted-foreground">Convert using the document’s original page layout.</p></div>
-          <div className="divide-y divide-border rounded-xl border border-border text-sm">
-            <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Output format</span><span className="font-medium">PDF</span></div>
-            <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Page layout</span><span className="font-medium">Original</span></div>
+    <section className="mx-auto max-w-6xl space-y-5">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+          <div className="min-w-0 bg-background/40 p-5 sm:p-7">
+            <h2 className="mb-4 text-lg font-semibold">Word document</h2>
+            {!file ? <DropZone accept={{ "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] }} multiple={false} maxSize={4 * 1024 * 1024} onFiles={files => chooseFile(files[0] ?? null)} hint="DOCX · Up to 4 MB" /> :
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-600"><FileText className="h-6 w-6" /></div>
+                <div className="min-w-0 flex-1"><p className="break-all text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-muted-foreground">{formatBytes(file.size)}</p></div>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => chooseFile(null)}>Replace</Button>
+              </div>}
           </div>
-          <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service…" : busy ? "Converting your document…" : status === "done" ? "Your PDF is ready." : status === "error" ? "Conversion unsuccessful. You can try again." : "Your PDF will be available after conversion."}</p>
-          <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : status === "error" ? "Try again" : "Convert to PDF"}</Button>
-        </aside>
+          <aside className="min-w-0 space-y-5 border-t border-border p-5 sm:p-7 lg:border-l lg:border-t-0">
+            <div><h2 className="text-lg font-semibold">Conversion settings</h2><p className="mt-1 text-sm text-muted-foreground">Uses the document’s page settings. Fonts and page breaks may differ from Microsoft Word.</p></div>
+            <div className="divide-y divide-border rounded-xl border border-border text-sm">
+              <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Output format</span><span className="font-medium">PDF</span></div>
+              <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Page layout</span><span className="font-medium">Document settings</span></div>
+            </div>
+            {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="text-sm font-semibold">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
+            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service…" : busy ? "Converting your document…" : result ? "Your PDF is ready to review." : "Preview your PDF before downloading."}</p>
+            <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert to PDF"}</Button>
+          </aside>
+        </div>
       </div>
+      {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0"><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.size)}</p></div>
+          <Button asChild variant="action"><a href={result.url} download={result.name}>Download PDF</a></Button>
+        </div>
+        <div className="space-y-3 p-4 sm:p-5">
+          <p className="text-sm text-muted-foreground">Review tables, page breaks, images and signature appearance before sharing. Conversion does not preserve the validity of an original digital signature.</p>
+          <a href={result.url} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-medium underline">Open full-size preview</a>
+          <iframe title="Converted Word document PDF preview" src={result.url} className="h-[420px] w-full rounded-xl border border-border sm:h-[640px]" />
+        </div>
+      </div>}
     </section>
   );
 }
@@ -1329,7 +1282,7 @@ export function ExcelToPdfTool() {
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.blob.size)}</p></div>
-          <Button variant="action" onClick={() => downloadBlob(result.blob, result.name, "application/pdf")}>Download PDF</Button>
+          <Button asChild variant="action"><a href={result.url} download={result.name}>Download PDF</a></Button>
         </div>
         <div className="space-y-3 p-4 sm:p-5">
           {result.smallText && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">Small text detected. Try A2 or A1 for better print readability.</p>}
