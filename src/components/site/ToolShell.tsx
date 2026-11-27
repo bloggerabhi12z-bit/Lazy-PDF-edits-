@@ -1,12 +1,11 @@
 import { useEffect, type ReactNode } from "react";
 import { ShieldCheck, Server } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ResultPreview } from "@/components/site/ResultPreview";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ToolSeoContent } from "@/components/site/ToolSeoContent";
-import { getTool, type ToolMeta } from "@/lib/tools-registry";
+import type { ToolMeta } from "@/lib/tools-registry";
 import { getToolSeo } from "@/lib/tool-seo";
 import { publishResult } from "@/lib/result-store";
 
@@ -65,57 +64,11 @@ export function ToolShell({
         </div>
 
         <ResultPreview />
-        <ToolTabs activeSlug={tool.slug} />
 
         <ToolSeoContent tool={tool} seo={seo} />
       </main>
 
       <Footer />
     </div>
-  );
-}
-
-const toolTabs = [
-  ["merge", "Merge"],
-  ["split", "Split"],
-  ["compress", "Compress"],
-  ["edit", "Edit"],
-  ["rotate", "Rotate"],
-  ["sign", "Sign"],
-  ["unlock", "Unlock"],
-  ["protect", "Protect"],
-] as const;
-
-function ToolTabs({ activeSlug }: { activeSlug: string }) {
-  return (
-    <nav
-      className="-mx-4 mt-6 border-b border-border sm:mx-0"
-      aria-label="PDF tool navigation"
-    >
-      <div className="scrollbar-hide flex gap-1 overflow-x-auto px-4 pb-1 sm:px-0">
-        {toolTabs.map(([slug, label]) => (
-          <Link
-            key={slug}
-            to="/$slug"
-            params={{ slug: getTool(slug)?.seoSlug ?? slug }}
-            aria-current={slug === activeSlug ? "page" : undefined}
-            className={`shrink-0 rounded-t-lg border-b-2 px-3.5 py-3 text-sm font-medium transition-colors ${
-              slug === activeSlug
-                ? "border-signal text-signal"
-                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-
-        <Link
-          to="/tools"
-          className="ml-auto shrink-0 rounded-t-lg border-b-2 border-transparent px-3.5 py-3 text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground"
-        >
-          More tools
-        </Link>
-      </div>
-    </nav>
   );
 }
