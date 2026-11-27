@@ -39,7 +39,7 @@ export const Route = createFileRoute("/api/excel-to-pdf")({
           forwardFormData.append("file", file);
           for (const [key, values, fallback] of [
             ["layout", ["width", "fit", "original"], "width"],
-            ["paper", ["a3", "a4", "letter"], "a3"],
+            ["paper", ["a3", "a4", "a2", "a1", "letter"], "a3"],
             ["orientation", ["auto", "portrait", "landscape"], "auto"],
           ] as const) {
             const value = formData.get(key);

@@ -379,7 +379,7 @@ async function parseUpload(req, kind = "word") {
     buffer,
     name,
     layout: ["fit", "original", "width"].includes(form.get("layout")) ? form.get("layout") : "width",
-    paper: ["a4", "a3", "letter"].includes(form.get("paper")) ? form.get("paper") : "a3",
+    paper: ["a4", "a3", "a2", "a1", "letter"].includes(form.get("paper")) ? form.get("paper") : "a3",
     orientation: ["auto", "portrait", "landscape"].includes(form.get("orientation")) ? form.get("orientation") : "auto",
   };
 }

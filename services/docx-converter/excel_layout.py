@@ -1,4 +1,6 @@
-import sys, time, subprocess, uuid
+import sys, time, subprocess, uuid, re
+from urllib.parse import urlsplit
+from com.sun.star.sheet.CellFlags import STRING
 import uno
 from com.sun.star.beans import PropertyValue
 
@@ -37,7 +39,7 @@ try:
     if not visible: raise RuntimeError('No visible worksheets')
     if layout != 'original':
         landscape = orientation == 'landscape' or (orientation == 'auto' and any(area.EndColumn-area.StartColumn >= 5 for _, area in visible))
-        width, height = {'a4':(21000,29700),'a3':(29700,42000),'letter':(21590,27940)}[paper]
+        width, height = {'a4':(21000,29700),'a3':(29700,42000),'a2':(42000,59400),'a1':(59400,84100),'letter':(21590,27940)}[paper]
         for sheet, area in visible:
             if not sheet.getPrintAreas(): sheet.setPrintAreas((area,))
             style = styles.getByName(sheet.PageStyle)
@@ -46,7 +48,35 @@ try:
             style.ScaleToPages = 0
             style.ScaleToPagesX = 1
             style.ScaleToPagesY = 1 if layout == 'fit' else 0
-    doc.storeToURL(uno.systemPathToFileUrl(output), (prop('FilterName','calc_pdf_Export'),prop('Overwrite',True)))
+    # Convert plain HTTP(S) URL cells into native Calc hyperlinks in memory.
+    # Preserve formulas, existing rich-text links and all other cell values.
+    for sheet, area in visible:
+        ranges = sheet.queryContentCells(STRING)
+        for region in ranges.getRangeAddresses():
+            for row in range(region.StartRow, region.EndRow + 1):
+                for col in range(region.StartColumn, region.EndColumn + 1):
+                    cell = sheet.getCellByPosition(col, row)
+                    text = cell.getString()
+                    if not re.fullmatch(r'https?://[^\s<>"]+', text, re.IGNORECASE):
+                        continue
+                    try:
+                        parsed = urlsplit(text)
+                        if not parsed.hostname or parsed.username or parsed.password:
+                            continue
+                    except ValueError:
+                        continue
+                    fields = cell.getTextFields()
+                    if fields.hasElements():
+                        continue
+                    field = doc.createInstance('com.sun.star.text.TextField.URL')
+                    field.URL = text
+                    field.Representation = text
+                    cursor = cell.createTextCursor()
+                    cursor.gotoStart(False)
+                    cursor.gotoEnd(True)
+                    cell.insertTextContent(cursor, field, True)
+    filter_data = (prop('UseTaggedPDF', True), prop('ExportBookmarks', True))
+    doc.storeToURL(uno.systemPathToFileUrl(output), (prop('FilterName','calc_pdf_Export'),prop('FilterData',uno.Any('[]com.sun.star.beans.PropertyValue',filter_data)),prop('Overwrite',True)))
 finally:
     try:
         if doc: doc.close(True)

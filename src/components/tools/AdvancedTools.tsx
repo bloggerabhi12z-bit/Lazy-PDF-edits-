@@ -1204,7 +1204,7 @@ export function ExcelToPdfTool() {
   const [layout, setLayout] = useState("width");
   const [paper, setPaper] = useState("a3");
   const [orientation, setOrientation] = useState("auto");
-  const [result, setResult] = useState<{ url: string; blob: Blob; name: string } | null>(null);
+  const [result, setResult] = useState<{ url: string; blob: Blob; name: string; smallText: boolean; pages: number } | null>(null);
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
   async function run() {
     if (!file || busy) return;
@@ -1231,7 +1231,16 @@ export function ExcelToPdfTool() {
       if (!pdf.getPageCount() || !pdf.getPages().some(page => page.node.Contents())) {
         throw new Error("The workbook produced no printable content.");
       }
-      setResult({ url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
+      let smallText = false;
+      const previewPdf = await loadPdf(new File([blob], "preview.pdf", { type: "application/pdf" }));
+      try {
+        for (let n = 1; n <= Math.min(previewPdf.numPages, 8); n++) {
+          const page = await previewPdf.getPage(n);
+          const content = await page.getTextContent();
+          if (content.items.some(item => "str" in item && item.str.trim().length > 3 && Math.hypot(item.transform[2], item.transform[3]) < 8)) smallText = true;
+        }
+      } finally { await previewPdf.destroy(); }
+      setResult({ pages: pdf.getPageCount(), smallText, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Excel conversion failed.");
@@ -1248,12 +1257,12 @@ export function ExcelToPdfTool() {
         </select>
       </label>
       {layout !== "original" && <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Paper size<select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={paper} disabled={busy} onChange={e => setPaper(e.target.value)}><option value="a3">A3</option><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+        <label className="text-sm">Paper size<select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={paper} disabled={busy} onChange={e => setPaper(e.target.value)}><option value="a3">A3</option><option value="a2">A2 (wide tables)</option><option value="a1">A1 (very wide tables)</option><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
         <label className="text-sm">Orientation<select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={orientation} disabled={busy} onChange={e => setOrientation(e.target.value)}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
       </div>}
       {layout === "fit" && <p className="text-sm text-muted-foreground">Large worksheets may become difficult to read. Fit to width is recommended for long tables.</p>}
       <FileToPdf accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} file={file} setFile={next => { setResult(null); setFile(next); }} busy={busy} run={run} label="Convert Excel to PDF" />
-      {result && <div className="space-y-3 rounded-xl border border-border p-3"><p className="font-medium">Review converted PDF</p><iframe title="Converted spreadsheet PDF preview" src={result.url} className="h-[480px] w-full rounded-lg border border-border" /><Button variant="action" onClick={() => downloadBlob(result.blob, result.name, "application/pdf")}>Download PDF</Button></div>}
+      {result && <div className="space-y-3 rounded-xl border border-border p-3"><p className="font-medium">Review converted PDF · {result.pages} page(s)</p>{result.smallText && <p role="status" className="text-sm text-muted-foreground">Small text detected in the first eight pages. For printing, try A2 or A1 and fit to width. Review readability before downloading.</p>}<a href={result.url} target="_blank" rel="noopener noreferrer" className="text-sm underline">Open full-size preview</a><iframe title="Converted spreadsheet PDF preview" src={result.url} className="h-[480px] w-full rounded-lg border border-border" /><Button variant="action" onClick={() => downloadBlob(result.blob, result.name, "application/pdf")}>Download PDF</Button></div>}
     </div>
   );
 }
