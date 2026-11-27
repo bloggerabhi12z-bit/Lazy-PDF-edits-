@@ -10,19 +10,24 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
   const pending = useRef<Promise<boolean> | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const readyAt = useRef(0);
+  const reasonRef = useRef("");
   const start = () => {
     if (pending.current) return pending.current;
     if (readyAt.current && Date.now() - readyAt.current < 60_000) return Promise.resolve(true);
     const controller = new AbortController();
     controllerRef.current = controller;
     setState("starting");
+    reasonRef.current = "";
     const probe = (async () => {
-      const deadline = Date.now() + 85_000;
+      const deadline = Date.now() + 100_000;
       while (!controller.signal.aborted && Date.now() < deadline) {
         try {
-          const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(Math.min(30_000, Math.max(1, deadline - Date.now())))]) });
-          if (response.ok && (await response.json()).ready === true) return true;
-        } catch { /* sleeping worker or temporary network failure */ }
+          const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(Math.min(56_000, Math.max(1, deadline - Date.now())))]) });
+          const info = await response.json().catch(() => null);
+          if (response.ok && info?.ready === true) return true;
+          reasonRef.current = typeof info?.reason === "string" ? info.reason : "HEALTH_HTTP_" + response.status;
+          if (["CONFIG_MISSING", "CONFIG_INVALID", "HEALTH_ACCESS_DENIED", "HEALTH_NOT_FOUND"].includes(reasonRef.current)) return false;
+        } catch { reasonRef.current = "HEALTH_NETWORK_OR_TIMEOUT"; }
         if (!controller.signal.aborted && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 1500));
       }
       return false;
@@ -52,7 +57,13 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
     if (!file || !file.size || file.size > 4 * 1024 * 1024 || !/\.(docx|xlsx|xls)$/i.test(file.name)) return;
     void start();
   }, [file, endpoint]);
-  return { state, wait: start, warm: () => { void start(); } };
+  return { state, wait: start, warm: () => { void start(); }, failureMessage: () => {
+    const reason = reasonRef.current;
+    if (["CONFIG_MISSING", "CONFIG_INVALID"].includes(reason)) return "The conversion service is not configured correctly. Your file has not been uploaded. Please contact support. (" + reason + ")";
+    if (["HEALTH_ACCESS_DENIED", "HEALTH_NOT_FOUND"].includes(reason)) return "The conversion service is unavailable. Your file has not been uploaded. Please contact support. (" + reason + ")";
+    const safeReason = /^[A-Z_0-9]{1,40}$/.test(reason) ? " (" + reason + ")" : "";
+    return "The conversion service did not become ready. Your file has not been uploaded. Please try again." + safeReason;
+  } };
 }
 
 async function submitOfficeConversion(endpoint: string, form: FormData): Promise<Response> {
@@ -99,7 +110,7 @@ export function WordToPdfTool() {
     // Fetch the validation library concurrently with server startup/conversion.
     const pdfLibrary = import("pdf-lib").catch(() => null);
     try {
-      if (!(await readiness.wait())) { setFailure("The free conversion server is still starting or unavailable. Your file has not been sent. Please try again."); return; }
+      if (!(await readiness.wait())) { setFailure(readiness.failureMessage()); return; }
       const readyAt = performance.now();
       const form = new FormData();
       form.append("file", file);
@@ -195,7 +206,7 @@ export function ExcelToPdfTool() {
     // Fetch the validation library concurrently with server startup/conversion.
     const pdfLibrary = import("pdf-lib").catch(() => null);
     try {
-      if (!(await readiness.wait())) { setFailure("The free conversion server is still starting or unavailable. Your file has not been sent. Please try again."); return; }
+      if (!(await readiness.wait())) { setFailure(readiness.failureMessage()); return; }
       const readyAt = performance.now();
       const form = new FormData();
       form.append("file", file);

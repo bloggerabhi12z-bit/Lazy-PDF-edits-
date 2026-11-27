@@ -8,7 +8,7 @@ export const maxDuration = 60;
 export const Route = createFileRoute("/api/word-to-pdf")({
   server: {
     handlers: {
-      GET: () => officeReadiness(),
+      GET: ({ request }) => officeReadiness(request),
       POST: async ({ request }) => {
         const started = performance.now();
         const converterUrl = (process.env.DOCX_CONVERTER_URL || "http://localhost:8081").replace(/\/+$/, "");

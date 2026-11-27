@@ -25,14 +25,34 @@ export async function officeConversionFailure(response: Response): Promise<Respo
   return Response.json({ error: retryable ? code : "CONVERSION_FAILED", message, retryable, requestId }, { status, headers: { "Cache-Control": "no-store", ...(retryable ? { "Retry-After": "3" } : {}) } });
 }
 
-export async function officeReadiness(): Promise<Response> {
+export async function officeReadiness(request: Request): Promise<Response> {
+  const reply = (ready: boolean, reason: string, status: number) =>
+    Response.json({ ready, reason }, { status, headers: { "Cache-Control": "no-store" } });
+  const configured = process.env.DOCX_CONVERTER_URL?.trim();
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname);
+  if (!configured && !local) return reply(false, "CONFIG_MISSING", 503);
+  const base = (configured || "http://localhost:8081").replace(/\/+$/, "");
   try {
-    const base = (process.env.DOCX_CONVERTER_URL || "http://localhost:8081").replace(/\/+$/, "");
-    const response = await fetch(base + "/health", { signal: AbortSignal.timeout(25_000), cache: "no-store" });
-    const ready = response.ok && (await response.json()).ok === true;
-    return Response.json({ ready }, { status: ready ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+    const parsed = new URL(base);
+    if (!["https:", "http:"].includes(parsed.protocol) || (!local && parsed.protocol !== "https:") || parsed.username || parsed.password || parsed.search || parsed.hash) {
+      return reply(false, "CONFIG_INVALID", 503);
+    }
   } catch {
-    return Response.json({ ready: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return reply(false, "CONFIG_INVALID", 503);
+  }
+  try {
+    // A Render cold start can exceed the old 25-second health timeout.
+    const response = await fetch(base + "/health", { signal: AbortSignal.any([request.signal, AbortSignal.timeout(52_000)]), cache: "no-store" });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      return reply(false, response.status === 401 || response.status === 403 ? "HEALTH_ACCESS_DENIED" : response.status === 404 ? "HEALTH_NOT_FOUND" : "UPSTREAM_NOT_READY", 503);
+    }
+    const body = await response.json().catch(() => null);
+    return body?.ok === true ? reply(true, "READY", 200) : reply(false, "UPSTREAM_NOT_READY", 503);
+  } catch (error) {
+    const reason = error instanceof Error && error.name === "TimeoutError" ? "STARTUP_TIMEOUT" : "UPSTREAM_UNREACHABLE";
+    console.warn("Office readiness failed", { reason });
+    return reply(false, reason, 503);
   }
 }
 
