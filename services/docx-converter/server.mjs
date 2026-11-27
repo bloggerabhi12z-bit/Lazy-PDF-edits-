@@ -18,7 +18,8 @@ import { randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 8081);
 const MAX_FILE_SIZE = 4 * 1024 * 1024;
-const CONVERSION_TIMEOUT_MS = 90_000;
+const CONVERSION_TIMEOUT_MS = 45_000;
+let activeConversion = false;
 const CONVERTER_SECRET = process.env.DOCX_CONVERTER_SECRET;
 
 const ALLOWED_ORIGINS = new Set(
@@ -165,7 +166,13 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
   }
 
     if (kind === "excel") {
-      await execFileAsync("/usr/bin/python3", [fileURLToPath(new URL("./excel_layout.py", import.meta.url)), input, output, profile, layout, paper, orientation], { timeout: 45_000, maxBuffer: 1024 * 1024 });
+      try {
+        await execFileAsync("/usr/bin/python3", [fileURLToPath(new URL("./excel_layout.py", import.meta.url)), input, output, profile, layout, paper, orientation], { timeout: 45_000, maxBuffer: 1024 * 1024 });
+      } catch (error) {
+        if (String(error.stderr || "").includes("Office startup timeout") || String(error.stderr || "").includes("Office startup failed")) error.code = "LIBREOFFICE_UNAVAILABLE";
+        else if (error.killed) error.code = "CONVERSION_TIMEOUT";
+        throw error;
+      }
       const { stdout } = await execFileAsync("pdftotext", [output, "-"], { timeout: 5000, maxBuffer: 16 * 1024 * 1024 });
       if (!stdout.trim()) throw new Error("No printable spreadsheet text found. Check the workbook print area or choose a different layout.");
     } else await new Promise((resolve, reject) => {
@@ -473,6 +480,7 @@ const server = createServer(async (req, res) => {
   }
 
   const started = performance.now();
+  let acquired = false;
   try {
     const {
       buffer,
@@ -480,6 +488,14 @@ const server = createServer(async (req, res) => {
       layout, paper, orientation,
     } = await parseUpload(req, req.url === "/convert-excel" ? "excel" : "word");
 
+    if (activeConversion) {
+      res.setHeader("Retry-After", "2");
+      sendJson(res, 503, { error: "WORKER_BUSY", message: "The conversion service is busy. Please try again shortly." }, origin);
+      return;
+    }
+    if (res.destroyed) return;
+    activeConversion = true;
+    acquired = true;
     const result =
       await convertDocxToPdf(
         buffer,
@@ -552,6 +568,8 @@ const server = createServer(async (req, res) => {
       },
       origin,
     );
+  } finally {
+    if (acquired) activeConversion = false;
   }
 });
 

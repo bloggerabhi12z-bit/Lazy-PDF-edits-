@@ -14,12 +14,13 @@ doc = None
 try:
     ctx = uno.getComponentContext()
     resolver = ctx.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver', ctx)
-    for attempt in range(100):
+    startup_deadline = time.monotonic() + 25
+    while time.monotonic() < startup_deadline:
         try:
             remote = resolver.resolve('uno:pipe,name='+pipe+';urp;StarOffice.ComponentContext'); break
         except Exception:
             if proc.poll() is not None: raise RuntimeError('Office startup failed')
-            time.sleep(.1)
+            time.sleep(.2)
     else: raise RuntimeError('Office startup timeout')
     desktop = remote.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop', remote)
     doc = desktop.loadComponentFromURL(uno.systemPathToFileUrl(source), '_blank', 0, (prop('Hidden', True), prop('ReadOnly', True), prop('MacroExecutionMode', 0), prop('UpdateDocMode', 0)))
