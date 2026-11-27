@@ -23,7 +23,7 @@ const ComparePdfsTool = lazy(() => import("@/components/tools/AdvancedTools").th
 const CropPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.CropPdfTool })));
 const EditPdfTool = lazy(() => import("@/components/tools/EditPdfTool").then(m => ({ default: m.EditPdfTool })));
 const EpubToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.EpubToPdfTool })));
-const ExcelToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExcelToPdfTool })));
+const ExcelToPdfTool = lazy(() => import("@/components/tools/OfficeToPdfTools").then(m => ({ default: m.ExcelToPdfTool })));
 const ExtractImagesTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExtractImagesTool })));
 const ExtractTextTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExtractTextTool })));
 const FillFormsTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.FillFormsTool })));
@@ -42,7 +42,7 @@ const RemoveWatermarkTool = lazy(() => import("@/components/tools/AdvancedTools"
 const ScanToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ScanToPdfTool })));
 const SignPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.SignPdfTool })));
 const UnlockPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.UnlockPdfTool })));
-const WordToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.WordToPdfTool })));
+const WordToPdfTool = lazy(() => import("@/components/tools/OfficeToPdfTools").then(m => ({ default: m.WordToPdfTool })));
 import type { ReactNode } from "react";
 
 // Keep the server HTML and first browser render identical. Browser-dependent
