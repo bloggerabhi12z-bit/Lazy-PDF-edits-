@@ -1,30 +1,28 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//
-// - tanstackStart, viteReact, tailwindcss, tsConfigPaths, nitro
-// - componentTagger (dev-only)
-// - VITE_* env injection
-// - @ path alias
-// - React/TanStack dedupe
-// - error logger plugins
-// - sandbox detection (port/host/strictPort)
-//
-// We explicitly override Nitro's deployment target for Vercel.
-
+// The Lovable wrapper already supplies TanStack Start, React, Tailwind,
+// path aliases and Nitro. Do not register those plugins a second time.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+
+// Keep existing Vercel builds working until the Cloudflare cutover is verified.
+const cloudflare = process.env.LAZYPDF_DEPLOY_TARGET === "cloudflare";
 
 export default defineConfig({
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts
-    // (our SSR error wrapper).
     server: {
       entry: "server",
     },
   },
-
-  // Override the wrapper's default Cloudflare Nitro target.
-  // The application is deployed on Vercel.
-  nitro: {
-    preset: "vercel",
-  },
+  nitro: cloudflare
+    ? {
+        preset: "cloudflare_module",
+        compatibilityDate: "2026-06-03",
+        cloudflare: {
+          wrangler: {
+            name: "lazypdf",
+            compatibility_flags: ["nodejs_compat"],
+            workers_dev: true,
+            keep_vars: true,
+          },
+        },
+      }
+    : { preset: "vercel" },
 });
