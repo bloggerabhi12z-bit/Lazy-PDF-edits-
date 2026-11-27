@@ -260,7 +260,7 @@ function PdfEditorInner({
     setFitMode,
   ] = useState<
     "width" | "page" | "custom"
-  >("width");
+  >("page");
 
   const [
     thumbs,
@@ -3010,7 +3010,7 @@ function PdfEditorInner({
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex min-w-0 flex-col overflow-hidden bg-slate-50 font-sans dark:bg-slate-950">
+    <div className="fixed inset-0 z-[9999] flex w-full max-w-[100vw] min-w-0 flex-col overflow-hidden bg-slate-50 font-sans dark:bg-slate-950">
       <Toolbar
         fileName={
           file.name
@@ -3339,6 +3339,7 @@ function PdfEditorInner({
                 "custom",
               );
             }}
+            onFitPage={() => { setZoom(1); setFitMode("page"); }}
             onFitWidth={() => {
               setZoom(1);
               setFitMode(

@@ -41,6 +41,7 @@ type Props = {
   onSelectionRectChange: (rect: DOMRect | null) => void;
   onZoomChange: (zoom: number) => void;
   onFitWidth: () => void;
+  onFitPage: () => void;
   panStateRef: MutableRefObject<{ startX: number; startY: number; scrollLeft: number; scrollTop: number; el: HTMLElement } | null>;
   drawStroke: DrawStroke;
   eraserSize: number;
@@ -171,7 +172,9 @@ export function EditorCanvas(props: Props) {
       </div>
       <div className="pointer-events-none fixed bottom-5 right-5 z-30 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <button type="button" aria-label="Zoom out" onClick={() => props.onZoomChange(Math.max(0.5, +((props.fitMode === "custom" ? props.zoom : 1) - 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">−</button>
-        <button type="button" aria-label="Fit width" onClick={props.onFitWidth} className="pointer-events-auto min-w-14 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">{props.fitMode === "custom" ? `${Math.round(props.zoom * 100)}% fit` : "Fit"}</button>
+        <button type="button" aria-label="Fit page" aria-pressed={props.fitMode === "page"} onClick={props.onFitPage} className={cn("pointer-events-auto rounded-lg px-2 py-2 text-xs font-medium", props.fitMode === "page" ? "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white" : "text-slate-500")}>Page</button>
+        <button type="button" aria-label="Fit width" aria-pressed={props.fitMode === "width"} onClick={props.onFitWidth} className={cn("pointer-events-auto rounded-lg px-2 py-2 text-xs font-medium", props.fitMode === "width" ? "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white" : "text-slate-500")}>Width</button>
+        {props.fitMode === "custom" && <span className="px-1 text-xs tabular-nums text-slate-500">{Math.round(props.zoom * 100)}% of width fit</span>}
         <button type="button" aria-label="Zoom in" onClick={() => props.onZoomChange(Math.min(3, +((props.fitMode === "custom" ? props.zoom : 1) + 0.1).toFixed(2)))} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">+</button>
       </div>
     </div>
@@ -238,7 +241,7 @@ function PagePane(props: {
     const widthFit = Math.min(1.5, Math.max(1, props.containerWidth - pad) / dims.w);
     if (props.fitMode === "custom") return widthFit * props.baseScale;
     if (props.fitMode === "width") return widthFit;
-    return Math.min(widthFit, Math.max(1, props.containerHeight - 32) / dims.h);
+    return Math.min(widthFit, Math.max(1, props.containerHeight - 64) / dims.h);
   }, [dims, props.fitMode, props.baseScale, props.containerWidth, props.containerHeight]);
 
   const displayW = dims ? dims.w * scale : Math.max(1, Math.min(600, props.containerWidth - 48));

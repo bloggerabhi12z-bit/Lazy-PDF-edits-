@@ -526,12 +526,12 @@ export function Toolbar(props: Props) {
     0;
 
   return (
-    <div className="relative z-50 shrink-0 bg-white dark:bg-slate-950">
+    <div className="relative z-50 w-full min-w-0 shrink-0 bg-white dark:bg-slate-950">
       {/* ======================================================
           HEADER
       ====================================================== */}
-      <header className="flex min-h-14 shrink-0 items-center justify-between gap-1 sm:gap-3 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/95">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="flex min-h-14 w-full min-w-0 flex-wrap shrink-0 items-center justify-between gap-1 sm:gap-3 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/95">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <button
             type="button"
             onClick={props.onReplace}
@@ -549,7 +549,7 @@ export function Toolbar(props: Props) {
           </div>
 
           <div className="min-w-0">
-            <div className="max-w-[280px] truncate text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="max-w-[min(280px,35vw)] truncate text-sm font-semibold text-slate-900 dark:text-white">
               {props.fileName}
             </div>
 
