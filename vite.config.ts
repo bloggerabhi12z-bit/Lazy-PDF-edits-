@@ -17,7 +17,7 @@ export default defineConfig({
         compatibilityDate: "2026-06-03",
         cloudflare: {
           wrangler: {
-            name: "lazypdf",
+            name: "lazy-pdf-edits",
             compatibility_flags: ["nodejs_compat"],
             workers_dev: true,
             keep_vars: true,

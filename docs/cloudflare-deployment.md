@@ -3,7 +3,7 @@
 ## Build and deploy (Workers with Static Assets, not Pages)
 
 Connect the existing GitHub repository in Cloudflare Workers & Pages.
-Use Worker name `lazypdf`, production branch `main`, and repository root.
+Use Worker name `lazy-pdf-edits`, production branch `main`, and repository root.
 Set build variables:
 
 - `LAZYPDF_DEPLOY_TARGET=cloudflare`
@@ -12,7 +12,7 @@ Set build variables:
 - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: copy the current public Supabase configuration from Vercel or Supabase. Never use the service-role key.
 
 Build command: `npm ci && npm run build`
-Deploy command: `npx wrangler deploy`
+Deploy command: `npx wrangler deploy --name lazy-pdf-edits`
 
 Nitro generates the Worker entry point, assets configuration and Wrangler deployment config. Do not deploy the old Vercel output or a stale Windows-generated Wrangler redirect. If build and deploy run in separate environments, preserve the generated output and redirect together.
 
