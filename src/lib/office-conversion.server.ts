@@ -35,3 +35,55 @@ export async function officeReadiness(): Promise<Response> {
     return Response.json({ ready: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
+
+// Inspect only the PDF signature, then forward the original chunks without
+// assembling another full PDF in the edge Worker's memory.
+export async function officePdfBody(response: Response): Promise<ReadableStream<Uint8Array> | null> {
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const initial: Uint8Array[] = [];
+  const signature = [37, 80, 68, 70, 45]; // %PDF-
+  let matched = 0;
+  try {
+    while (matched < signature.length) {
+      const { done, value } = await reader.read();
+      if (done) {
+        reader.releaseLock();
+        return null;
+      }
+      if (!value.length) continue;
+      initial.push(value);
+      for (let i = 0; i < value.length && matched < signature.length; i++, matched++) {
+        if (value[i] !== signature[matched]) {
+          await reader.cancel().catch(() => {});
+          reader.releaseLock();
+          return null;
+        }
+      }
+    }
+  } catch (error) {
+    reader.releaseLock();
+    throw error;
+  }
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      if (initial.length) {
+        controller.enqueue(initial.shift()!);
+        return;
+      }
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          reader.releaseLock();
+          controller.close();
+        } else controller.enqueue(value);
+      } catch (error) {
+        reader.releaseLock();
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      try { await reader.cancel(reason); } finally { reader.releaseLock(); }
+    },
+  });
+}

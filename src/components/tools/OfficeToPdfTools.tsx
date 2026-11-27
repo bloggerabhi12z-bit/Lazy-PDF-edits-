@@ -42,6 +42,10 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
   // The picker can start waking Render before a file is selected. Do not abort
   // the in-flight probe on selection; both stages must share the same request.
   useEffect(() => {
+    // One readiness sequence for an actual visible tool visit, not a cron job.
+    // Save-data users and hidden tabs still start on file-picker interaction.
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (document.visibilityState === "visible" && !connection?.saveData) void start();
     return () => { controllerRef.current?.abort(); pending.current = null; readyAt.current = 0; };
   }, [endpoint]);
   useEffect(() => {
@@ -133,7 +137,7 @@ export function WordToPdfTool() {
               <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Page layout</span><span className="font-medium">Document settings</span></div>
             </div>
             {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="text-sm font-semibold">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
-            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Preparing the conversion service… The first request after inactivity may take about a minute. Your file has not been uploaded yet." : busy ? "Converting your document…" : result ? "Your PDF is ready to review." : "Preview your PDF before downloading."}</p>
+            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Preparing the conversion service… The first request after inactivity may take about a minute. No document is uploaded until you convert." : busy ? "Converting your document…" : result ? "Your PDF is ready to review." : "Preview your PDF before downloading."}</p>
             <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert to PDF"}</Button>
           </aside>
         </div>

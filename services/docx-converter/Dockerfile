@@ -46,6 +46,14 @@ ENV PORT=8081
 
 EXPOSE 8081
 
+# Initialize a clean profile using a synthetic document at image build time.
+# Each conversion copies this profile to its own private temporary directory.
+RUN mkdir -p /opt/lazypdf-profile && chown node:node /opt/lazypdf-profile
 USER node
+RUN set -eu; seed="$(mktemp -d)"; \
+    printf '%s' '{\rtf1\ansi LazyPDF profile initialization}' > "$seed/seed.rtf"; \
+    libreoffice -env:UserInstallation=file:///opt/lazypdf-profile --headless --norestore --nodefault --nofirststartwizard --convert-to pdf --outdir "$seed" "$seed/seed.rtf" >/dev/null; \
+    test -s "$seed/seed.pdf"; \
+    rm -rf "$seed"
 
 CMD ["node", "server.mjs"]

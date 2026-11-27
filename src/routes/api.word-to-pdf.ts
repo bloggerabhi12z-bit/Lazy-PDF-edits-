@@ -1,4 +1,4 @@
-import { requestOfficeConversion, officeReadiness, officeConversionFailure } from "@/lib/office-conversion.server";
+import { requestOfficeConversion, officeReadiness, officeConversionFailure, officePdfBody } from "@/lib/office-conversion.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 // LibreOffice conversion can take several seconds for larger documents —
@@ -46,13 +46,13 @@ export const Route = createFileRoute("/api/word-to-pdf")({
 
           if (!response.ok) return officeConversionFailure(response);
 
-          const pdfBlob = await response.blob();
-          if (pdfBlob.size < 5 || await pdfBlob.slice(0, 5).text() !== "%PDF-") {
+          const pdfBody = await officePdfBody(response);
+          if (!pdfBody) {
             console.warn("Office worker returned invalid PDF");
             return Response.json({ error: "INVALID_PDF", message: "The conversion service did not return a valid PDF." }, { status: 502 });
           }
 
-          return new Response(pdfBlob, {
+          return new Response(pdfBody, {
             headers: {
               "Content-Type": "application/pdf",
               "Content-Disposition": `attachment; filename="${file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.docx$/i, ".pdf")}"`,

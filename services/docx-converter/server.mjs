@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync, accessSync, constants } from "node:fs";
 import {
   mkdir,
+  cp,
   mkdtemp,
   readFile,
   rm,
@@ -124,7 +125,18 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
   const output = join(root, "document.pdf");
 
   try {
-  const [, , libreOffice] = await Promise.all([mkdir(profile, { recursive: true }), writeFile(input, docx), findLibreOffice()]);
+  const prepareProfile = async () => {
+    if (kind === "word" && existsSync("/opt/lazypdf-profile/user")) {
+      try {
+        await cp("/opt/lazypdf-profile", profile, { recursive: true });
+        return;
+      } catch {
+        await rm(profile, { recursive: true, force: true });
+      }
+    }
+    await mkdir(profile, { recursive: true });
+  };
+  const [, , libreOffice] = await Promise.all([prepareProfile(), writeFile(input, docx), findLibreOffice()]);
 
   if (!libreOffice) {
     const error = new Error(
@@ -150,6 +162,7 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
       const args = [
         "--headless",
         "--nologo",
+        "--norestore",
         "--nodefault",
         "--nofirststartwizard",
         `-env:UserInstallation=file://${profile}`,
