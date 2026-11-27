@@ -180,20 +180,34 @@ export function PdfToLongImageTool() {
     setBusy(true);
     try {
       const pdf = await loadPdf(file);
-      const first = await renderPdfPageToCanvas(pdf, 1, 1.2);
-      const gap = 24;
-      const output = document.createElement("canvas");
-      output.width = first.width;
-      output.height = (first.height + gap) * pdf.numPages - gap;
-      const context = output.getContext("2d");
-      if (!context) throw new Error("Canvas is not available in this browser.");
-      context.fillStyle = "#ffffff"; context.fillRect(0, 0, output.width, output.height);
-      for (let index = 1; index <= pdf.numPages; index += 1) {
-        const page = index === 1 ? first : await renderPdfPageToCanvas(pdf, index, 1.2);
-        context.drawImage(page, 0, (page.height + gap) * (index - 1));
-      }
-      const blob = await canvasToBlob(output, "image/png");
-      downloadBlob(blob, `lazy-pdf-long-${file.name.replace(/\.pdf$/i, "")}.png`, "image/png");
+      try {
+        const sizes: { width: number; height: number }[] = [];
+        for (let n = 1; n <= pdf.numPages; n++) sizes.push((await pdf.getPage(n)).getViewport({ scale: 1 }));
+        if (!sizes.length) throw new Error("PDF has no pages.");
+        const gap = 12;
+        const maxWidth = Math.max(...sizes.map(p => p.width));
+        const totalHeight = sizes.reduce((sum, p) => sum + p.height, 0);
+        const availableHeight = 8192 - gap * (sizes.length - 1) - sizes.length;
+        const scale = Math.min(1.2, 4096 / maxWidth, availableHeight / totalHeight, Math.sqrt(12_000_000 / (maxWidth * totalHeight)));
+        if (!Number.isFinite(scale) || scale < 0.2) throw new Error("Too many or too large pages for a readable long image. Split the PDF into smaller sections first.");
+        const output = document.createElement("canvas");
+        output.width = Math.ceil(maxWidth * scale);
+        output.height = sizes.reduce((sum, p) => sum + Math.ceil(p.height * scale), 0) + gap * (sizes.length - 1);
+        if (output.width * output.height > 16_000_000) throw new Error("Long image exceeds browser memory limits. Split the PDF first.");
+        try {
+          const context = output.getContext("2d");
+          if (!context) throw new Error("Canvas is not available in this browser.");
+          context.fillStyle = "#ffffff"; context.fillRect(0, 0, output.width, output.height);
+          let y = 0;
+          for (let n = 1; n <= pdf.numPages; n++) {
+            const page = await renderPdfPageToCanvas(pdf, n, scale);
+            try { context.drawImage(page, Math.floor((output.width - page.width) / 2), y); y += page.height + gap; }
+            finally { page.width = 0; page.height = 0; }
+          }
+          const blob = await canvasToBlob(output, "image/png");
+          downloadBlob(blob, `lazy-pdf-long-${file.name.replace(/\.pdf$/i, "")}.png`, "image/png");
+        } finally { output.width = 0; output.height = 0; }
+      } finally { await pdf.destroy(); }
       toast.success("Long image ready.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create a long image."); }
     finally { setBusy(false); }

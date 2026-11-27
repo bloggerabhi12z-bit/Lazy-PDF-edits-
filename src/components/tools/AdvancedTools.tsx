@@ -992,9 +992,20 @@ export function ComparePdfsTool() {
         .split(/\n|\.\s+/)
         .map((line) => line.trim())
         .filter(Boolean);
-      const missing = left.filter((line) => !right.includes(line)).slice(0, 200);
-      const added = right.filter((line) => !left.includes(line)).slice(0, 200);
-      const output = `Only in ${files[0].name}\n${missing.join("\n")}\n\nOnly in ${files[1].name}\n${added.join("\n")}`;
+      if (!left.length || !right.length) throw new Error("Both PDFs must contain selectable text. Use OCR for scanned pages.");
+      const difference = (source: string[], target: string[]) => {
+        const counts = new Map<string, number>();
+        for (const line of target) counts.set(line, (counts.get(line) ?? 0) + 1);
+        return source.filter(line => {
+          const count = counts.get(line) ?? 0;
+          if (!count) return true;
+          counts.set(line, count - 1);
+          return false;
+        });
+      };
+      const missing = difference(left, right);
+      const added = difference(right, left);
+      const output = `Text-only comparison (not a visual or layout comparison). Page order or sentence order changes may not be detected.\n\nOnly in ${files[0].name}\n${missing.join("\n")}\n\nOnly in ${files[1].name}\n${added.join("\n")}`;
       setReport(output);
       downloadBlob(
         new Blob([output], { type: "text/plain" }),
@@ -1011,7 +1022,7 @@ export function ComparePdfsTool() {
   return (
     <div className="space-y-6">
       <DropZone
-        onFiles={(next) => setFiles(next.slice(0, 2))}
+        onFiles={(next) => { if (!busy) { setFiles(next.slice(0, 2)); setReport(""); } }}
         accept={{ "application/pdf": [".pdf"] }}
         multiple
         hint="Drop two PDFs to compare text."
@@ -1704,6 +1715,10 @@ export function PdfToPowerPointTool() {
   );
 }
 
+function escapeExportText(value: string) {
+  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>]/g, char => char === "&" ? "&amp;" : char === "<" ? "&lt;" : "&gt;");
+}
+
 export function PdfToHtmlTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1712,7 +1727,8 @@ export function PdfToHtmlTool() {
     setBusy(true);
     try {
       const pages = await extractPdfText(file);
-      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${file.name}</title></head><body>${pages.map((page, index) => `<section><h1>Page ${index + 1}</h1><p>${page.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</p></section>`).join("\n")}</body></html>`;
+      if (!pages.some(page => page.trim())) throw new Error("No selectable text found. Use OCR for scanned PDFs.");
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeExportText(file.name)}</title></head><body>${pages.map((page, index) => `<section><h1>Page ${index + 1}</h1><p>${page.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</p></section>`).join("\n")}</body></html>`;
       downloadBlob(new Blob([html], { type: "text/html" }), "lazy-pdf-pdf.html", "text/html");
       toast.success("HTML ready.");
     } catch (error) {
@@ -1745,6 +1761,7 @@ export function PdfToEpubTool() {
     setBusy(true);
     try {
       const pages = await extractPdfText(file);
+      if (!pages.some(page => page.trim())) throw new Error("No selectable text found. Use OCR for scanned PDFs.");
       const zip = new JSZip();
       zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
       zip.file(
@@ -1760,12 +1777,13 @@ export function PdfToEpubTool() {
       const spine = pages.map((_, index) => `<itemref idref="p${index + 1}"/>`).join("");
       zip.file(
         "OEBPS/content.opf",
-        `<?xml version="1.0"?><package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">lazy-pdf</dc:identifier><dc:title>${file.name}</dc:title><dc:language>en</dc:language></metadata><manifest>${manifest}</manifest><spine>${spine}</spine></package>`,
+        `<?xml version="1.0"?><package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:${crypto.randomUUID()}</dc:identifier><dc:title>${escapeExportText(file.name)}</dc:title><dc:language>und</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${manifest}</manifest><spine>${spine}</spine></package>`,
       );
+      zip.file("OEBPS/nav.xhtml", `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><h1>Contents</h1><ol>${pages.map((_, index) => `<li><a href="page${index + 1}.xhtml">Page ${index + 1}</a></li>`).join("")}</ol></nav></body></html>`);
       pages.forEach((page, index) =>
         zip.file(
           `OEBPS/page${index + 1}.xhtml`,
-          `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Page ${index + 1}</title></head><body><h1>Page ${index + 1}</h1><p>${page}</p></body></html>`,
+          `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Page ${index + 1}</title></head><body><h1>Page ${index + 1}</h1><p>${escapeExportText(page)}</p></body></html>`,
         ),
       );
       downloadBlob(
