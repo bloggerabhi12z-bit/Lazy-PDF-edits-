@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 const MergeTool = lazy(() => import("@/components/tools/MergeTool").then(m => ({ default: m.MergeTool })));
 const SplitTool = lazy(() => import("@/components/tools/SplitTool").then(m => ({ default: m.SplitTool })));
 const CompressTool = lazy(() => import("@/components/tools/CompressTool").then(m => ({ default: m.CompressTool })));
@@ -45,8 +45,24 @@ const UnlockPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then
 const WordToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.WordToPdfTool })));
 import type { ReactNode } from "react";
 
+// Keep the server HTML and first browser render identical. Browser-dependent
+// PDF libraries must not be evaluated by server-side Suspense rendering.
+function ToolLoading() {
+  return <div role="status" aria-live="polite" className="flex min-h-[180px] items-center justify-center gap-3 rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
+    <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+    Loading tool…
+  </div>;
+}
+
+function ClientTool({ slug }: { slug: string }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return <ToolLoading />;
+  return <Suspense fallback={<ToolLoading />}>{renderSelectedTool(slug)}</Suspense>;
+}
+
 export function renderTool(slug: string): ReactNode {
-  return <Suspense key={slug} fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Loading tool…</p>}>{renderSelectedTool(slug)}</Suspense>;
+  return <ClientTool key={slug} slug={slug} />;
 }
 
 function renderSelectedTool(slug: string): ReactNode {
