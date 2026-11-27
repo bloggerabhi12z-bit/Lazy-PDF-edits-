@@ -52,11 +52,16 @@ export function useEditorDraftAutosave(fileKey: string | null, pages: EditorPage
 
   useEffect(() => {
     if (!fileKey || !enabled) return;
+    let lastSaved: typeof stateRef.current | undefined;
     const save = () => {
       const state = stateRef.current;
+      if (lastSaved && lastSaved.pages === state.pages && lastSaved.elements === state.elements) return;
+      lastSaved = state;
       saveEditorDraft({ version: 1, savedAt: Date.now(), fileKey, pages: state.pages, elements: state.elements });
     };
-    const interval = window.setInterval(save, 10_000);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") save();
+    }, 15_000);
     return () => window.clearInterval(interval);
   }, [fileKey, enabled]);
 }

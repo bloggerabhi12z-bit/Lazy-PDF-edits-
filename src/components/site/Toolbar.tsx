@@ -225,9 +225,11 @@ function ToolButton({
   active = false,
   disabled = false,
   onClick,
+  compact = false,
 }: {
   icon: ReactNode;
   label: string;
+  compact?: boolean;
   active?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -240,7 +242,7 @@ function ToolButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-2.5",
+        "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 sm:min-h-10",
         "text-xs font-medium transition-all duration-150",
         "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
         "dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
@@ -254,7 +256,7 @@ function ToolButton({
         {icon}
       </span>
 
-      <span className="hidden lg:inline">
+      <span className={compact ? "hidden lg:inline" : "inline text-[11px] sm:text-xs"}>
         {label}
       </span>
     </button>
@@ -528,7 +530,7 @@ export function Toolbar(props: Props) {
       {/* ======================================================
           HEADER
       ====================================================== */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/95">
+      <header className="flex min-h-14 shrink-0 items-center justify-between gap-1 sm:gap-3 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/95">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
@@ -589,24 +591,24 @@ export function Toolbar(props: Props) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <ToolButton
             icon={<Undo2 />}
-            label="Undo"
+            label="Undo" compact
             disabled={!props.canUndo}
             onClick={props.onUndo}
           />
 
           <ToolButton
             icon={<Redo2 />}
-            label="Redo"
+            label="Redo" compact
             disabled={!props.canRedo}
             onClick={props.onRedo}
           />
 
           <ToolButton
             icon={<Search />}
-            label="Search"
+            label="Search" compact
             active={props.showSearch}
             onClick={props.onSearchToggle}
           />
@@ -628,7 +630,7 @@ export function Toolbar(props: Props) {
               <Download className="h-4 w-4" />
             )}
 
-            <span className="hidden sm:inline">
+            <span className="inline">
               {props.processing
                 ? "Saving…"
                 : props.actionLabel ||
@@ -723,7 +725,7 @@ export function Toolbar(props: Props) {
           MAIN TOOLBAR
       ====================================================== */}
       <nav className="relative z-40 border-b border-slate-200/80 bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/95">
-        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
           <ToolButton
             icon={<MousePointer2 />}
             label="Select"
@@ -842,7 +844,7 @@ export function Toolbar(props: Props) {
             />
 
             {shapeOpen && (
-              <div className="absolute left-0 top-11 z-[100] grid w-60 grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+              <div className="absolute right-0 top-12 z-[100] sm:left-0 sm:right-auto grid w-60 grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
                 {shapeTools.map(
                   (shape) => (
                     <button
@@ -1330,7 +1332,7 @@ export function Toolbar(props: Props) {
       {hasSelection && (
         <div className="relative z-30 shrink-0 border-b border-slate-200/80 bg-white/95 px-3 py-2 shadow-sm backdrop-blur dark:border-slate-800/80 dark:bg-slate-950/95">
           <div
-            className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-1.5 overflow-x-auto"
+            className="mx-auto flex max-h-[24dvh] max-w-[1500px] flex-wrap items-center gap-1.5 overflow-y-auto"
             onPointerDown={(event) =>
               event.stopPropagation()
             }

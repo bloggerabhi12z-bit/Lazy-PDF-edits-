@@ -23,7 +23,10 @@ type HistoryAction =
 export const MAX_HISTORY = 50;
 
 export function snapshotsEqual(a: EditorSnapshot, b: EditorSnapshot) {
-  return JSON.stringify(a) === JSON.stringify(b);
+  // Editor mutations replace changed records rather than mutating them.
+  // Avoid serializing large image data URLs and freehand paths on every edit.
+  const same = <T,>(x: T[], y: T[]) => x === y || (x.length === y.length && x.every((item, i) => item === y[i]));
+  return same(a.pages, b.pages) && same(a.elements, b.elements);
 }
 
 export function editorHistoryReducer(state: HistoryState, action: HistoryAction): HistoryState {

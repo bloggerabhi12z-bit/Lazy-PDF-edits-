@@ -405,6 +405,8 @@ export function AnnotationLayer(
     }[] | null
   >(null);
 
+  const liveDrawPoints = useRef<{ x: number; y: number }[]>([]);
+
   const [
     marquee,
     setMarquee,
@@ -1474,9 +1476,8 @@ export function AnnotationLayer(
           props.activeTool ===
           "draw"
         ) {
-          setDrawPoints([
-            point,
-          ]);
+          liveDrawPoints.current = [point];
+          setDrawPoints([point]);
         } else {
           setDraft({
             x: point.x,
@@ -1535,43 +1536,12 @@ export function AnnotationLayer(
                   props.activeTool ===
                   "draw"
                 ) {
-                  setDrawPoints(
-                    (
-                      previous,
-                    ) => {
-                      if (
-                        !previous
-                          ?.length
-                      ) {
-                        return [
-                          currentPoint,
-                        ];
-                      }
-
-                      const last =
-                        previous[
-                          previous.length -
-                            1
-                        ];
-
-                      if (
-                        Math.hypot(
-                          currentPoint.x -
-                            last.x,
-                          currentPoint.y -
-                            last.y,
-                        ) <
-                        0.75
-                      ) {
-                        return previous;
-                      }
-
-                      return [
-                        ...previous,
-                        currentPoint,
-                      ];
-                    },
-                  );
+                  const points = liveDrawPoints.current;
+                  const last = points[points.length - 1];
+                  if (!last || Math.hypot(currentPoint.x - last.x, currentPoint.y - last.y) >= 0.75) {
+                    points.push(currentPoint);
+                    setDrawPoints([...points]);
+                  }
 
                   return;
                 }
@@ -1657,14 +1627,18 @@ export function AnnotationLayer(
             props.activeTool ===
             "draw"
           ) {
-            setDrawPoints(
-              (points) => {
+            const points = liveDrawPoints.current;
+            liveDrawPoints.current = [];
+            setDrawPoints(null);
+            if (upEvent.type === "pointercancel") return;
+            if (nextPoint) points.push(nextPoint);
+            {
                 if (
                   !points ||
                   points.length <
                     2
                 ) {
-                  return null;
+                  return;
                 }
 
                 const xs =
@@ -1747,9 +1721,7 @@ export function AnnotationLayer(
                   } as DrawElement,
                 );
 
-                return null;
-              },
-            );
+            }
 
             return;
           }

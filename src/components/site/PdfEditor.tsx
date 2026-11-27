@@ -1754,110 +1754,42 @@ function PdfEditorInner({
     resetHistory,
   ]);
 
+  // Editing is available immediately. Generate a bounded thumbnail batch only
+  // when the page panel is opened, without restarting on every thumbnail.
   useEffect(() => {
-    if (!pdf) {
-      return;
-    }
+    if (pdf) setPhase("ready");
+  }, [pdf]);
 
+  useEffect(() => {
+    if (!pdf || !showPagePanel) return;
     let cancelled = false;
-
     void (async () => {
-      for (
-        let index = 0;
-        index <
-        pdf.numPages;
-        index += 1
-      ) {
-        if (
-          cancelled
-        ) {
-          return;
-        }
-
-        if (
-          thumbs[index]
-        ) {
-          continue;
-        }
-
+      const batch: Record<number, string> = {};
+      const indices = Array.from(new Set(pages.map(p => p.originalIndex).filter(i => i >= 0)));
+      for (const index of indices.slice(0, 60)) {
+        if (cancelled) return;
         try {
-          const page =
-            await pdf.getPage(
-              index + 1,
-            );
-
-          const viewport =
-            page.getViewport({
-              scale: 0.3,
-            });
-
-          const canvas =
-            document.createElement(
-              "canvas",
-            );
-
-          canvas.width =
-            Math.ceil(
-              viewport.width,
-            );
-
-          canvas.height =
-            Math.ceil(
-              viewport.height,
-            );
-
-          const context =
-            canvas.getContext(
-              "2d",
-            );
-
-          if (!context) {
-            continue;
-          }
-
-          await page
-            .render({
-              canvas,
-              canvasContext:
-                context,
-              viewport,
-            })
-            .promise;
-
-          if (
-            !cancelled
-          ) {
-            setThumbs(
-              (
-                currentThumbs,
-              ) => ({
-                ...currentThumbs,
-                [index]:
-                  canvas.toDataURL(
-                    "image/jpeg",
-                    0.75,
-                  ),
-              }),
-            );
-          }
-        } catch {
-          /* one thumbnail failure must not stop the editor */
-        }
+          const page = await pdf.getPage(index + 1);
+          if (cancelled) return;
+          const base = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: Math.min(0.3, 240 / Math.max(base.width, base.height)) });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          try {
+            const context = canvas.getContext("2d");
+            if (!context) continue;
+            await page.render({ canvas, canvasContext: context, viewport }).promise;
+            if (!cancelled) batch[index] = canvas.toDataURL("image/jpeg", 0.7);
+          } finally { canvas.width = 0; canvas.height = 0; }
+          if (!cancelled && Object.keys(batch).length % 8 === 0) setThumbs(prev => ({ ...prev, ...batch }));
+          await new Promise(resolve => setTimeout(resolve, 0));
+        } catch { /* thumbnails are optional */ }
       }
-
-      if (
-        !cancelled
-      ) {
-        setPhase(
-          "ready",
-        );
-      }
+      if (!cancelled) setThumbs(prev => ({ ...prev, ...batch }));
     })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pdf, thumbs]);
+    return () => { cancelled = true; };
+  }, [pdf, showPagePanel]);
 
   useEditorDraftAutosave(
     fileKey,
