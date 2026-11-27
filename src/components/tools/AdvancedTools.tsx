@@ -1305,6 +1305,7 @@ export function PowerPointToPdfTool() {
       const slideNames = Object.keys(zip.files)
         .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      if (!slideNames.length) throw new Error("No readable slides found in this PPTX file.");
       const sections = await Promise.all(
         slideNames.map(async (name, index) => ({
           heading: `Slide ${index + 1}`,

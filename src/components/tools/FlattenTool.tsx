@@ -16,12 +16,10 @@ export function FlattenTool() {
     setBusy(true);
     try {
       const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
-      try {
-        const form = src.getForm();
-        form.flatten();
-      } catch {
-        // no form fields — that's ok
-      }
+      const form = src.getForm();
+      if (!form.getFields().length) throw new Error("No interactive form fields found.");
+      form.flatten();
+      if (form.getFields().length) throw new Error("Some form fields could not be flattened.");
       downloadBlob(await src.save(), `lazy-pdf-flattened-${file.name}`);
       toast.success("Flattened PDF ready.");
     } catch (e) {
@@ -36,7 +34,7 @@ export function FlattenTool() {
       {!file ? (
         <DropZone onFiles={(fs) => setFile(fs[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} hint="Drop a PDF with form fields." />
       ) : (
-        <SingleFilePicker file={file} onChange={() => setFile(null)} />
+        <SingleFilePicker file={file} onChange={() => { if (!busy) setFile(null); }} />
       )}
       <div className="flex justify-end">
         <Button variant="action" size="xl" onClick={run} disabled={!file || busy}>

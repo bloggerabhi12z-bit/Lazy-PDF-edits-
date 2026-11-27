@@ -20,12 +20,16 @@ export function MetadataTool() {
   async function onFiles(fs: File[]) {
     const f = fs[0];
     if (!f) return;
+    setBusy(true);
+    try {
+    const doc = await PDFDocument.load(new Uint8Array(await f.arrayBuffer()), { updateMetadata: false });
     setFile(f);
-    const doc = await PDFDocument.load(new Uint8Array(await f.arrayBuffer()));
     setTitle(doc.getTitle() ?? "");
     setAuthor(doc.getAuthor() ?? "");
     setSubject(doc.getSubject() ?? "");
     setKeywords((doc.getKeywords() ?? "") as string);
+    } catch { toast.error("Could not read PDF metadata. Unlock protected PDFs first."); }
+    finally { setBusy(false); }
   }
 
   async function run() {
@@ -51,7 +55,7 @@ export function MetadataTool() {
       {!file ? (
         <DropZone onFiles={onFiles} accept={{ "application/pdf": [".pdf"] }} multiple={false} hint="Drop a PDF." />
       ) : (
-        <SingleFilePicker file={file} onChange={() => setFile(null)}>
+        <SingleFilePicker file={file} onChange={() => { if (!busy) setFile(null); }}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div><Label htmlFor="t">Title</Label><Input id="t" value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1" /></div>
             <div><Label htmlFor="a">Author</Label><Input id="a" value={author} onChange={(e) => setAuthor(e.target.value)} className="mt-1" /></div>

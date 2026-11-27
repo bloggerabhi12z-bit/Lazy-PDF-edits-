@@ -15,11 +15,15 @@ export function RepairTool() {
     if (!file) return;
     setBusy(true);
     try {
-      const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()), { ignoreEncryption: true, throwOnInvalidObject: false });
-      downloadBlob(await src.save({ useObjectStreams: true }), `lazy-pdf-repaired-${file.name}`);
+      const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()), { throwOnInvalidObject: false });
+      if (!src.getPageCount()) throw new Error("No recoverable pages.");
+      const bytes = await src.save({ useObjectStreams: true, addDefaultPage: false });
+      const check = await PDFDocument.load(bytes);
+      if (check.getPageCount() !== src.getPageCount()) throw new Error("Page count changed.");
+      downloadBlob(bytes, `lazy-pdf-repaired-${file.name}`);
       toast.success("Repaired PDF ready.");
     } catch {
-      toast.error("Could not repair this file.");
+      toast.error("Could not repair this file. Unlock password-protected PDFs first.");
     } finally {
       setBusy(false);
     }
@@ -30,7 +34,7 @@ export function RepairTool() {
       {!file ? (
         <DropZone onFiles={(fs) => setFile(fs[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} hint="Drop a damaged PDF." />
       ) : (
-        <SingleFilePicker file={file} onChange={() => setFile(null)} />
+        <SingleFilePicker file={file} onChange={() => { if (!busy) setFile(null); }} />
       )}
       <div className="flex justify-end">
         <Button variant="action" size="xl" onClick={run} disabled={!file || busy}>

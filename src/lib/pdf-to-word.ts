@@ -43,6 +43,7 @@ export async function convertPdfToWord(file: File): Promise<Blob> {
     children: Paragraph[];
   }> = [];
 
+  try {
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     // Scale 1 viewport == PDF user-space units == points. Used only to get
@@ -53,6 +54,7 @@ export async function convertPdfToWord(file: File): Promise<Blob> {
 
     const canvas = await renderPdfPageToCanvas(pdf, pageNumber, RENDER_SCALE);
     const pngBlob = await canvasToBlob(canvas, "image/png");
+    canvas.width = 0; canvas.height = 0;
     const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
 
     const imageWidthPx = Math.round(pageWidthPt * PIXELS_PER_POINT_AT_96DPI);
@@ -99,7 +101,8 @@ export async function convertPdfToWord(file: File): Promise<Blob> {
   }
 
   const doc = new Document({ sections });
-  return Packer.toBlob(doc);
+  return await Packer.toBlob(doc);
+  } finally { await pdf.destroy(); }
 }
 
 // Kept for backward compatibility with any existing callers that import
