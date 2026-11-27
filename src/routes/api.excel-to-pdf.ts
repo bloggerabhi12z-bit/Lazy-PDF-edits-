@@ -1,3 +1,4 @@
+import { requestOfficeConversion } from "@/lib/office-conversion.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 // LibreOffice conversion can take several seconds for larger documents —
@@ -48,12 +49,7 @@ export const Route = createFileRoute("/api/excel-to-pdf")({
 
           const converterSecret = process.env.DOCX_CONVERTER_SECRET;
 
-          const response = await fetch(`${converterUrl}/convert-excel`, {
-            method: "POST",
-            body: forwardFormData,
-            signal: AbortSignal.timeout(55_000),
-            headers: converterSecret ? { Authorization: `Bearer ${converterSecret}` } : undefined,
-          });
+          const response = await requestOfficeConversion(`${converterUrl}/convert-excel`, forwardFormData, converterSecret, request.signal);
 
           if (!response.ok) {
             console.warn("Excel worker rejected conversion", { status: response.status });
@@ -75,6 +71,10 @@ export const Route = createFileRoute("/api/excel-to-pdf")({
           console.error("Excel to PDF conversion error:", error);
 
           const message = error instanceof Error ? error.message : "An unexpected error occurred";
+
+          if (error instanceof Error && error.name === "TimeoutError") {
+            return Response.json({ error: "Conversion timeout", message: "Conversion took too long. Please try again." }, { status: 504 });
+          }
 
           if (message.includes("fetch") || message.includes("network") || message.includes("ECONNREFUSED")) {
             return Response.json(

@@ -1121,6 +1121,7 @@ export function WordToPdfTool() {
       const response = await fetch("/api/word-to-pdf", {
         method: "POST",
         body: formData,
+        signal: AbortSignal.timeout(60_000),
       });
 
       setStatus("converting");
@@ -1163,10 +1164,7 @@ export function WordToPdfTool() {
       console.error("Word to PDF conversion failed:", error);
       setStatus("error");
 
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Word to PDF conversion failed";
+      const errorMessage = error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "Word conversion could not be completed. Please try again or choose another file.";
 
       if (errorMessage.includes("Unsupported")) {
         toast.error("The document contains unsupported formatting or content types.");

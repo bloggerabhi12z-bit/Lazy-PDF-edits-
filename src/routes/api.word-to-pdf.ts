@@ -1,3 +1,4 @@
+import { requestOfficeConversion } from "@/lib/office-conversion.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 // LibreOffice conversion can take several seconds for larger documents —
@@ -40,26 +41,12 @@ export const Route = createFileRoute("/api/word-to-pdf")({
 
           const converterSecret = process.env.DOCX_CONVERTER_SECRET;
 
-          const response = await fetch(`${converterUrl}/convert`, {
-            method: "POST",
-            body: forwardFormData,
-            signal: AbortSignal.timeout(55_000),
-            headers: converterSecret ? { Authorization: `Bearer ${converterSecret}` } : undefined,
-          });
+          const response = await requestOfficeConversion(`${converterUrl}/convert`, forwardFormData, converterSecret, request.signal);
 
           if (!response.ok) {
-            let errorMessage = "Conversion failed";
-            try {
-              const errorData = await response.json();
-              errorMessage = errorData.message || errorData.error || errorMessage;
-            } catch {
-              errorMessage = `Server returned status ${response.status}`;
-            }
-
-            return Response.json(
-              { error: "Conversion failed", message: errorMessage },
-              { status: response.status }
-            );
+            const status = response.status;
+            const message = status === 413 ? "File exceeds the 4 MB limit." : status === 400 ? "Choose a valid, non-empty Word document." : status === 504 ? "Conversion took too long. Please try again." : "Word conversion is temporarily unavailable. Please try again.";
+            return Response.json({ error: "Conversion failed", message }, { status });
           }
 
           const pdfBlob = await response.blob();
@@ -76,6 +63,10 @@ export const Route = createFileRoute("/api/word-to-pdf")({
 
           const message = error instanceof Error ? error.message : "An unexpected error occurred";
 
+          if (error instanceof Error && error.name === "TimeoutError") {
+            return Response.json({ error: "Conversion timeout", message: "Conversion took too long. Please try again." }, { status: 504 });
+          }
+
           if (message.includes("fetch") || message.includes("network") || message.includes("ECONNREFUSED")) {
             return Response.json(
               { error: "Service unavailable", message: "Unable to connect to PDF conversion service." },
@@ -84,7 +75,7 @@ export const Route = createFileRoute("/api/word-to-pdf")({
           }
 
           return Response.json(
-            { error: "Conversion error", message },
+            { error: "Conversion error", message: "Word conversion could not be completed. Please try again." },
             { status: 500 }
           );
         }
