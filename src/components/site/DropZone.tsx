@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { FileCheck2, UploadCloud } from "lucide-react";
-import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { takeStagedFiles } from "@/lib/pending-files";
 
@@ -18,8 +17,11 @@ const DEFAULT_MAX_SIZE = 200 * 1024 * 1024;
 export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
   useEffect(() => {
     const staged = takeStagedFiles();
-    if (staged.length) onFiles(multiple ? staged : staged.slice(0, 1));
-  }, [multiple, onFiles]);
+    if (!staged.length) return;
+    const accepted = staged.filter(file => file.size > 0 && file.size <= maxSize && (!accept || Object.entries(accept).some(([mime, extensions]) => file.type === mime || (mime.endsWith("/*") && file.type.startsWith(mime.slice(0, -1))) || extensions.some(ext => file.name.toLowerCase().endsWith(ext.toLowerCase())))));
+    if (accepted.length !== staged.length) toast.error("Some files were empty, unsupported, or exceeded this tool’s size limit.");
+    if (accepted.length) onFiles(multiple ? accepted : accepted.slice(0, 1));
+  }, [multiple, onFiles, accept, maxSize]);
 
   const handleRejected = (rejections: FileRejection[]) => {
     const first = rejections[0];
@@ -35,12 +37,13 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     accept,
     multiple,
     maxSize,
+    minSize: 1,
   });
 
   return (
     <div
       {...getRootProps()}
-      className={`group relative cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed bg-card px-5 py-10 text-center outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-8 sm:py-14 ${
+      className={`group relative cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed bg-card px-4 py-7 text-center outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-8 sm:py-14 ${
         isDragReject
           ? "border-destructive bg-destructive/5"
           : isDragActive
@@ -65,20 +68,19 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
           },
         })}
       />
-      <motion.div
-        animate={{ y: isDragActive ? -6 : 0, scale: isDragActive ? 1.05 : 1 }}
+      <div
         className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-signal-soft text-signal transition-transform group-hover:-translate-y-1"
       >
         {isDragActive && !isDragReject ? <FileCheck2 className="h-8 w-8" /> : <UploadCloud className="h-8 w-8" />}
-      </motion.div>
+      </div>
       <div className="mt-5 text-lg font-semibold tracking-tight sm:text-xl">
         {isDragReject ? "This file cannot be used" : isDragActive ? "Drop your files" : multiple ? "Add your files" : "Add your file"}
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        {isDragActive ? "" : "or drag and drop here"}
+        {isDragActive ? "" : "Choose from your device or drag and drop here"}
       </p>
       {!isDragActive && !isDragReject && (
-        <span className="mt-5 inline-flex h-11 items-center rounded-lg bg-signal px-6 text-sm font-semibold text-white shadow-sm transition group-hover:-translate-y-px">
+        <span className="mt-5 inline-flex min-h-12 items-center rounded-lg bg-signal px-6 text-sm font-semibold text-white shadow-sm transition group-hover:-translate-y-px">
           {multiple ? "Choose files" : "Choose file"}
         </span>
       )}

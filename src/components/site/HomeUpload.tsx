@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { stageFiles } from "@/lib/pending-files";
+import { getTool } from "@/lib/tools-registry";
 
 function routeFor(files: File[]) {
   if (files.length > 1 && files.every((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"))) return "merge";
@@ -32,8 +33,11 @@ export function HomeUpload() {
 
   const continueToTool = async (selected = files) => {
     if (!selected.length) return;
+    const tool = getTool(routeFor(selected));
+    if (!tool || tool.status !== "ready") return;
+    if (["word-to-pdf", "excel-to-pdf"].includes(tool.slug) && (selected[0].size > 4 * 1024 * 1024)) { toast.error("Office conversion supports files up to 4 MB."); return; }
     stageFiles(selected);
-    await navigate({ to: "/tools/$slug", params: { slug: routeFor(selected) } });
+    await navigate({ to: "/$slug", params: { slug: tool.seoSlug } });
   };
 
   const importCloudFile = async () => {
@@ -62,7 +66,7 @@ export function HomeUpload() {
           <Button variant="outline" onClick={() => setCloudOpen(true)}><Cloud className="mr-2 h-4 w-4" />Upload from Google Drive</Button>
           <Button variant="outline" onClick={() => setCloudOpen(true)}><FolderOpen className="mr-2 h-4 w-4" />Upload from Dropbox</Button>
         </div>
-        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-signal" />Local files stay in your browser. Shared-link imports are never retained.</div>
+        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-signal" />Most tools process files locally. Word and Excel conversion use a server.</div>
       </div>
       <Dialog open={cloudOpen} onOpenChange={setCloudOpen}><DialogContent><DialogHeader><DialogTitle>Import a shared cloud file</DialogTitle><DialogDescription>Paste a public Google Drive or Dropbox file link. The file is streamed once and immediately handed to your browser.</DialogDescription></DialogHeader><div className="grid gap-3"><Label htmlFor="cloud-url">Shared file URL</Label><Input id="cloud-url" type="url" value={cloudUrl} onChange={(event) => setCloudUrl(event.target.value)} placeholder="https://drive.google.com/file/d/..." /><Button onClick={() => void importCloudFile()} disabled={importing || !cloudUrl}>{importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Import file</Button></div></DialogContent></Dialog>
     </>

@@ -16,9 +16,9 @@ export function FileList({ files, onRemove, onMove }: FileListProps) {
       {files.map((f, i) => (
         <li
           key={`${f.name}-${i}`}
-          className="flex items-center gap-3 border-b border-border/70 p-3 last:border-b-0 hover:bg-secondary/40"
+          className="flex min-w-0 items-center gap-1.5 sm:gap-3 border-b border-border/70 p-3 last:border-b-0 hover:bg-secondary/40"
         >
-          {onMove && <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground" />}
+          {onMove && <GripVertical className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />}
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-signal-soft text-signal">
             <FileText className="h-5 w-5" />
           </div>
@@ -29,12 +29,13 @@ export function FileList({ files, onRemove, onMove }: FileListProps) {
           <div className="flex shrink-0 items-center gap-1">
             {onMove && (
               <>
-                <Button variant="ghost" size="sm" onClick={() => onMove(i, -1)} disabled={i === 0}>
+                <Button variant="ghost" size="sm" className="min-h-11 min-w-9 px-1" aria-label={`Move ${f.name} up`} onClick={() => onMove(i, -1)} disabled={i === 0}>
                   ↑
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="min-h-11 min-w-9 px-1" aria-label={`Move ${f.name} down`}
                   onClick={() => onMove(i, 1)}
                   disabled={i === files.length - 1}
                 >
@@ -42,7 +43,7 @@ export function FileList({ files, onRemove, onMove }: FileListProps) {
                 </Button>
               </>
             )}
-            <Button variant="ghost" size="icon" onClick={() => onRemove(i)}>
+            <Button variant="ghost" size="icon" className="min-h-11 min-w-9" aria-label={`Remove ${f.name}`} onClick={() => onRemove(i)}>
               <X className="h-4 w-4" />
             </Button>
           </div>

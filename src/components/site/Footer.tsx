@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 const toolGroups = [
-  { title: "Organize", links: [{ label: "Merge PDF", href: "/merge-pdf" }, { label: "Split PDF", href: "/split-pdf" }, { label: "Extract pages", href: "/extract-pages" }, { label: "Rotate PDF", href: "/rotate-pdf" }] },
+  { title: "Organize", links: [{ label: "Merge PDF", href: "/merge-pdf" }, { label: "Split PDF", href: "/split-pdf" }, { label: "Extract pages", href: "/extract-pdf-pages" }, { label: "Rotate PDF", href: "/rotate-pdf" }] },
   { title: "Optimize", links: [{ label: "Compress PDF", href: "/compress-pdf" }, { label: "Repair PDF", href: "/repair-pdf" }, { label: "Flatten PDF", href: "/flatten-pdf" }] },
   { title: "Edit", links: [{ label: "Edit PDF", href: "/edit-pdf" }, { label: "Add watermark", href: "/watermark-pdf" }, { label: "Page numbers", href: "/add-page-numbers" }] },
   { title: "Security", links: [{ label: "Protect PDF", href: "/protect-pdf" }, { label: "Unlock PDF", href: "/unlock-pdf" }, { label: "Sign PDF", href: "/sign-pdf" }] },

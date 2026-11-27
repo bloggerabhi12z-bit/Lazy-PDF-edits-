@@ -6,7 +6,7 @@ import { Footer } from "@/components/site/Footer";
 import { ResultPreview } from "@/components/site/ResultPreview";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ToolSeoContent } from "@/components/site/ToolSeoContent";
-import type { ToolMeta } from "@/lib/tools-registry";
+import { getTool, type ToolMeta } from "@/lib/tools-registry";
 import { getToolSeo } from "@/lib/tool-seo";
 import { publishResult } from "@/lib/result-store";
 
@@ -41,7 +41,7 @@ export function ToolShell({
           ]}
         />
 
-        <header className="mx-auto mt-7 flex max-w-3xl flex-col items-center gap-3 text-center sm:mt-10">
+        <header className="mx-auto mt-4 flex max-w-3xl flex-col items-center gap-3 text-center sm:mt-10">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-signal-soft text-signal">
             <tool.icon className="h-6 w-6 text-ink" />
           </div>
@@ -57,7 +57,7 @@ export function ToolShell({
           </div>
         </header>
 
-        <div className="mt-7 min-w-0 sm:mt-9">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6">This tool is still in development. Please explore our available PDF tools.</p>}</div>
+        <div className="mt-4 min-w-0 sm:mt-9">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6">This tool is still in development. Please explore our available PDF tools.</p>}</div>
 
         <div className="mx-auto mt-4 flex max-w-3xl items-start justify-center gap-2 px-2 text-center text-xs leading-relaxed text-muted-foreground sm:items-center">
           {serverAssisted ? <Server aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -96,8 +96,9 @@ function ToolTabs({ activeSlug }: { activeSlug: string }) {
         {toolTabs.map(([slug, label]) => (
           <Link
             key={slug}
-            to="/tools/$slug"
-            params={{ slug }}
+            to="/$slug"
+            params={{ slug: getTool(slug)?.seoSlug ?? slug }}
+            aria-current={slug === activeSlug ? "page" : undefined}
             className={`shrink-0 rounded-t-lg border-b-2 px-3.5 py-3 text-sm font-medium transition-colors ${
               slug === activeSlug
                 ? "border-signal text-signal"

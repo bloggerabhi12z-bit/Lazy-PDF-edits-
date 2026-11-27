@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, LogOut, Menu, Moon, Sun, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
-import { AuthDialog } from "@/components/site/AuthDialog";
+const AuthDialog = lazy(() => import("@/components/site/AuthDialog").then(m => ({ default: m.AuthDialog })));
 import { useAuth } from "@/components/site/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
@@ -14,7 +14,8 @@ export function Header() {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("lazy-pdf-theme");
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("lazy-pdf-theme"); } catch { /* storage may be unavailable */ }
     const enabled = saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.classList.toggle("dark", enabled);
     setDark(enabled);
@@ -23,7 +24,7 @@ export function Header() {
   const toggleTheme = () => {
     const next = !dark;
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("lazy-pdf-theme", next ? "dark" : "light");
+    try { localStorage.setItem("lazy-pdf-theme", next ? "dark" : "light"); } catch { /* theme still works */ }
     setDark(next);
   };
 
@@ -39,7 +40,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-border/70 bg-background sm:bg-background/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="group flex items-center gap-2.5" aria-label="Lazy PDF home">
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-signal/25 bg-signal-soft p-0.5 shadow-[0_4px_12px_-6px_var(--signal)] transition-transform group-hover:-rotate-2 dark:border-white/20 dark:bg-white dark:shadow-[0_4px_14px_-8px_black]">
@@ -64,21 +65,21 @@ export function Header() {
               </>
             ) : <Button variant="action" onClick={() => setAuthOpen(true)}><UserRound className="mr-2 h-4 w-4" />Sign in</Button>}
           </div>
-          <Button className="md:hidden" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</Button>
+          <Button className="h-11 w-11 md:hidden" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen} aria-controls="mobile-navigation">{menuOpen ? <X /> : <Menu />}</Button>
         </div>
         {menuOpen && (
-          <div className="border-t border-border bg-background px-4 py-4 md:hidden">
+          <div id="mobile-navigation" className="max-h-[70dvh] overflow-y-auto border-t border-border bg-background px-4 py-3 md:hidden">
             <nav className="grid gap-2 text-sm">
-              <Link to="/tools" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-2 hover:bg-secondary">All tools</Link>
-              <a href="/#features" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-2 hover:bg-secondary">Features</a>
-              <a href="/#pricing" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-2 hover:bg-secondary">Pricing</a>
-              {user ? <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-2 hover:bg-secondary">Dashboard</Link> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-2 text-left hover:bg-secondary">Sign in</button>}
-              <button onClick={toggleTheme} className="rounded-xl px-3 py-2 text-left hover:bg-secondary">{dark ? "Light theme" : "Dark theme"}</button>
+              <Link to="/tools" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">All tools</Link>
+              <a href="/#features" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Features</a>
+              <a href="/#pricing" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Pricing</a>
+              {user ? <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Dashboard</Link> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary">Sign in</button>}
+              <button onClick={toggleTheme} className="rounded-xl px-3 py-3 text-left hover:bg-secondary">{dark ? "Light theme" : "Dark theme"}</button>
             </nav>
           </div>
         )}
       </header>
-      <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />
+      {authOpen && <Suspense fallback={null}><AuthDialog open={authOpen} onOpenChange={setAuthOpen} /></Suspense>}
     </>
   );
 }
