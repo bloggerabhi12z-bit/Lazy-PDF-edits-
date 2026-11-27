@@ -21,7 +21,7 @@ const RemoveBlankPagesTool = lazy(() => import("@/components/tools/StirlingTools
 const RemoveMetadataTool = lazy(() => import("@/components/tools/StirlingTools").then(m => ({ default: m.RemoveMetadataTool })));
 const ComparePdfsTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ComparePdfsTool })));
 const CropPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.CropPdfTool })));
-const EditPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.EditPdfTool })));
+const EditPdfTool = lazy(() => import("@/components/tools/EditPdfTool").then(m => ({ default: m.EditPdfTool })));
 const EpubToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.EpubToPdfTool })));
 const ExcelToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExcelToPdfTool })));
 const ExtractImagesTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ExtractImagesTool })));

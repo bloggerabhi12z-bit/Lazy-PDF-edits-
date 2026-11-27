@@ -49,7 +49,7 @@ export function getBreadcrumbSchema(items: Crumb[]) {
       "@type": "ListItem",
       position: i + 1,
       name: c.name,
-      ...(c.item ? { item: c.item } : {}),
+      ...(c.item ? { item: new URL(c.item, "https://www.lazypdf.in").href } : {}),
     })),
   };
 }

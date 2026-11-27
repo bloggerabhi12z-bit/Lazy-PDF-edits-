@@ -13,7 +13,7 @@ import { formatBytes } from "@/lib/download";
 interface Operation { id: string; tool: string; filename: string; mime: string; size: number; favorite: boolean; createdAt: string; }
 
 export const Route = createFileRoute("/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Lazy PDF" }, { name: "description", content: "Your private Lazy PDF activity and favorite tools." }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Lazy PDF" }, { name: "robots", content: "noindex, follow" }, { name: "description", content: "Your private Lazy PDF activity and favorite tools." }] }),
   component: DashboardPage,
 });
 

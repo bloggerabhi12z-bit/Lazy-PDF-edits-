@@ -141,3 +141,12 @@
   -webkit-background-clip: text;
   color: transparent;
 }
+
+/* Keep small-screen form text readable and avoid iOS focus zoom. */
+@media (max-width: 639px) {
+  input:not([type="range"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -153,8 +153,8 @@ export function getToolBySeoSlug(seoSlug: string) {
 
 /** Related tools: 6 same-category peers, then top from other categories */
 export function getRelatedTools(tool: ToolMeta, count = 6): ToolMeta[] {
-  const sameCat = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug);
-  const others = TOOLS.filter((t) => t.category !== tool.category && t.slug !== tool.slug);
+  const sameCat = TOOLS.filter((t) => t.status === "ready" && t.category === tool.category && t.slug !== tool.slug);
+  const others = TOOLS.filter((t) => t.status === "ready" && t.category !== tool.category && t.slug !== tool.slug);
   return [...sameCat, ...others].slice(0, count);
 }
 

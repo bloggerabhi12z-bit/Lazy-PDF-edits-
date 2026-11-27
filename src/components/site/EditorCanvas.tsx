@@ -5,6 +5,7 @@ import { AnnotationLayer } from "./AnnotationLayer";
 import type { EditorPage, Phase, Tool } from "./editor-types";
 
 type PdfPage = {
+  rotate?: number;
   getViewport: (o: { scale: number; rotation?: number }) => { width: number; height: number };
   render: (o: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void>; cancel: () => void };
 };
@@ -193,7 +194,7 @@ export function EditorCanvas(props: Props) {
           />
         ))}
       </div>
-      <div className="pointer-events-none fixed bottom-5 right-5 z-30 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="pointer-events-none fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] right-2 sm:bottom-5 sm:right-5 z-30 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900/95">
         <button type="button" aria-label="Zoom out" onClick={() => adjustZoom(-0.1)} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">−</button>
         <button type="button" aria-label="Fit page" aria-pressed={props.fitMode === "page"} onClick={props.onFitPage} className={cn("pointer-events-auto rounded-lg px-2 py-2 text-xs font-medium", props.fitMode === "page" ? "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white" : "text-slate-500")}>Page</button>
         <button type="button" aria-label="Fit width" aria-pressed={props.fitMode === "width"} onClick={props.onFitWidth} className={cn("pointer-events-auto rounded-lg px-2 py-2 text-xs font-medium", props.fitMode === "width" ? "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white" : "text-slate-500")}>Width</button>
@@ -238,19 +239,22 @@ function PagePane(props: {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
   const [rendered, setRendered] = useState(false);
+  const [sourceRotation, setSourceRotation] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     if (props.page.isBlank) {
-      setDims({ w: 595, h: 842 });
+      setSourceRotation(0);
+      setDims(props.page.rotation % 180 ? { w: 842, h: 595 } : { w: 595, h: 842 });
       setRendered(true);
       return () => { cancelled = true; };
     }
     void (async () => {
       try {
         const page = await props.pdf.getPage(props.page.originalIndex + 1);
-        const viewport = page.getViewport({ scale: 1, rotation: props.page.rotation });
-        if (!cancelled) setDims({ w: viewport.width, h: viewport.height });
+        const original = page.rotate ?? 0;
+        const viewport = page.getViewport({ scale: 1, rotation: (original + props.page.rotation + 360) % 360 });
+        if (!cancelled) { setSourceRotation(original); setDims({ w: viewport.width, h: viewport.height }); }
       } catch { /* render failure is handled by the page state */ }
     })();
     return () => { cancelled = true; };
@@ -286,7 +290,7 @@ function PagePane(props: {
         if (cancelled) return;
         const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
         const rasterScale = Math.min(scale * dpr, 4096 / Math.max(dims.w, dims.h), Math.sqrt(8_000_000 / (dims.w * dims.h)));
-        const viewport = page.getViewport({ scale: rasterScale, rotation: props.page.rotation });
+        const viewport = page.getViewport({ scale: rasterScale, rotation: ((page.rotate ?? 0) + props.page.rotation + 360) % 360 });
         // Each render owns a separate canvas, avoiding concurrent PDF.js draws.
         const scratch = document.createElement("canvas");
         scratch.width = Math.ceil(viewport.width);
@@ -311,7 +315,7 @@ function PagePane(props: {
     return () => { cancelled = true; task?.cancel(); };
   }, [props.visible, dims, scale, props.pdf, props.page.originalIndex, props.page.rotation]);
 
-  const rotation = ((Math.round(props.page.rotation) % 360) + 360) % 360 as 0 | 90 | 180 | 270;
+  const rotation = ((Math.round(sourceRotation + props.page.rotation) % 360) + 360) % 360 as 0 | 90 | 180 | 270;
   const unrotatedPageWidth = rotation === 90 || rotation === 270 ? (dims?.h ?? 842) : (dims?.w ?? 595);
   const unrotatedPageHeight = rotation === 90 || rotation === 270 ? (dims?.w ?? 595) : (dims?.h ?? 842);
 
