@@ -7,7 +7,7 @@ import { Calendar, Clock, Tag as TagIcon } from "lucide-react";
 
 export const Route = createFileRoute("/blog/")({
   head: () => {
-    const canonical = "/blog";
+    const canonical = "https://www.lazypdf.in/blog";
     return {
       meta: [
         { title: "PDF Blog — Tutorials, Tips & Guides | Lazy PDF" },
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/blog/")({
             blogPost: POSTS.map((p) => ({
               "@type": "BlogPosting",
               headline: p.title,
-              url: `/blog/${p.slug}`,
+              url: `https://www.lazypdf.in/blog/${p.slug}`,
               datePublished: p.publishedAt,
             })),
           }),

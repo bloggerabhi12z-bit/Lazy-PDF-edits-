@@ -36,6 +36,7 @@ export function getToolSeo(tool: ToolMeta): ToolSeo {
   const override = OVERRIDES[tool.slug];
   const seo = override ? { ...base, ...override(base, tool) } : base;
   const special: Record<string, { intro: string; faq: FaqItem; features: string[] }> = {
+    "edit": { intro: "Add and format text, images, visual signatures, shapes, highlights and drawings on PDF pages. Move and resize added objects, manage pages and export an edited copy. Existing embedded PDF text is not directly rewritten.", faq: { q: "Can I edit existing text in a PDF?", a: "Lazy PDF adds editable annotations to your document. It does not directly rewrite existing PDF text." }, features: ["Add text and images", "Move and resize added objects", "Draw, highlight and add visual signatures", "Reorder and rotate pages", "Undo and redo"] },
     "excel-to-pdf": { intro: "Convert XLS and XLSX workbooks up to 4 MB using server-assisted spreadsheet rendering. Choose fit-to-width, fit-to-page or workbook print settings, with adjustable paper and orientation. Review the output for layout differences.", faq: { q: "Are files uploaded?", a: "Yes. The selected workbook is sent to the conversion service, which uses temporary files and attempts cleanup." }, features: ["Spreadsheet layout rendering", "XLS and XLSX input", "Fit-to-width, print settings or single-page sheet layout"] },
     "word-to-pdf": { intro: "Convert DOCX files up to 4 MB with server-assisted processing. Your file is transmitted to the conversion service. Review the resulting layout and fonts.", faq: { q: "Are files uploaded?", a: "Yes. DOCX conversion sends the file to our conversion service. The worker uses temporary files and attempts cleanup." }, features: ["DOCX input up to 4 MB", "Server-assisted conversion", "PDF output"] },
     "pdf-to-word": { intro: "Create a Word document containing rendered PDF page images. Text is not editable. Use Extract Text for plain text.", faq: { q: "Can I edit the text?", a: "No. The DOCX contains page images, not reconstructed text." }, features: ["Image-based DOCX", "Local processing"] },
@@ -44,7 +45,7 @@ export function getToolSeo(tool: ToolMeta): ToolSeo {
   };
   const info = special[tool.slug];
   if (!info) return seo;
-  return { ...seo, metaDescription: info.intro, intro: info.intro, benefits: [{ title: "Clear output", body: info.intro }], features: info.features, howTo: [{ name: "Select a supported file", text: info.intro }, { name: "Process", text: "Choose the available settings and start processing." }, { name: "Review output", text: "Check the result before using or sharing it." }], useCases: [], tips: ["Keep your original document and review the exported result."], problems: [{ problem: "Processing failed", solution: "Check the file type, size and whether the original opens correctly." }], faqs: [info.faq], conclusion: info.intro };
+  return { ...seo, h1: tool.name, metaTitle: `${tool.name} Online Free | Lazy PDF`, metaDescription: info.intro, intro: info.intro, benefits: [{ title: "Clear output", body: info.intro }], features: info.features, howTo: [{ name: "Select a supported file", text: info.intro }, { name: "Process", text: "Choose the available settings and start processing." }, { name: "Review output", text: "Check the result before using or sharing it." }], useCases: [], tips: ["Keep your original document and review the exported result."], problems: [{ problem: "Processing failed", solution: "Check the file type, size and whether the original opens correctly." }], faqs: [info.faq], conclusion: info.intro };
 }
 
 function defaultSeo(tool: ToolMeta): ToolSeo {
@@ -52,34 +53,27 @@ function defaultSeo(tool: ToolMeta): ToolSeo {
   const primary = tool.name;
 
   return {
-    h1: `${primary} — Free Online ${primary} Tool`,
-    metaTitle: `${primary} Online Free — Fast, Private, In-Browser | ${P}`,
-    metaDescription: `${primary} online free. ${tool.description} No sign-up, no upload — every file stays on your device.`,
+    h1: `${primary} Online`,
+    metaTitle: `${primary} Online Free | ${P}`,
+    metaDescription: `${tool.description} Use ${primary} online for free without an account.`,
 
     intro:
-      `Need to ${lower(primary)} without installing software or uploading sensitive files to a stranger's server? ${P} is a free, in-browser ${primary.toLowerCase()} tool built for speed and privacy. Every page you drop is processed locally on your device — nothing is sent to a backend, nothing is stored, and the moment you close the tab your files are gone.\n\n` +
+      `Need to ${lower(primary)} without installing software or uploading sensitive files to a stranger's server? ${P} is a free, in-browser ${primary.toLowerCase()} tool built for speed and privacy. This tool processes selected files locally. Editor drafts may be saved in browser storage.\n\n` +
       `Unlike traditional desktop apps, ${P} runs instantly in your browser and works on any operating system — Windows, macOS, Linux, ChromeOS, iPad, and even most phones. Whether you're preparing a contract, cleaning up a scanned report, or just trying to ${lower(kw)} for a quick share, this tool gives you a polished, professional result in seconds.`,
 
     benefits: [
       { title: "100% private", body: `Your PDFs never leave your device. ${P} uses WebAssembly and modern browser APIs to run every operation locally, so confidential contracts, medical records, and financial statements stay yours.` },
       { title: "No installation", body: `Skip the 400 MB desktop suite. Open ${P} in any modern browser and start working in seconds — nothing to download, nothing to update, nothing to license.` },
-      { title: "Free forever", body: `No paywalls, no page limits, no watermarks. ${P} is free for personal and professional use.` },
+      { title: "Free forever", body: `No sign-up or watermarks; file and device limits apply. ${P} is free for personal and professional use.` },
       { title: "Works on any device", body: `Chrome, Safari, Firefox, Edge on desktop, laptop, tablet, or phone — the same clean interface, the same fast results.` },
-      { title: "Blazing fast", body: `Because processing happens on your device, there's no upload wait, no download wait, and no server queue. Small PDFs finish in milliseconds; large ones in seconds.` },
+      { title: "Blazing fast", body: `Because processing happens on your device, there's no upload wait, no download wait, and no server queue. Processing time depends on document complexity and device speed.` },
       { title: "No sign-up required", body: `No accounts, no email captures, no “verify your identity” hoops. Just open the tool and go.` },
     ],
 
     features: [
-      `Drag-and-drop upload with instant preview`,
-      `Full-document preview before and after processing`,
-      `Batch-friendly workflow`,
-      `Undo, redo, and reset for every change`,
-      `Keyboard shortcuts for power users`,
-      `Handles password-protected PDFs (when you have the password)`,
-      `Preserves original fonts, layout, and quality`,
-      `Works offline once loaded`,
-      `Accessible interface with screen-reader labels`,
-      `Automatic light and dark themes`,
+      tool.description,
+      `Browser-based processing`,
+      `No mandatory account`,
     ],
 
     howTo: [
@@ -126,7 +120,7 @@ function buildFaqs(tool: ToolMeta): FaqItem[] {
   const nameLower = name.toLowerCase();
 
   const generic: FaqItem[] = [
-    { q: `Is ${P}'s ${name} tool free?`, a: `Yes. Every tool on ${P} is free with no page limits, no watermarks, and no sign-up.` },
+    { q: `Is ${P}'s ${name} tool free?`, a: `Yes. Available tools are free without a mandatory account; file and device limits apply.` },
     { q: `Do I need to create an account?`, a: `No. ${name} works instantly — no email, no password, no account setup.` },
     { q: `Are my files uploaded to a server?`, a: `No. ${P} runs entirely in your browser using WebAssembly and JavaScript. Your PDFs never leave your device.` },
     { q: `Is ${name} safe for confidential documents?`, a: `Yes. Because nothing is uploaded, ${name} is safe for contracts, medical records, and other sensitive files.` },
@@ -136,7 +130,7 @@ function buildFaqs(tool: ToolMeta): FaqItem[] {
     { q: `Will ${name} change my PDF's quality?`, a: `${name} preserves the source document's quality. Compression tools are the only ones that intentionally reduce file size, and even then quality is configurable.` },
     { q: `Does ${name} work offline?`, a: `Yes, once the page has loaded. The tool is a fully client-side application, so a dropped connection doesn't interrupt your work.` },
     { q: `Can I ${nameLower} multiple PDFs at once?`, a: `Yes — batch several files through the tool one after another, or use our Merge tool to combine outputs into a single PDF.` },
-    { q: `Does ${P} store or log my files?`, a: `No. There is no server-side processing, so there is nothing to log or store. Closing the browser tab discards everything.` },
+    { q: `Does ${P} store or log my files?`, a: `Local processing does not upload your document. Editor drafts may remain in local browser storage.` },
     { q: `Can I use ${name} for commercial work?`, a: `Yes. The tool is free for personal and commercial use, including client-facing agencies and enterprise teams.` },
     { q: `What happens to my PDF when I close the tab?`, a: `It's gone. ${P} keeps no copies, has no cache on our end, and stores nothing in the cloud.` },
     { q: `Do you add a watermark to the output?`, a: `Never. Files you export are pixel-perfect copies of what you preview — no ${P} branding is added.` },
@@ -215,7 +209,7 @@ const OVERRIDES: Record<string, OverrideFn> = {
     benefits: [
       { title: "Private by design", body: `Files are processed only for conversion and are not retained, logged, or reused.` },
       { title: "No installation", body: `Open ${P} in any modern browser and convert your DOCX in seconds — nothing to download or update.` },
-      { title: "Free forever", body: `No paywalls, no page limits, no watermarks. ${P} is free for personal and professional use.` },
+      { title: "Free forever", body: `No sign-up or watermarks; file and device limits apply. ${P} is free for personal and professional use.` },
       { title: "Works on any device", body: `Chrome, Safari, Firefox, Edge on desktop, laptop, tablet, or phone — the same clean interface, the same fast results.` },
       { title: "Formatting preserved", body: `The converter keeps document structure, headings, tables, images, and page layout as faithfully as possible.` },
       { title: "No sign-up required", body: `No accounts, no email captures, no hoops. Just open the tool and convert.` },

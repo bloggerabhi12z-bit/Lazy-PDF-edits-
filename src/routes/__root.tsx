@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Merge, split, compress, rotate, convert, and edit PDFs directly in your browser. Fast, private, and free — no uploads, no sign-up.",
+          "Merge, split, compress, rotate, convert, and edit PDFs directly in your browser. Free, no sign-up. Most tools process files locally; Word and Excel conversion use a server.",
       },
       { name: "theme-color", content: "#faf7f2" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -133,9 +133,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Lazy PDF",
-          url: "/",
+          url: "https://www.lazypdf.in/",
           description:
-            "Free in-browser PDF toolkit. Merge, split, compress, convert, and edit PDFs without uploads.",
+            "Free PDF toolkit for merging, splitting, compressing, converting and editing PDFs. Most tools process files locally.",
           sameAs: [],
         }),
       },
@@ -145,15 +145,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "Lazy PDF",
-          url: "/",
-          potentialAction: {
-            "@type": "SearchAction",
-            target: {
-              "@type": "EntryPoint",
-              urlTemplate: "/tools?q={search_term_string}",
-            },
-            "query-input": "required name=search_term_string",
-          },
+          url: "https://www.lazypdf.in/",
         }),
       },
     ],

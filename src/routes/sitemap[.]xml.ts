@@ -21,6 +21,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/", changefreq: "weekly", priority: "1.0" },
           { path: "/tools", changefreq: "weekly", priority: "0.9" },
           { path: "/blog", changefreq: "weekly", priority: "0.8" },
+          ...["/about", "/contact", "/security", "/privacy-policy", "/terms-and-conditions", "/cookies", "/press"].map(path => ({ path })),
         ];
 
         // Each tool at its SEO URL (canonical). Skip /tools/{slug} — canonical

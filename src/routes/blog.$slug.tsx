@@ -42,7 +42,7 @@ export const Route = createFileRoute("/blog/$slug")({
     const post = getPost(params.slug);
     if (!post) return { meta: [{ name: "robots", content: "noindex" }] };
     const author = getAuthor(post.authorSlug);
-    const canonical = `/blog/${post.slug}`;
+    const canonical = `https://www.lazypdf.in/blog/${post.slug}`;
     return {
       meta: [
         { title: `${post.title} | Lazy PDF Blog` },
@@ -81,7 +81,7 @@ export const Route = createFileRoute("/blog/$slug")({
           children: JSON.stringify(
             getBreadcrumbSchema([
               { label: "Blog", to: "/blog" },
-              { label: post.title, to: canonical },
+              { label: post.title, to: `/blog/${post.slug}` },
             ]),
           ),
         },
