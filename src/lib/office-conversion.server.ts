@@ -1,3 +1,19 @@
+// The public converter address is not a secret. Keep a production fallback
+// for the known LazyPDF hosts, but never infer or embed an authorization key.
+export function officeConverterConfig(request: Request): { base: string; secret?: string } | null {
+  const host = new URL(request.url).hostname;
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(host);
+  const production = ["lazypdf.in", "www.lazypdf.in", "lazy-pdf-edits.bloggerabhi12z.workers.dev"].includes(host);
+  const configured = process.env.DOCX_CONVERTER_URL?.trim();
+  const raw = configured || (local ? "http://localhost:8081" : production ? "https://lazy-pdf-edits.onrender.com" : "");
+  if (!raw) return null;
+  const parsed = new URL(raw);
+  if (!["https:", "http:"].includes(parsed.protocol) || (!local && parsed.protocol !== "https:") || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error("Invalid Office converter URL");
+  }
+  return { base: raw.replace(/\/+$/, ""), secret: process.env.DOCX_CONVERTER_SECRET };
+}
+
 // A single server-side conversion attempt. Explicit busy/startup errors can
 // be retried by the browser, outside the serverless invocation deadline.
 export async function requestOfficeConversion(url: string, form: FormData, secret?: string, clientSignal?: AbortSignal): Promise<Response> {
@@ -28,18 +44,14 @@ export async function officeConversionFailure(response: Response): Promise<Respo
 export async function officeReadiness(request: Request): Promise<Response> {
   const reply = (ready: boolean, reason: string, status: number) =>
     Response.json({ ready, reason }, { status, headers: { "Cache-Control": "no-store" } });
-  const configured = process.env.DOCX_CONVERTER_URL?.trim();
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname);
-  if (!configured && !local) return reply(false, "CONFIG_MISSING", 503);
-  const base = (configured || "http://localhost:8081").replace(/\/+$/, "");
+  let config: ReturnType<typeof officeConverterConfig>;
   try {
-    const parsed = new URL(base);
-    if (!["https:", "http:"].includes(parsed.protocol) || (!local && parsed.protocol !== "https:") || parsed.username || parsed.password || parsed.search || parsed.hash) {
-      return reply(false, "CONFIG_INVALID", 503);
-    }
+    config = officeConverterConfig(request);
   } catch {
     return reply(false, "CONFIG_INVALID", 503);
   }
+  if (!config) return reply(false, "CONFIG_MISSING", 503);
+  const { base } = config;
   try {
     // A Render cold start can exceed the old 25-second health timeout.
     const response = await fetch(base + "/health", { signal: AbortSignal.any([request.signal, AbortSignal.timeout(52_000)]), cache: "no-store" });

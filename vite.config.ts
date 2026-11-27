@@ -18,7 +18,10 @@ export default defineConfig({
         cloudflare: {
           wrangler: {
             name: "lazy-pdf-edits",
-            compatibility_flags: ["nodejs_compat"],
+            compatibility_flags: ["nodejs_compat", "nodejs_compat_populate_process_env"],
+            vars: {
+              DOCX_CONVERTER_URL: "https://lazy-pdf-edits.onrender.com",
+            },
             workers_dev: true,
             keep_vars: true,
           },

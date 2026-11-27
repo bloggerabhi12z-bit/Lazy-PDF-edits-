@@ -383,6 +383,8 @@ async function parseUpload(req, kind = "word") {
 }
 
 const server = createServer(async (req, res) => {
+  // Route on the pathname rather than the raw URL (which may include a query).
+  const pathname = (req.url || "").split("?", 1)[0];
   const origin = req.headers.origin;
 
   if (!isAllowedOrigin(origin)) {
@@ -412,7 +414,7 @@ const server = createServer(async (req, res) => {
 
   if (
     req.method === "GET" &&
-    req.url === "/health"
+    pathname === "/health"
   ) {
     const libreOffice =
       await findLibreOffice();
@@ -435,7 +437,7 @@ const server = createServer(async (req, res) => {
 
   if (
     req.method !== "POST" ||
-    !["/convert", "/convert-excel"].includes(req.url)
+    !["/convert", "/convert-excel"].includes(pathname)
   ) {
     sendJson(
       res,
@@ -471,7 +473,7 @@ const server = createServer(async (req, res) => {
       buffer,
       name,
       layout, paper, orientation,
-    } = await parseUpload(req, req.url === "/convert-excel" ? "excel" : "word");
+    } = await parseUpload(req, pathname === "/convert-excel" ? "excel" : "word");
 
     if (activeConversion) {
       res.setHeader("Retry-After", "2");
@@ -486,12 +488,12 @@ const server = createServer(async (req, res) => {
       await convertDocxToPdf(
         buffer,
         name,
-        req.url === "/convert-excel" ? "excel" : "word",
+        pathname === "/convert-excel" ? "excel" : "word",
         layout, paper, orientation,
       );
 
     const timing = { office: Math.round(performance.now() - conversionStarted), upload: Math.round(conversionStarted - started) };
-    console.info("Office conversion completed", { kind: req.url === "/convert-excel" ? "excel" : "word", elapsedMs: Math.round(performance.now() - started), officeMs: timing.office, uploadMs: timing.upload });
+    console.info("Office conversion completed", { kind: pathname === "/convert-excel" ? "excel" : "word", elapsedMs: Math.round(performance.now() - started), officeMs: timing.office, uploadMs: timing.upload });
     sendPdf(
       res,
       result.pdf,
@@ -507,7 +509,7 @@ const server = createServer(async (req, res) => {
       "Office conversion failed",
       {
         requestId,
-        kind: req.url === "/convert-excel" ? "excel" : "word",
+        kind: pathname === "/convert-excel" ? "excel" : "word",
         elapsedMs: Math.round(performance.now() - started),
         code: error?.code,
         message:

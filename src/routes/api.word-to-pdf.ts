@@ -1,4 +1,4 @@
-import { requestOfficeConversion, officeReadiness, officeConversionFailure, officePdfBody } from "@/lib/office-conversion.server";
+import { requestOfficeConversion, officeReadiness, officeConversionFailure, officePdfBody, officeConverterConfig } from "@/lib/office-conversion.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 // LibreOffice conversion can take several seconds for larger documents —
@@ -11,9 +11,12 @@ export const Route = createFileRoute("/api/word-to-pdf")({
       GET: ({ request }) => officeReadiness(request),
       POST: async ({ request }) => {
         const started = performance.now();
-        const converterUrl = (process.env.DOCX_CONVERTER_URL || "http://localhost:8081").replace(/\/+$/, "");
-
         try {
+          let config: ReturnType<typeof officeConverterConfig>;
+          try { config = officeConverterConfig(request); }
+          catch { config = null; }
+          if (!config) return Response.json({ error: "CONFIG_MISSING_OR_INVALID", message: "The conversion service is not configured correctly. Please contact support." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+          const { base: converterUrl, secret: converterSecret } = config;
           const formData = await request.formData();
           const file = formData.get("file");
 
@@ -41,7 +44,6 @@ export const Route = createFileRoute("/api/word-to-pdf")({
           const forwardFormData = new FormData();
           forwardFormData.append("file", file);
 
-          const converterSecret = process.env.DOCX_CONVERTER_SECRET;
 
           const upstreamStarted = performance.now();
           const response = await requestOfficeConversion(`${converterUrl}/convert`, forwardFormData, converterSecret, request.signal);
