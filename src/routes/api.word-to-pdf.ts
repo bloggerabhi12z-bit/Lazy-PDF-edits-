@@ -10,6 +10,7 @@ export const Route = createFileRoute("/api/word-to-pdf")({
     handlers: {
       GET: () => officeReadiness(),
       POST: async ({ request }) => {
+        const started = performance.now();
         const converterUrl = (process.env.DOCX_CONVERTER_URL || "http://localhost:8081").replace(/\/+$/, "");
 
         try {
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/api/word-to-pdf")({
 
           const converterSecret = process.env.DOCX_CONVERTER_SECRET;
 
+          const upstreamStarted = performance.now();
           const response = await requestOfficeConversion(`${converterUrl}/convert`, forwardFormData, converterSecret, request.signal);
 
           if (!response.ok) return officeConversionFailure(response);
@@ -52,11 +54,15 @@ export const Route = createFileRoute("/api/word-to-pdf")({
             return Response.json({ error: "INVALID_PDF", message: "The conversion service did not return a valid PDF." }, { status: 502 });
           }
 
+          const upstreamTiming = response.headers.get("Server-Timing") || "";
+          const safeTiming = /^office;dur=\d+, upload;dur=\d+$/.test(upstreamTiming) ? upstreamTiming + ", " : "";
+          const timings = safeTiming + `edge_upload;dur=${Math.round(upstreamStarted - started)}, upstream;dur=${Math.round(performance.now() - upstreamStarted)}`;
           return new Response(pdfBody, {
             headers: {
               "Content-Type": "application/pdf",
               "Content-Disposition": `attachment; filename="${file.name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.docx$/i, ".pdf")}"`,
               "Cache-Control": "no-store",
+              "Server-Timing": timings,
             },
           });
         } catch (error) {

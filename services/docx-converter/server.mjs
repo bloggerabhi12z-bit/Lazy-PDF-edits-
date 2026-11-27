@@ -58,13 +58,14 @@ function sendJson(res, status, body, origin) {
   res.end(payload);
 }
 
-function sendPdf(res, pdf, filename, origin) {
+function sendPdf(res, pdf, filename, origin, timing) {
   const safeFilename = filename.replace(/[\r\n"\\]/g, "_");
 
   res.writeHead(200, {
     ...corsHeaders(origin),
     "Content-Type": "application/pdf",
     "Content-Length": pdf.length,
+    "Server-Timing": `office;dur=${timing.office}, upload;dur=${timing.upload}`,
     "Content-Disposition": `attachment; filename="${safeFilename}"`,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -480,6 +481,7 @@ const server = createServer(async (req, res) => {
     if (res.destroyed) return;
     activeConversion = true;
     acquired = true;
+    const conversionStarted = performance.now();
     const result =
       await convertDocxToPdf(
         buffer,
@@ -488,12 +490,14 @@ const server = createServer(async (req, res) => {
         layout, paper, orientation,
       );
 
-    console.info("Office conversion completed", { kind: req.url === "/convert-excel" ? "excel" : "word", elapsedMs: Math.round(performance.now() - started) });
+    const timing = { office: Math.round(performance.now() - conversionStarted), upload: Math.round(conversionStarted - started) };
+    console.info("Office conversion completed", { kind: req.url === "/convert-excel" ? "excel" : "word", elapsedMs: Math.round(performance.now() - started), officeMs: timing.office, uploadMs: timing.upload });
     sendPdf(
       res,
       result.pdf,
       result.filename,
       origin,
+      timing,
     );
   } catch (error) {
     const requestId =

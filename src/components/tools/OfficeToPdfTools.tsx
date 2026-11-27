@@ -78,6 +78,7 @@ export function WordToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const [timing, setTiming] = useState<null | { total: number; readiness: number; request: number; download: number; preview: number; office: number | null }>(null);
   const [result, setResult] = useState<{ url: string; name: string; size: number; pages: number } | null>(null);
   const readiness = useOfficeReadiness(file, "/api/word-to-pdf");
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
@@ -93,8 +94,13 @@ export function WordToPdfTool() {
       return;
     }
     setBusy(true); setFailure(""); setResult(null);
+    setTiming(null);
+    const started = performance.now();
+    // Fetch the validation library concurrently with server startup/conversion.
+    const pdfLibrary = import("pdf-lib").catch(() => null);
     try {
       if (!(await readiness.wait())) { setFailure("The free conversion server is still starting or unavailable. Your file has not been sent. Please try again."); return; }
+      const readyAt = performance.now();
       const form = new FormData();
       form.append("file", file);
       const response = await submitOfficeConversion("/api/word-to-pdf", form);
@@ -102,15 +108,21 @@ export function WordToPdfTool() {
         setFailure(await officeErrorMessage(response));
         return;
       }
+      const receivedAt = performance.now();
+      const officeMetric = /(?:^|,\s*)office;dur=(\d+)(?:,|$)/.exec(response.headers.get("Server-Timing") || "");
       const blob = await response.blob();
+      const downloadedAt = performance.now();
       const bytes = new Uint8Array(await blob.arrayBuffer());
       if (bytes.length < 5 || new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new Error("Invalid PDF");
-      const { PDFDocument } = await import("pdf-lib");
+      const library = await pdfLibrary;
+      const { PDFDocument } = library || await import("pdf-lib");
       const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
       const pages = pdf.getPageCount();
       if (!pages) throw new Error("Empty PDF");
       // Do not reject intentionally blank pages, image-only documents or forms.
       // Do not rewrite the returned PDF: retain its original bytes and layout.
+      const finishedAt = performance.now();
+      setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, download: downloadedAt - receivedAt, preview: finishedAt - downloadedAt, office: officeMetric ? Number(officeMetric[1]) : null });
       setResult({ url: URL.createObjectURL(blob), name: (file.name.replace(/\.docx$/i, "").trim() || "document") + ".pdf", size: blob.size, pages });
     } catch (error) {
       setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t create a valid PDF. Try again or choose another document.");
@@ -142,6 +154,7 @@ export function WordToPdfTool() {
           </aside>
         </div>
       </div>
+      {result && timing && <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium">Converted in {(timing.total / 1000).toFixed(1)} seconds · View timing</summary><p className="mt-2">Waiting for server: {(timing.readiness / 1000).toFixed(1)}s · Request and conversion: {(timing.request / 1000).toFixed(1)}s · Download: {(timing.download / 1000).toFixed(1)}s · Validation and preview setup: {(timing.preview / 1000).toFixed(1)}s</p>{timing.office !== null && <p className="mt-1">Conversion engine time (included in request): {(timing.office / 1000).toFixed(1)}s</p>}</details>}
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0"><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.size)}</p></div>
@@ -161,6 +174,7 @@ export function ExcelToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const [timing, setTiming] = useState<null | { total: number; readiness: number; request: number; download: number; preview: number; office: number | null }>(null);
   const readiness = useOfficeReadiness(file, "/api/excel-to-pdf");
   const [layout, setLayout] = useState("width");
   const [paper, setPaper] = useState("a3");
@@ -176,8 +190,13 @@ export function ExcelToPdfTool() {
     setFailure("");
     setResult(null);
     setBusy(true);
+    setTiming(null);
+    const started = performance.now();
+    // Fetch the validation library concurrently with server startup/conversion.
+    const pdfLibrary = import("pdf-lib").catch(() => null);
     try {
       if (!(await readiness.wait())) { setFailure("The free conversion server is still starting or unavailable. Your file has not been sent. Please try again."); return; }
+      const readyAt = performance.now();
       const form = new FormData();
       form.append("file", file);
       form.append("layout", layout);
@@ -188,9 +207,13 @@ export function ExcelToPdfTool() {
         setFailure(await officeErrorMessage(response));
         return;
       }
+      const receivedAt = performance.now();
+      const officeMetric = /(?:^|,\s*)office;dur=(\d+)(?:,|$)/.exec(response.headers.get("Server-Timing") || "");
       const blob = await response.blob();
+      const downloadedAt = performance.now();
       const bytes = new Uint8Array(await blob.arrayBuffer());
-      const { PDFDocument } = await import("pdf-lib");
+      const library = await pdfLibrary;
+      const { PDFDocument } = library || await import("pdf-lib");
       const pdf = await PDFDocument.load(bytes);
       if (!pdf.getPageCount() || !pdf.getPages().some(page => page.node.Contents())) {
         throw new Error("The workbook produced no printable content.");
@@ -207,6 +230,8 @@ export function ExcelToPdfTool() {
         }
       } finally { await previewPdf.destroy(); }
       } catch { /* Readability inspection is advisory; preserve valid output. */ }
+      const finishedAt = performance.now();
+      setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, download: downloadedAt - receivedAt, preview: finishedAt - downloadedAt, office: officeMetric ? Number(officeMetric[1]) : null });
       setResult({ pages: pdf.getPageCount(), smallText, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
@@ -255,6 +280,7 @@ export function ExcelToPdfTool() {
           </div>
         </div>
       </div>
+      {result && timing && <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium">Converted in {(timing.total / 1000).toFixed(1)} seconds · View timing</summary><p className="mt-2">Waiting for server: {(timing.readiness / 1000).toFixed(1)}s · Request and conversion: {(timing.request / 1000).toFixed(1)}s · Download: {(timing.download / 1000).toFixed(1)}s · Validation and preview setup: {(timing.preview / 1000).toFixed(1)}s</p>{timing.office !== null && <p className="mt-1">Conversion engine time (included in request): {(timing.office / 1000).toFixed(1)}s</p>}</details>}
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.blob.size)}</p></div>
