@@ -546,10 +546,7 @@ const server = createServer(async (req, res) => {
           error?.code ||
           "CONVERSION_FAILED",
 
-        message:
-          error instanceof Error
-            ? error.message
-            : "Word to PDF conversion failed.",
+        message: status === 413 ? "File exceeds the 4 MB limit." : status === 400 ? "Choose a valid, non-empty supported Office file." : status === 504 ? "Conversion took too long. Please try again." : "Conversion could not be completed. Please try again or choose another file.",
 
         requestId,
       },

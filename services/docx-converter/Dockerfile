@@ -37,6 +37,10 @@ RUN fc-cache -f && \
     test "$(fc-match -f '%{family}' 'Times New Roman')" = "Liberation Serif" && \
     test "$(fc-match -f '%{family}' 'Courier New')" = "Liberation Mono"
 
+# Debian python3-uno is installed for system Python. Import uno first to
+# register the com.sun.star import hook; fail the build if unavailable.
+RUN /usr/bin/python3 -c "import uno; from com.sun.star.sheet.CellFlags import STRING; from com.sun.star.beans import PropertyValue"
+
 ENV NODE_ENV=production
 ENV PORT=8081
 

@@ -1201,6 +1201,7 @@ export function WordToPdfTool() {
 export function ExcelToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
   const [layout, setLayout] = useState("width");
   const [paper, setPaper] = useState("a3");
   const [orientation, setOrientation] = useState("auto");
@@ -1209,9 +1210,10 @@ export function ExcelToPdfTool() {
   async function run() {
     if (!file || busy) return;
     if (!/\.xlsx?$/i.test(file.name) || !file.size || file.size > 4 * 1024 * 1024) {
-      toast.error("Choose a non-empty XLS or XLSX file up to 4 MB.");
+      setFailure("Choose a non-empty XLS or XLSX file up to 4 MB.");
       return;
     }
+    setFailure("");
     setResult(null);
     setBusy(true);
     try {
@@ -1222,8 +1224,8 @@ export function ExcelToPdfTool() {
       form.append("orientation", orientation);
       const response = await fetch("/api/excel-to-pdf", { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
       if (!response.ok) {
-        const error = await response.json().catch(() => null);
-        throw new Error(error?.message || "Spreadsheet conversion failed (" + response.status + ").");
+        setFailure(response.status === 413 ? "Your workbook exceeds the 4 MB limit." : response.status === 400 ? "Choose a valid, non-empty Excel workbook." : response.status === 504 ? "Conversion took too long. Please try again." : "We couldn’t convert your workbook right now. Please try again.");
+        return;
       }
       const blob = await response.blob();
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -1245,27 +1247,63 @@ export function ExcelToPdfTool() {
       setResult({ pages: pdf.getPageCount(), smallText, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Excel conversion failed.");
+      setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t convert your workbook right now. Please try again or choose another file.");
     } finally { setBusy(false); }
   }
+  const chooseFile = (next: File | null) => { setFile(next); setResult(null); setFailure(""); };
+  const selectClass = "mt-2 block w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-60";
   return (
-    <div className="space-y-4">
-      <p className="rounded-xl border border-border bg-card p-4 text-sm">Excel files are sent to our conversion service. XLS and XLSX up to 4 MB. Review the exported PDF for formatting differences.</p>
-      <label className="block text-sm font-medium">Page layout
-        <select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={layout} disabled={busy} onChange={event => setLayout(event.target.value)}>
-          <option value="width">Fit all columns to page width (recommended)</option>
-          <option value="fit">Fit each worksheet on one page (best for small tables)</option>
-          <option value="original">Use workbook print settings (best for large sheets)</option>
-        </select>
-      </label>
-      {layout !== "original" && <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Paper size<select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={paper} disabled={busy} onChange={e => setPaper(e.target.value)}><option value="a3">A3</option><option value="a2">A2 (wide tables)</option><option value="a1">A1 (very wide tables)</option><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
-        <label className="text-sm">Orientation<select className="mt-2 block w-full rounded-lg border border-border bg-background p-3" value={orientation} disabled={busy} onChange={e => setOrientation(e.target.value)}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+    <section className="mx-auto max-w-5xl space-y-5">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="border-b border-border px-5 py-4 sm:px-7">
+          <h2 className="text-lg font-semibold">Convert your workbook</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Choose a file, adjust the layout and preview your PDF.</p>
+        </div>
+        <div className="space-y-6 p-5 sm:p-7">
+          <div>
+            <h3 className="mb-3 text-sm font-semibold">1. Excel workbook</h3>
+            {!file ? <DropZone accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} multiple={false} maxSize={4 * 1024 * 1024} onFiles={files => chooseFile(files[0] ?? null)} hint="XLS or XLSX · Up to 4 MB" /> :
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-4">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600"><FileText className="h-6 w-6" /></div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-muted-foreground">{formatBytes(file.size)}</p></div>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => chooseFile(null)}>Replace</Button>
+              </div>}
+          </div>
+          <div className="border-t border-border pt-5">
+            <h3 className="text-sm font-semibold">2. PDF layout</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Fit to width keeps related columns together.</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium sm:col-span-2">Page scaling
+                <select className={selectClass} value={layout} disabled={busy} onChange={e => { setLayout(e.target.value); setResult(null); setFailure(""); }}>
+                  <option value="width">Fit to width (recommended)</option><option value="fit">Fit each worksheet on one page</option><option value="original">Original workbook print settings</option>
+                </select>
+              </label>
+              {layout !== "original" && <>
+                <label className="text-sm font-medium">Paper size<select className={selectClass} value={paper} disabled={busy} onChange={e => { setPaper(e.target.value); setResult(null); setFailure(""); }}><option value="a4">A4</option><option value="a3">A3</option><option value="a2">A2 — wide tables</option><option value="a1">A1 — very wide tables</option><option value="letter">US Letter</option></select></label>
+                <label className="text-sm font-medium">Orientation<select className={selectClass} value={orientation} disabled={busy} onChange={e => { setOrientation(e.target.value); setResult(null); setFailure(""); }}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
+              </>}
+            </div>
+            {layout === "fit" && <p className="mt-3 text-xs text-muted-foreground">Large worksheets may be difficult to read at this scale.</p>}
+          </div>
+          {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="font-semibold text-sm">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
+          <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p role="status" className="text-sm text-muted-foreground">{busy ? "Converting your workbook… This may take longer on the first request." : "Review the output before sharing."}</p>
+            <Button variant="action" size="xl" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert Excel to PDF"}</Button>
+          </div>
+        </div>
+      </div>
+      {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.blob.size)}</p></div>
+          <Button variant="action" onClick={() => downloadBlob(result.blob, result.name, "application/pdf")}>Download PDF</Button>
+        </div>
+        <div className="space-y-3 p-4 sm:p-5">
+          {result.smallText && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">Small text detected. Try A2 or A1 for better print readability.</p>}
+          <a href={result.url} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-medium underline">Open full-size preview</a>
+          <iframe title="Converted spreadsheet PDF preview" src={result.url} className="h-[420px] w-full rounded-xl border border-border sm:h-[640px]" />
+        </div>
       </div>}
-      {layout === "fit" && <p className="text-sm text-muted-foreground">Large worksheets may become difficult to read. Fit to width is recommended for long tables.</p>}
-      <FileToPdf accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] }} file={file} setFile={next => { setResult(null); setFile(next); }} busy={busy} run={run} label="Convert Excel to PDF" />
-      {result && <div className="space-y-3 rounded-xl border border-border p-3"><p className="font-medium">Review converted PDF · {result.pages} page(s)</p>{result.smallText && <p role="status" className="text-sm text-muted-foreground">Small text detected in the first eight pages. For printing, try A2 or A1 and fit to width. Review readability before downloading.</p>}<a href={result.url} target="_blank" rel="noopener noreferrer" className="text-sm underline">Open full-size preview</a><iframe title="Converted spreadsheet PDF preview" src={result.url} className="h-[480px] w-full rounded-lg border border-border" /><Button variant="action" onClick={() => downloadBlob(result.blob, result.name, "application/pdf")}>Download PDF</Button></div>}
-    </div>
+    </section>
   );
 }
 

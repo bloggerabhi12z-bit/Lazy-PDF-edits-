@@ -56,18 +56,10 @@ export const Route = createFileRoute("/api/excel-to-pdf")({
           });
 
           if (!response.ok) {
-            let errorMessage = "Conversion failed";
-            try {
-              const errorData = await response.json();
-              errorMessage = errorData.message || errorData.error || errorMessage;
-            } catch {
-              errorMessage = `Server returned status ${response.status}`;
-            }
-
-            return Response.json(
-              { error: "Conversion failed", message: errorMessage },
-              { status: response.status }
-            );
+            console.warn("Excel worker rejected conversion", { status: response.status });
+            const status = response.status;
+            const message = status === 413 ? "File exceeds the 4 MB limit." : status === 400 ? "Choose a valid, non-empty Excel workbook." : status === 504 ? "Conversion took too long. Please try again." : "Excel conversion is temporarily unavailable. Please try again.";
+            return Response.json({ error: "Conversion failed", message }, { status });
           }
 
           const pdfBlob = await response.blob();
@@ -92,7 +84,7 @@ export const Route = createFileRoute("/api/excel-to-pdf")({
           }
 
           return Response.json(
-            { error: "Conversion error", message },
+            { error: "Conversion error", message: "Excel conversion could not be completed. Please try again." },
             { status: 500 }
           );
         }

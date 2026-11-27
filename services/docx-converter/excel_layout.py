@@ -1,7 +1,7 @@
 import sys, time, subprocess, uuid, re
 from urllib.parse import urlsplit
-from com.sun.star.sheet.CellFlags import STRING
 import uno
+from com.sun.star.sheet.CellFlags import STRING
 from com.sun.star.beans import PropertyValue
 
 def prop(name, value):
