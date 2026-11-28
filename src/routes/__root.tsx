@@ -87,6 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Merge, split, compress, rotate, convert, and edit PDFs directly in your browser. Free, no sign-up. Most tools process files locally; Word and Excel conversion use a server.",
       },
       { name: "theme-color", content: "#f8f9fb" },
+      { name: "google-adsense-account", content: "ca-pub-6792701571942108" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Lazy PDF" },
       { name: "mobile-web-app-capable", content: "yes" },
