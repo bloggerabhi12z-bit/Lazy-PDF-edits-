@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { Button } from "@/components/ui/button";
@@ -22,19 +22,23 @@ export function ImagesToPdfTool({
   const [items, setItems] = useState<{ id: string; file: File; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
 
-  // Clean up object URLs to prevent memory leaks when components unmount
+  // Keep URLs valid through reordering and appending. Revoke only the
+  // removed image, or all remaining images when the tool unmounts.
+  const imageUrls = useRef(new Set<string>());
   useEffect(() => {
+    const urls = imageUrls.current;
     return () => {
-      items.forEach(item => URL.revokeObjectURL(item.url));
+      urls.forEach(url => URL.revokeObjectURL(url));
+      urls.clear();
     };
-  }, [items]);
+  }, []);
 
   function addFiles(newFiles: File[]) {
-    const mapped = newFiles.map(file => ({
-      id: Math.random().toString(36).substring(7),
-      file,
-      url: URL.createObjectURL(file) 
-    }));
+    const mapped = newFiles.map(file => {
+      const url = URL.createObjectURL(file);
+      imageUrls.current.add(url);
+      return { id: crypto.randomUUID(), file, url };
+    });
     setItems((current) => [...current, ...mapped]);
   }
 
@@ -54,6 +58,7 @@ export function ImagesToPdfTool({
 
   function remove(index: number) {
     URL.revokeObjectURL(items[index].url);
+    imageUrls.current.delete(items[index].url);
     setItems(items.filter((_, i) => i !== index));
   }
 
@@ -81,19 +86,21 @@ export function ImagesToPdfTool({
             // createImageBitmap natively respects EXIF rotation in modern browsers.
             const bmp = await createImageBitmap(file);
             const cvs = document.createElement("canvas");
-            cvs.width = bmp.width;
-            cvs.height = bmp.height;
-            
-            const ctx = cvs.getContext("2d");
-            if (!ctx) throw new Error("Canvas rendering not supported");
-            ctx.drawImage(bmp, 0, 0);
-            
-            // Export as PNG to safely preserve transparency for GIFs/SVGs/WebPs
-            const blob = await new Promise<Blob | null>((res) => cvs.toBlob(res, "image/png"));
-            if (!blob) throw new Error("Conversion failed");
-            
-            imageBytes = new Uint8Array(await blob.arrayBuffer());
-            type = "png";
+            try {
+              cvs.width = bmp.width;
+              cvs.height = bmp.height;
+              const ctx = cvs.getContext("2d");
+              if (!ctx) throw new Error("Canvas rendering not supported");
+              ctx.drawImage(bmp, 0, 0);
+              const blob = await new Promise<Blob | null>((res) => cvs.toBlob(res, "image/png"));
+              if (!blob) throw new Error("Conversion failed");
+              imageBytes = new Uint8Array(await blob.arrayBuffer());
+              type = "png";
+            } finally {
+              bmp.close();
+              cvs.width = 0;
+              cvs.height = 0;
+            }
           }
 
           const image = type === "png" ? await doc.embedPng(imageBytes) : await doc.embedJpg(imageBytes);
@@ -207,7 +214,7 @@ function SortableImageItem({
 
       <img 
         src={item.url} 
-        alt="thumbnail" 
+        alt="" decoding="async" loading="lazy" 
         className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded bg-white shadow-sm border border-border/50 shrink-0" 
       />
       
@@ -221,14 +228,14 @@ function SortableImageItem({
       </div>
       
       <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-foreground" onClick={onMoveUp} disabled={index === 0}>
+        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-foreground" aria-label={`Move ${item.file.name} up`} onClick={onMoveUp} disabled={index === 0}>
           <ChevronUp className="h-5 w-5" />
         </Button>
-        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-foreground" onClick={onMoveDown} disabled={index === total - 1}>
+        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-foreground" aria-label={`Move ${item.file.name} down`} onClick={onMoveDown} disabled={index === total - 1}>
           <ChevronDown className="h-5 w-5" />
         </Button>
         <div className="hidden sm:block w-px h-6 bg-border mx-1 sm:mx-2" />
-        <Button variant="ghost" size="icon" className="h-10 w-10 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" onClick={onRemove}>
+        <Button variant="ghost" size="icon" className="h-10 w-10 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" aria-label={`Remove ${item.file.name}`} onClick={onRemove}>
           <X className="h-5 w-5" />
         </Button>
       </div>

@@ -79,8 +79,8 @@ function defaultSeo(tool: ToolMeta): ToolSeo {
     howTo: [
       { name: `Open the ${primary} tool`, text: `Head to ${P} and click ${primary}. The tool loads instantly in your browser — nothing to install.` },
       { name: "Upload your PDF", text: `Drag your PDF into the upload zone, or click to browse. Files stay on your device — nothing is uploaded to a server.` },
-      { name: `Configure your ${primary.toLowerCase()} settings`, text: `Use the editor to make the changes you want. A live preview shows exactly how the output will look before you export.` },
-      { name: "Apply changes", text: `Hit the Apply button. ${P} processes the file locally in a fraction of a second for most documents.` },
+      { name: `Configure your ${primary.toLowerCase()} settings`, text: `Choose the available options for this tool. Preview the result where supported.` },
+      { name: "Apply changes", text: `Start processing using the tool's action button. Processing time depends on your device and document.` },
       { name: "Preview the result", text: `Review the final PDF right inside the browser. If something looks off, tweak your settings and re-run — no re-upload needed.` },
       { name: "Download your file", text: `Click Download to save the finished PDF. That's it — no forms, no emails, no waiting.` },
     ],
@@ -95,7 +95,7 @@ function defaultSeo(tool: ToolMeta): ToolSeo {
 
     tips: [
       `For the smallest possible file, run ${primary} on the source PDF before adding images or watermarks.`,
-      `If a PDF is password-protected, unlock it first with our Unlock PDF tool.`,
+      `If a PDF is password-protected and you are authorized to modify it, use the correct password before processing.`,
       `Rotating scanned pages before OCR dramatically improves recognition accuracy.`,
       `Use keyboard shortcuts (Ctrl/⌘+Z, Ctrl/⌘+A) for faster editing on long documents.`,
       `Preview every change before downloading — it's free and instant, so iterate freely.`,
@@ -126,14 +126,14 @@ function buildFaqs(tool: ToolMeta): FaqItem[] {
     { q: `Is ${name} safe for confidential documents?`, a: `Yes. Because nothing is uploaded, ${name} is safe for contracts, medical records, and other sensitive files.` },
     { q: `Which browsers are supported?`, a: `${name} works on the latest Chrome, Edge, Firefox, Safari, Brave, Opera, and other Chromium-based browsers on desktop and mobile.` },
     { q: `Does ${name} work on mobile?`, a: `Yes. The interface adapts to phones and tablets. Very large PDFs may be slower on older mobile devices due to memory limits.` },
-    { q: `Is there a file size limit?`, a: `There's no hard cap — the practical limit is your device's memory. Modern laptops handle multi-hundred-MB PDFs comfortably.` },
-    { q: `Will ${name} change my PDF's quality?`, a: `${name} preserves the source document's quality. Compression tools are the only ones that intentionally reduce file size, and even then quality is configurable.` },
-    { q: `Does ${name} work offline?`, a: `Yes, once the page has loaded. The tool is a fully client-side application, so a dropped connection doesn't interrupt your work.` },
+    { q: `Is there a file size limit?`, a: `Most local file pickers accept up to 200 MB per file; individual tools may have lower limits. Large or complex files also depend on available device memory.` },
+    { q: `Will ${name} change my PDF's quality?`, a: `Output depends on the operation and file format. Some conversions render pages as images or extract text instead of preserving the full layout. Review the result before sharing.` },
+    { q: `Does ${name} work offline?`, a: `Processing is local, but some browser libraries and other assets load on demand and may require an internet connection.` },
     { q: `Can I ${nameLower} multiple PDFs at once?`, a: `Yes — batch several files through the tool one after another, or use our Merge tool to combine outputs into a single PDF.` },
     { q: `Does ${P} store or log my files?`, a: `Local processing does not upload your document. Editor drafts may remain in local browser storage.` },
     { q: `Can I use ${name} for commercial work?`, a: `Yes. The tool is free for personal and commercial use, including client-facing agencies and enterprise teams.` },
-    { q: `What happens to my PDF when I close the tab?`, a: `It's gone. ${P} keeps no copies, has no cache on our end, and stores nothing in the cloud.` },
-    { q: `Do you add a watermark to the output?`, a: `Never. Files you export are pixel-perfect copies of what you preview — no ${P} branding is added.` },
+    { q: `What happens to my PDF when I close the tab?`, a: `Local processing does not upload document bytes. The editor may keep a draft in browser storage, and files you download remain on your device.` },
+    { q: `Do you add a watermark to the output?`, a: `We do not add Lazy PDF branding to exports. A watermark is added only when you choose a watermark operation.` },
     { q: `How is this different from Adobe Acrobat?`, a: `Adobe Acrobat is a paid desktop suite. ${P} is free, browser-based, and focused on the specific PDF tasks people actually need — with the same privacy guarantee you'd expect from a local app.` },
   ];
 

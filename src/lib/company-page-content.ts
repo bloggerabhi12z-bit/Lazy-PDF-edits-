@@ -82,7 +82,7 @@ Lazy PDF is built around a simple idea: your documents are yours, and they shoul
 
 ## Local-first processing
 
-Most PDF tools process files locally. Word to PDF and Excel to PDF send Office files to a conversion service; cloud-link imports also use our server.
+Most PDF tools process files locally. Word to PDF and Excel to PDF send Office files to a conversion service; cloud-link imports, where available, also use our server.
 
 ## What this means in practice
 
@@ -92,7 +92,7 @@ Most PDF tools process files locally. Word to PDF and Excel to PDF send Office f
 
 ## Account data
 
-If you choose to create an optional account for synced activity and favorites, we store metadata about your usage, such as tool names and timestamps — not the contents of your documents.
+If you choose to create an optional account (synced activity and favorites depend on availability), we store metadata about your usage, such as tool names and timestamps — not the contents of your documents.
 
 ## Transport security
 
@@ -114,7 +114,7 @@ This Privacy Policy explains how Lazy PDF ("Lazy PDF," "we," "us," or "our") han
 
 ## 1. The short version
 
-Most PDF tools process selected files locally. Word to PDF and Excel to PDF send selected Office files to a conversion service, which uses temporary files and attempts cleanup after conversion. Cloud-link imports also pass through our server. Editor drafts may be saved in local browser storage.
+Most PDF tools process selected files locally. Word to PDF and Excel to PDF send selected Office files to a conversion service, which uses temporary files and attempts cleanup after conversion. Cloud-link imports, where available, also pass through our server. Editor drafts may be saved in local browser storage.
 
 ## 2. Information we collect
 
@@ -238,7 +238,7 @@ Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressin
 
 - **Founded:** 2026
 - **Product:** Browser-based PDF editing, conversion, and security toolkit
-- **Pricing:** Free, with an optional account for synced history and favorites
+- **Pricing:** Free, with an optional account (synced history and favorites depend on availability)
 - **Key differentiator:** Local, in-browser processing
 - **Platforms:** Any modern web browser, desktop and mobile — no installation required
 
@@ -274,7 +274,7 @@ You must be at least 13 years old, or the minimum age of digital consent in your
 
 ## 3. Accounts
 
-Creating an account is optional and enables features like synced activity and favorites. You are responsible for maintaining the confidentiality of your credentials and for activity under your account. Notify us at **[email protected]** if you suspect unauthorized use.
+Creating an account is optional. Synced activity and favorites are currently unavailable on Cloudflare hosting. You are responsible for maintaining the confidentiality of your credentials and for activity under your account. Notify us at **[email protected]** if you suspect unauthorized use.
 
 ## 4. Your content
 
