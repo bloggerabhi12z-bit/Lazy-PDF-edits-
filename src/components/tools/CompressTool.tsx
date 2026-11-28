@@ -98,10 +98,7 @@ export function CompressTool() {
       if (fit) { best = fit.bytes; bestProfile = fit.profile; }
       setResult({ original: original.byteLength, size: best.byteLength, target: targetBytes, profile: bestProfile, rasterAllowed: raster, rasterFailed });
       downloadBlob(best, (best.byteLength < original.byteLength ? "lazy-pdf-compressed-" : "lazy-pdf-original-") + file.name);
-      if (targetBytes && best.byteLength > targetBytes) toast.warning("Target not reached. Review the best available result.");
-      else if (rasterFailed) toast.warning("Image compression could not finish. Review the available result.");
-      else if (best.byteLength === original.byteLength) toast.info("No smaller output found. Original file returned.");
-      else toast.success("PDF ready.");
+      // Completion status is shown inline in the results panel.
     } catch (error) {
       if (cancelRequested.current) toast.info("Compression cancelled.");
       else toast.error(error instanceof Error ? error.message : "Compression failed.");
@@ -153,6 +150,7 @@ export function CompressTool() {
         </div>
         <p className="text-sm">{(100 * (result.original - result.size) / result.original).toFixed(1)}% saved · {result.profile === null ? "Non-rasterized output" : "Image-based output, " + compressionProfiles[result.profile].dpi + " DPI"}</p>
         {missed && <p className="text-sm text-muted-foreground">{!result.rasterAllowed ? "Try stronger compression if losing searchable text and interactive features is acceptable." : "The available result exceeds your requested limit. Try a larger target or split the document if your upload service accepts multiple files."}</p>}
+        {result.size === result.original && <p className="text-sm text-muted-foreground">No smaller output was found. The original file is available to download.</p>}
         {result.rasterFailed && <p className="text-sm text-muted-foreground">Image-based compression could not finish. The best available result is shown.</p>}
         {result.profile !== null && <p className="text-sm text-muted-foreground">Review readability in the preview below before downloading, especially if small text is important.</p>}
       </section>}
