@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict, decodePDFRawStream } from "pdf-lib";
+import { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict, PDFHexString, decodePDFRawStream, pushGraphicsState, popGraphicsState, concatTransformationMatrix, drawObject } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,68 @@ async function searchCompression<T extends { byteLength: number }>(
   }
 }
 
+
+// For flat-color/text pages, Flate-compressed pixel data can be much smaller
+// than JPEG without introducing ringing around letters. Use an exact palette
+// when possible; otherwise keep lossless RGB or grayscale. Only the winning
+// image stream is registered, so rejected candidates cannot bloat the PDF.
+async function addCompactPage(output: PDFDocument, canvas: HTMLCanvasElement,
+  width: number, height: number, quality: number) {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  const rgba = ctx.getImageData(0, 0, w, h).data;
+  const rgb = new Uint8Array(w * h * 3);
+  const gray = new Uint8Array(w * h);
+  const indices = new Uint8Array(w * h);
+  const palette = new Map<number, number>();
+  let exactPalette = true, neutral = true;
+  for (let i = 0; i < w * h; i++) {
+    const a = rgba[i * 4 + 3];
+    const r = Math.round((rgba[i * 4] * a + 255 * (255 - a)) / 255);
+    const g = Math.round((rgba[i * 4 + 1] * a + 255 * (255 - a)) / 255);
+    const b = Math.round((rgba[i * 4 + 2] * a + 255 * (255 - a)) / 255);
+    rgb[i * 3] = r; rgb[i * 3 + 1] = g; rgb[i * 3 + 2] = b;
+    gray[i] = r;
+    if (r !== g || r !== b) neutral = false;
+    if (exactPalette) {
+      const color = (r << 16) | (g << 8) | b;
+      let index = palette.get(color);
+      if (index === undefined) {
+        if (palette.size === 256) { exactPalette = false; continue; }
+        index = palette.size; palette.set(color, index);
+      }
+      indices[i] = index;
+    }
+  }
+  const dict = { Type: "XObject", Subtype: "Image", Width: w, Height: h, BitsPerComponent: 8 };
+  let compact = output.context.flateStream(neutral ? gray : rgb, {
+    ...dict, ColorSpace: neutral ? "DeviceGray" : "DeviceRGB",
+  });
+  if (exactPalette) {
+    const bits = palette.size <= 2 ? 1 : palette.size <= 4 ? 2 : palette.size <= 16 ? 4 : 8;
+    const stride = Math.ceil(w * bits / 8);
+    const packed = new Uint8Array(stride * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const bit = x * bits;
+      packed[y * stride + (bit >> 3)] |= indices[y * w + x] << (8 - bits - (bit & 7));
+    }
+    const hex = Array.from(palette.keys(), c => c.toString(16).padStart(6, "0")).join("");
+    const cs = output.context.obj(["Indexed", "DeviceRGB", palette.size - 1, PDFHexString.of(hex)]);
+    const candidate = output.context.flateStream(packed, { ...dict, BitsPerComponent: bits, ColorSpace: cs });
+    if (candidate.getContents().length + hex.length + 80 < compact.getContents().length) compact = candidate;
+  }
+  const jpeg = await canvasToBlob(canvas, "image/jpeg", quality);
+  const page = output.addPage([width, height]);
+  // Prefer lossless encoding when it is close in size to JPEG.
+  if (jpeg.type === "image/jpeg" && jpeg.size + 80 < compact.getContents().length * 0.9) {
+    const image = await output.embedJpg(await jpeg.arrayBuffer());
+    page.drawImage(image, { x: 0, y: 0, width, height });
+  } else {
+    const name = page.node.newXObject("CompactImage", output.context.register(compact));
+    page.pushOperators(pushGraphicsState(), concatTransformationMatrix(width, 0, 0, height, 0, 0), drawObject(name), popGraphicsState());
+  }
+}
 
 // The package manages its own worker. Load it from the browser rather than
 // bundling it inside a second worker.
@@ -131,7 +193,7 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
     const w = d.get(key("Width")), h = d.get(key("Height")), bits = d.get(key("BitsPerComponent"));
     if (!channels || !(w instanceof PDFNumber) || !(h instanceof PDFNumber) || !(bits instanceof PDFNumber) || bits.asNumber() !== 8) continue;
     const width = w.asNumber(), height = h.asNumber();
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || width * height > 12_000_000 || obj.getContents().length < 32768) continue;
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || width * height > 12_000_000 || obj.getContents().length < 4096) continue;
     // Preserve transparency by keeping the original soft mask and image
     // dimensions. JPEG compression still substantially reduces RGB streams.
     if (softMaskRef && (!(softMask instanceof PDFRawStream) ||
@@ -290,10 +352,7 @@ export function CompressTool() {
                 const scale = Math.min(preset.dpi / 72, 4096 / Math.max(size.width, size.height));
                 const canvas = await renderPdfPageToCanvas(pdf, pageNumber, scale);
                 try {
-                  const jpeg = await canvasToBlob(canvas, "image/jpeg", preset.quality);
-                  if (jpeg.type !== "image/jpeg") throw new Error("JPEG encoding is unavailable.");
-                  const image = await output.embedJpg(await jpeg.arrayBuffer());
-                  output.addPage([size.width, size.height]).drawImage(image, { x: 0, y: 0, width: size.width, height: size.height });
+                  await addCompactPage(output, canvas, size.width, size.height, preset.quality);
                 } finally { canvas.width = 0; canvas.height = 0; }
                 // Yield between pages so progress and cancellation remain responsive.
                 await new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -380,7 +439,7 @@ export function CompressTool() {
         {result.size === result.original && <p className="text-sm text-muted-foreground">No smaller output was found. The original file is available to download.</p>}
         {result.rasterFailed && <p className="text-sm text-muted-foreground">Image-based compression could not finish. The best available result is shown.</p>}
         {result.profile !== null && <p className="text-sm text-muted-foreground">Image-only output: searchable text, links, forms and signatures are not retained. Review readability before downloading.</p>}
-        {result.target === 0 && result.size > result.original * 0.5 && <p className="text-sm text-muted-foreground">This document could not be reduced by 50% with the selected settings. Try Extreme compression if lower image quality is acceptable.</p>}
+        {result.target === 0 && result.size > result.original * 0.5 && <p className="text-sm text-muted-foreground">Further reduction may affect readability. The smallest result found with the selected settings is shown.</p>}
       </section>}
     </>}
   </div>;
