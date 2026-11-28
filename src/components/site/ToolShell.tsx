@@ -66,7 +66,7 @@ export function ToolShell({
 
         <div className="mx-auto mt-4 flex max-w-3xl items-start justify-center gap-2 px-2 text-center text-xs leading-relaxed text-muted-foreground sm:items-center">
           {serverAssisted ? <Server aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}
-          <span>{serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : "Processing depends on the selected tool. Optional cloud imports use our server."}</span>
+          <span>{serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : tool.slug === "compress" ? "Local compression · PDF contents stay on your device. Input limit: 50 MB." : "Processing depends on the selected tool. Optional cloud imports use our server."}</span>
         </div>
 
         <DeferredResultPreview />

@@ -84,27 +84,39 @@ Click **Merge**. Your PDFs are combined locally using WebAssembly, and the finis
   {
     slug: "compress-pdf-without-losing-quality",
     title: "How to Compress a PDF Without Losing Quality",
-    excerpt: "Shrink a PDF for email or upload while keeping text sharp and images crisp. Understand what compression actually does.",
+    excerpt: "Keep searchable text, understand target file sizes and reduce PDF size without making important details unreadable.",
     category: "pdf-tips",
     tags: ["compress pdf", "reduce pdf size", "quality"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-05-18",
-    content: `## The 25 MB email limit
+    updatedAt: "2026-11-28",
+    content: `A smaller PDF is useful only if its recipient can still read and use it. Start with the least destructive method, especially for resumes, legal documents and certificates.
 
-Gmail caps attachments at 25 MB. Outlook is 20 MB. Most upload forms cap somewhere between 5 and 10 MB. Compressing a PDF is usually the answer — but compress too aggressively and text turns fuzzy.
+## Structural optimization versus image compression
 
-## What actually happens when you compress a PDF
+The [Lazy PDF compressor](/compress-pdf) first rewrites the document using compact PDF object streams. This does not turn pages into images, so searchable text can remain searchable. It does not necessarily shrink every file: an already optimized PDF may have little redundant structure. Rewriting can also invalidate existing digital signatures.
 
-A quality compressor doesn't just "shrink the file"; it makes several targeted decisions:
-1. **Re-encode images** using more efficient formats.
-2. **Downscale oversize images.** 
-3. **Strip metadata** — thumbnails, unused fonts, revision history.
+The optional stronger method renders every page as an image, with adjustable resolution and JPEG quality. This may reduce the size further, but searchable text, links, forms and digital signatures are lost. Low-resolution images can also make fine print unreadable.
 
-## Choosing a compression level
+## How to meet a file-size limit
 
-Lazy PDF's [Compress PDF](/compress-pdf) tool offers three preset tiers: Low, Medium, and High compression. Select the one that fits your balance of file size versus image clarity.
+1. Open [Compress PDF](/compress-pdf) and select a PDF up to 50 MB.
+2. Enter the upload limit or choose 10 KB, 50 KB, 100 KB, 200 KB, 500 KB or 1 MB.
+3. Start with Preserve searchable text and compress.
+4. If the output is still too large, enable image-based compression only if the document can be flattened.
+5. Check the output size in bytes, zoom into small details and download when satisfied.
 
-[Open Compress PDF →](/compress-pdf)`
+Some upload services calculate 1 KB as 1000 bytes; Lazy PDF uses 1024 bytes. Leave a small margin when a portal has a strict limit.
+
+## If the target still cannot be reached
+
+No compressor can promise a readable PDF of any arbitrary size. A detailed marksheet at 10 KB may not be legible. If you have the source Word or design file, remove unnecessary backgrounds, crop oversized photos and export it again. If only some pages are needed and the receiving service permits, use [Split PDF](/split-pdf) to extract them.
+
+## Check quality before submitting
+
+Open the downloaded file in a PDF viewer, confirm the page count, zoom in on names and numbers, and try selecting a line of text if searchability matters. Check that links or forms still work if required. Keep the original document in case you need to start again.
+
+For resumes, follow our [job application PDF guide](/blog/compress-pdf-for-job-application-email). The [free PDF compressor](/compress-pdf) processes documents in your browser rather than uploading them to a conversion service.`
   },
   {
     slug: "best-free-pdf-editor",
@@ -1056,57 +1068,38 @@ A PDF export is the right move whenever your presentation needs to travel — at
   {
     slug: "compress-pdf-for-job-application-email",
     title: "How to Shrink Your Resume PDF for Job Application Uploads",
-    excerpt: "Job portals and email systems reject oversized resumes surprisingly often. Here's how to get your file small without hurting readability.",
+    excerpt: "Meet job portal upload limits while keeping resume text searchable and readable for recruiters and applicant tracking systems.",
     category: "productivity",
     tags: ["compress pdf", "resume", "job application", "job search"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-12",
-    content: `## Why a one-page resume can somehow be 12 MB
+    updatedAt: "2026-11-28",
+    content: `A job portal may reject a perfectly readable resume if it exceeds its file limit. The goal is not simply the smallest possible PDF: the recruiter and applicant tracking system (ATS) should still be able to read your experience and contact information.
 
-It sounds absurd — a single page of text shouldn't be a large file — but it happens constantly. The most common culprit is a resume built in a design tool (like Canva or a heavily templated Word document) with a high-resolution background graphic, a large embedded headshot photo, or decorative icons that were never optimized for file size before export. Applicant tracking systems and job board upload forms often cap file sizes at 2–5 MB, and some company email systems silently strip or bounce attachments above a certain size, so an oversized resume can quietly cost you a job application without any obvious error message.
+## Check the upload instructions first
 
-## Where the file size actually comes from
+Find the exact size and format requirements on the application form. One employer may accept several megabytes while another sets a much smaller limit. Do not assume a single maximum applies to every portal.
 
-Before compressing blindly, it helps to understand what's bloating the file:
+## Reduce the source document
 
-1. **A high-resolution headshot or background image**, often exported at print quality (300 DPI) when 150 DPI is more than sufficient for on-screen viewing.
-2. **Decorative vector icons or graphics** that got rasterized (converted to a flat image) during export instead of staying as lightweight vector shapes.
-3. **Embedded fonts**, particularly if your resume uses several different custom fonts, each of which adds its own font data to the file.
+If you have the original resume in Word or a design editor, remove decorative background images, resize large photos to the display size, and use fewer font families. Export a PDF with selectable text rather than taking a screenshot of the resume.
 
-## How to compress without hurting readability
+## Compress the PDF without flattening the text
 
-The concern with compression is always the same: will my text turn blurry, or will my headshot look pixelated to a recruiter? The good news is that resumes are an ideal case for compression, because they're mostly text — and text compresses with zero quality loss, since it's stored as scalable outlines rather than pixels.
+1. Open [Lazy PDF's free PDF compressor](/compress-pdf).
+2. Select your resume and enter the portal's limit, such as 100 KB, 200 KB, 500 KB or 1 MB.
+3. Choose Preserve searchable text and compress. This optimizes the PDF structure without rasterizing the pages.
+4. Review the actual file size, layout and text before downloading.
 
-1. **Upload your resume to [Compress PDF](/compress-pdf).**
-2. **Start with a medium compression setting.** This typically resolves image bloat while leaving text completely crisp, since text isn't affected by image compression settings.
-3. **Review the result.** Zoom into your headshot or any graphics at 100% to confirm they still look sharp. Zoom into the text too — it should be identical to the original, since compression targets images, not vector text.
-4. **Go one step higher only if needed.** If the file is still too large, a higher compression setting will more aggressively downscale images; check the visual result again afterward.
+If the file still exceeds the limit, try simplifying and re-exporting the original resume. Stronger image-based compression may reduce the size, but it removes searchable text and is not recommended for an ATS resume.
 
-## Beyond compression: reducing bloat at the source
+## Test the final document
 
-If you have access to the original resume file (Word, Canva, etc.), a few habits prevent the bloat before it happens:
+Open the downloaded PDF, select a sentence and paste it into a plain text editor. Confirm that the text remains readable and that your name, email, phone number, dates and links are correct. This is a useful basic check, not a guarantee of compatibility with every ATS.
 
-- **Resize your headshot to roughly 400–600 pixels wide** before inserting it — that's already higher resolution than needed for a small resume photo.
-- **Avoid full-page background images or textures.** They rarely add real value to a resume and are one of the single biggest contributors to file size.
-- **Limit yourself to one or two fonts.** Every additional embedded font family adds to the file size for minimal visual benefit.
+If your upload contains unrelated extra pages and the employer allows separate files, [Split PDF](/split-pdf) can help. Keep a high-quality master copy for future edits.
 
-## Common mistakes to avoid
-
-**Compressing so aggressively that your headshot looks blurry.** Recruiters do notice a pixelated photo — use the lowest compression level that gets you under the required file size limit, not the highest available.
-
-**Forgetting to check the file size after saving from your design tool.** Many design tools have their own export quality settings — choosing "print quality" or "high resolution" when exporting to PDF is a common source of unnecessarily large files before compression even enters the picture.
-
-**Sending different resume versions to different portals without checking size limits each time.** Some platforms cap uploads far lower than email attachment limits — a file that's fine for email might still be rejected by a specific job portal.
-
-## Frequently asked questions
-
-**What's a safe target file size for a resume?** Aiming for under 1 MB is comfortably safe for virtually every job portal and email system, and is easily achievable for a one- or two-page resume even with a headshot.
-
-**Does compression affect ATS (applicant tracking system) text scanning?** No — compression targets images, not the underlying text layer, so your resume remains just as scannable by ATS software after compression.
-
-**Should I compress every version of my resume, or just before submitting?** It's fine to keep a high-quality master file for editing and only compress the final export you're about to submit, so you're never compressing an already-compressed file repeatedly.
-
-A resume is one of the few documents where file size genuinely affects outcomes — getting it small and clean takes less than a minute and removes one more variable between you and a callback.`
+Read [how to compress a PDF while preserving quality](/blog/compress-pdf-without-losing-quality) for more details, or use the [PDF compressor](/compress-pdf) to check whether your resume can fit its required size.`
   },
   {
     slug: "how-to-view-edit-pdf-metadata",

@@ -11,7 +11,7 @@ import { compressionProfiles, searchCompression } from "@/lib/compression-target
 import { toast } from "sonner";
 
 type Result = { original: number; size: number; target: number; profile: number | null; rasterAllowed: boolean; rasterFailed: boolean };
-const quickTargets = [10, 50, 100, 200, 500];
+const quickTargets = [10, 50, 100, 200, 500, 1024];
 
 export function CompressTool() {
   const [file, setFile] = useState<File | null>(null);
@@ -122,7 +122,7 @@ export function CompressTool() {
             <Input id="compression-target" className="min-h-11 min-w-0 flex-1" type="number" inputMode="decimal" min="0.1" step="any" value={target} disabled={busy} onChange={e => { setTarget(e.target.value); clearOutput(); }} placeholder="e.g. 100" />
             <select aria-label="Size unit" className="min-h-11 rounded-lg border border-border bg-background px-3" value={unit} disabled={busy} onChange={e => { setUnit(e.target.value); clearOutput(); }}><option>KB</option><option>MB</option></select>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => kb * 1024 < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === "KB" && Number(target) === kb} className="min-h-10" onClick={() => { setUnit("KB"); setTarget(String(kb)); clearOutput(); }}>{kb} KB</Button>)}</div>
+          <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => kb * 1024 < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === (kb === 1024 ? "MB" : "KB") && Number(target) === (kb === 1024 ? 1 : kb)} className="min-h-10" onClick={() => { setUnit(kb === 1024 ? "MB" : "KB"); setTarget(String(kb === 1024 ? 1 : kb)); clearOutput(); }}>{kb === 1024 ? "1 MB" : kb + " KB"}</Button>)}</div>
           <p className="mt-2 text-xs text-muted-foreground">We aim for a file at or below this limit, not an exact byte count. 1 KB = 1024 bytes.</p>
         </div>
         <fieldset className="space-y-2" disabled={busy}>

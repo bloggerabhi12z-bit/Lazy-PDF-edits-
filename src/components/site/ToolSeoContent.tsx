@@ -27,6 +27,27 @@ export function ToolSeoContent({ tool, seo }: Props) {
         </div>
       </section>
 
+      {tool.slug === "compress" && <section aria-labelledby="compression-size-guide">
+        <h2 id="compression-size-guide" className="font-display text-2xl tracking-tight sm:text-3xl">Choose the right PDF size for your upload</h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">These are example targets, not universal requirements or guaranteed results. Always follow the receiving website's instructions.</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["10 KB", "An unusually strict limit. Even a single page may be too large or unreadable."],
+            ["50 KB", "A small single-page document when the source is simple."],
+            ["100 KB", "A compact certificate or form; check small text and stamps."],
+            ["200 KB", "More room for a scan, a marksheet or a short document."],
+            ["500 KB", "A less restrictive limit for documents with images or multiple pages."],
+            ["1 MB", "A more flexible target for multi-page documents, subject to content."],
+          ].map(([size, description]) => <div key={size} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{size}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p></div>)}
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">For searchable documents, start with structural optimization. For image-heavy files, stronger compression may help, but it can remove interactive features and blur small text. Keep the original.</p>
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm">
+          <a href="#top" className="font-semibold text-signal underline underline-offset-4">Choose a target in the compressor</a>
+          <a href="/blog/compress-pdf-without-losing-quality" className="font-semibold text-signal underline underline-offset-4">How to reduce PDF size while preserving quality</a>
+          <a href="/blog/compress-pdf-for-job-application-email" className="font-semibold text-signal underline underline-offset-4">Compress a resume for job applications</a>
+        </div>
+      </section>}
+
       {/* Benefits */}
       <section aria-labelledby="benefits-heading">
         <h2 id="benefits-heading" className="font-display text-2xl tracking-tight sm:text-3xl">

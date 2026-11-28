@@ -40,7 +40,6 @@ export function getToolSeo(tool: ToolMeta): ToolSeo {
     "excel-to-pdf": { intro: "Convert XLS and XLSX workbooks up to 4 MB using server-assisted spreadsheet rendering. Choose fit-to-width, fit-to-page or workbook print settings, with adjustable paper and orientation. Review the output for layout differences.", faq: { q: "Are files uploaded?", a: "Yes. The selected workbook is sent to the conversion service, which uses temporary files and attempts cleanup." }, features: ["Spreadsheet layout rendering", "XLS and XLSX input", "Fit-to-width, print settings or single-page sheet layout"] },
     "word-to-pdf": { intro: "Convert DOCX files up to 4 MB with server-assisted processing. Your file is transmitted to the conversion service. Review the resulting layout and fonts.", faq: { q: "Are files uploaded?", a: "Yes. DOCX conversion sends the file to our conversion service. The worker uses temporary files and attempts cleanup." }, features: ["DOCX input up to 4 MB", "Server-assisted conversion", "PDF output"] },
     "pdf-to-word": { intro: "Create a Word document containing rendered PDF page images. Text is not editable. Use Extract Text for plain text.", faq: { q: "Can I edit the text?", a: "No. The DOCX contains page images, not reconstructed text." }, features: ["Image-based DOCX", "Local processing"] },
-    "compress": { intro: "Optimize PDF structure or explicitly enable image-based compression for smaller files. Image-based output loses searchable text, links, forms and digital signatures. Target sizes are not guaranteed.", faq: { q: "Will the target size always be reached?", a: "No. Results vary. The original file is returned if no smaller result is found." }, features: ["Structural optimization", "Optional image quality settings", "Target size in KB or MB"] },
     "powerpoint-to-pdf": { intro: "Extract slide text from PPTX and export it to PDF. Original slide layouts, images and charts are not preserved.", faq: { q: "Is the original slide design preserved?", a: "No. This is a slide-text export." }, features: ["PPTX text extraction", "Local processing"] }
   };
   const info = special[tool.slug];
@@ -168,8 +167,8 @@ const OVERRIDES: Record<string, OverrideFn> = {
     ],
   }),
   compress: (base) => ({
-    h1: "Compress PDF — Reduce PDF File Size Online Free",
-    metaTitle: "Compress PDF to 10 KB, 50 KB, 100 KB or Custom Size | Lazy PDF",
+    h1: "Compress PDF Online — Reduce PDF Size in KB or MB",
+    metaTitle: "Compress PDF Online Free to 50 KB, 100 KB & More | Lazy PDF",
     metaDescription: "Reduce PDF size locally. Choose a target in KB or MB and preserve searchable text or opt into stronger image-based compression. Preview before downloading.",
     intro: "Reduce PDF file size for email, applications or storage. Choose a target such as 10 KB, 50 KB, 100 KB or 200 KB, or enter a custom size. The compressor tries to meet your limit without uploading your document. Results depend on document complexity and the compression method.",
     benefits: [
@@ -185,10 +184,20 @@ const OVERRIDES: Record<string, OverrideFn> = {
       { name: "Compress", text: "The tool tries to reduce the file and reports the achieved size." },
       { name: "Review and download", text: "Check the file size and readability before downloading." },
     ],
+    useCases: [
+      { title: "Exam and admission forms", body: "Check the upload instructions for your exam, college or scholarship. Select the stated size limit and review every page, including stamps, marks and registration numbers." },
+      { title: "Resumes and job applications", body: "Choose structural optimization first so that text can remain searchable for applicant tracking systems. If a resume is still too large, reduce oversized images in the source document before exporting again." },
+      { title: "Scanned certificates and receipts", body: "Image-based compression can help reduce a large scan. Check fine print, dates and any QR codes at normal zoom before submitting." },
+      { title: "Email and document sharing", body: "Use the actual attachment or upload limit, leaving room for other attachments. Keep an original copy for printing or future editing." },
+    ],
     tips: ["Use structural optimization for searchable documents.", "Very small targets can make image-based text unreadable.", "If the target cannot be reached, try a larger limit or split the document if permitted."],
     problems: [{ problem: "The file is still too large.", solution: "Allow image-based compression if suitable, or choose a larger target. Some PDFs cannot reach an arbitrary size while remaining usable." }],
     faqs: [
-      { q: "Can I compress a PDF to 10 KB or 100 KB?", a: "Enter the requested size. The tool tries to reach it, but some documents cannot be made that small. The result reports the actual size." },
+      { q: "Can I compress a PDF to 10 KB or 50 KB?", a: "Select the size or enter it manually. A very small PDF may require image-based output and can become difficult to read. The compressor reports the actual size and never guarantees an arbitrary target." },
+      { q: "How do I reduce a PDF to 100 KB, 200 KB or 500 KB?", a: "Select a PDF up to 50 MB, choose the matching size button and compress. If structural optimization does not fit the limit, allow stronger image-based compression only if losing searchable text and interactive features is acceptable." },
+      { q: "How do I compress a PDF to 1 MB?", a: "Choose the 1 MB shortcut or enter 1 and select MB. Check the actual output size before submitting your file." },
+      { q: "Why is my compressed PDF still above the target size?", a: "Every PDF has document overhead, and text, images and page count affect the minimum practical size. Choose a larger limit, simplify the source document or split it if your upload service permits." },
+      { q: "Are KB and MB the same as the upload portal uses?", a: "Lazy PDF calculates 1 KB as 1024 bytes and 1 MB as 1,048,576 bytes. Some portals use decimal units (1000 bytes per KB). If in doubt, choose a slightly smaller target and check the output byte count." },
       { q: "Will compression remove searchable text?", a: "Structural optimization does not rasterize pages. Image-based output removes searchable text, links, forms and digital signatures; use it only if acceptable. Rewriting signed PDFs can also invalidate signatures." },
       { q: "What is the maximum input file size?", a: "This compressor accepts PDFs up to 50 MB. Processing speed depends on device memory and document complexity." },
       { q: "Are my PDFs uploaded?", a: "No. Compression takes place locally in your browser." },
