@@ -43,8 +43,8 @@ export function RotateTool() {
   const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null);
   const [history, setHistory] = useState<PageRotation[][]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [selectAll, setSelectAll] = useState(true);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
+  const selectAll = pages.length > 0 && selectedPages.size === pages.length;
   const [pdfDoc, setPdfDoc] = useState<PDFDocument | null>(null);
   const [fileSize, setFileSize] = useState(0);
   const [pageCount, setPageCount] = useState(0);
@@ -55,6 +55,7 @@ export function RotateTool() {
     let cancelled = false;
     setLoading(true);
     setResult(null);
+    publishResult(null);
     setPdfDoc(null);
     setFileSize(file.size);
 
@@ -79,7 +80,9 @@ export function RotateTool() {
 
         // Generate thumbnails using canvas
         const { loadPdf } = await import("@/lib/pdf-render");
+        try {
         const renderDoc = await loadPdf(file);
+        try {
         for (let i = 0; i < renderDoc.numPages; i++) {
           if (cancelled) break;
           try {
@@ -99,6 +102,8 @@ export function RotateTool() {
             // skip thumbnails that fail
           }
         }
+        } finally { await renderDoc.destroy(); }
+        } catch { /* Thumbnails are optional; keep the rotation tool usable. */ }
       } catch (e) {
         if (!cancelled) {
           toast.error(e instanceof Error ? e.message : "Failed to read PDF.");
@@ -122,29 +127,31 @@ export function RotateTool() {
   }, [historyIndex]);
 
   const rotatePages = useCallback((delta: number) => {
-    setPages((prev) => {
-      const anySelected = selectedPages.size > 0;
-      const next = prev.map((p) => {
-        const target = anySelected ? selectedPages.has(p.index) : true;
-        return target ? { ...p, rotation: (p.rotation + delta + 360) % 360 } : p;
-      });
-      pushHistory(next);
-      return next;
-    });
-  }, [selectedPages, pushHistory]);
+    if (busy || loading || !selectedPages.size) return;
+    const next = pages.map((p) => selectedPages.has(p.index) ? { ...p, rotation: (p.rotation + delta + 360) % 360 } : p);
+    pushHistory(next);
+    setPages(next);
+  }, [busy, loading, pages, selectedPages, pushHistory]);
+
+  function rotateOne(index: number, delta: number) {
+    if (busy || loading) return;
+    const next = pages.map(p => p.index === index ? { ...p, rotation: (p.rotation + delta + 360) % 360 } : p);
+    pushHistory(next);
+    setPages(next);
+  }
 
   const undo = useCallback(() => {
     if (historyIndex <= 0) return;
     const newIdx = historyIndex - 1;
     setHistoryIndex(newIdx);
-    setPages(history[newIdx]);
+    setPages(prev => history[newIdx].map((p, i) => ({ ...p, thumbnail: prev[i]?.thumbnail ?? p.thumbnail })));
   }, [historyIndex, history]);
 
   const redo = useCallback(() => {
     if (historyIndex >= history.length - 1) return;
     const newIdx = historyIndex + 1;
     setHistoryIndex(newIdx);
-    setPages(history[newIdx]);
+    setPages(prev => history[newIdx].map((p, i) => ({ ...p, thumbnail: prev[i]?.thumbnail ?? p.thumbnail })));
   }, [historyIndex, history]);
 
   const resetAll = useCallback(() => {
@@ -164,19 +171,11 @@ export function RotateTool() {
   }, []);
 
   const toggleSelectAll = useCallback(() => {
-    setSelectAll((prev) => {
-      const next = !prev;
-      if (next) {
-        setSelectedPages(new Set(pages.map((_, i) => i)));
-      } else {
-        setSelectedPages(new Set());
-      }
-      return next;
-    });
-  }, [pages]);
+    setSelectedPages(selectAll ? new Set() : new Set(pages.map(p => p.index)));
+  }, [pages, selectAll]);
 
   const applyRotation = useCallback(async () => {
-    if (!file || !pdfDoc) return;
+    if (!file || !pdfDoc || busy || loading) return;
     setBusy(true);
     try {
       const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
@@ -208,7 +207,7 @@ export function RotateTool() {
     } finally {
       setBusy(false);
     }
-  }, [file, pdfDoc, pages]);
+  }, [file, pdfDoc, pages, busy, loading]);
 
   const handleNewFile = useCallback(() => {
     setFile(null);
@@ -218,7 +217,9 @@ export function RotateTool() {
     setHistory([]);
     setHistoryIndex(-1);
     setSelectedPages(new Set());
-    setSelectAll(true);
+    setFileSize(0);
+    setPageCount(0);
+    publishResult(null);
   }, []);
 
   const hasRotation = pages.some((p) => p.rotation !== 0);
@@ -264,7 +265,7 @@ export function RotateTool() {
           <Button
             size="lg"
             variant="outline"
-            onClick={() => setResult(null)}
+            onClick={() => { setResult(null); publishResult(null); }}
             className="w-full rounded-xl border-border text-foreground hover:bg-muted sm:w-auto"
           >
             Edit again
@@ -312,6 +313,7 @@ export function RotateTool() {
                 variant="outline"
                 size="sm"
                 onClick={handleNewFile}
+                disabled={busy}
                 className="rounded-lg border-border text-foreground hover:bg-muted"
               >
                 <UploadCloud className="mr-1.5 h-4 w-4" /> Change file
@@ -328,7 +330,7 @@ export function RotateTool() {
                   key={opt.degrees}
                   type="button"
                   onClick={() => rotatePages(opt.degrees)}
-                  disabled={selectedCount === 0}
+                  disabled={selectedCount === 0 || busy || loading}
                   title={opt.label}
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
@@ -349,7 +351,7 @@ export function RotateTool() {
               <button
                 type="button"
                 onClick={undo}
-                disabled={!canUndo}
+                disabled={!canUndo || busy || loading}
                 title="Undo"
                 className={cn(
                   "rounded-lg p-1.5 text-muted-foreground transition-all",
@@ -363,7 +365,7 @@ export function RotateTool() {
               <button
                 type="button"
                 onClick={redo}
-                disabled={!canRedo}
+                disabled={!canRedo || busy || loading}
                 title="Redo"
                 className={cn(
                   "rounded-lg p-1.5 text-muted-foreground transition-all",
@@ -378,6 +380,7 @@ export function RotateTool() {
                 <button
                   type="button"
                   onClick={resetAll}
+                  disabled={busy || loading}
                   title="Reset all rotations"
                   className={cn(
                     "ml-1 rounded-lg p-1.5 text-muted-foreground transition-all",
@@ -396,6 +399,7 @@ export function RotateTool() {
               <input
                 type="checkbox"
                 checked={selectAll}
+                disabled={busy || loading}
                 onChange={toggleSelectAll}
                 className="h-3.5 w-3.5 accent-signal"
               />
@@ -431,20 +435,20 @@ export function RotateTool() {
                           : "border-border hover:border-muted-foreground/30 hover:shadow-md",
                         hasPageRotation && "ring-1 ring-signal/30",
                       )}
-                      onClick={() => togglePage(page.index)}
+                      onClick={() => { if (!busy) togglePage(page.index); }}
                     >
                       {/* Thumbnail */}
                       <div className="relative mx-auto aspect-[3/4] w-full overflow-hidden bg-muted">
                         {page.thumbnail ? (
                           <div
-                            className="h-full w-full bg-cover bg-center transition-transform duration-300"
+                            className="h-full w-full bg-contain bg-no-repeat bg-center transition-transform duration-300"
                             style={{
                               backgroundImage: `url(${page.thumbnail})`,
                               transform: `rotate(${page.rotation}deg)`,
                             }}
                           />
                         ) : (
-                          <div className="flex h-full w-full animate-pulse items-center justify-center bg-gradient-to-b from-muted to-muted/50">
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-muted to-muted/50">
                             <ImageIcon className="h-6 w-6 text-muted-foreground/40" />
                           </div>
                         )}
@@ -475,22 +479,15 @@ export function RotateTool() {
                       </div>
 
                       {/* Quick rotate buttons */}
-                      <div className="flex items-center justify-center gap-0.5 border-t border-border bg-card p-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      <div className="flex items-center justify-center gap-0.5 border-t border-border bg-card p-1.5">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setPages((prev) => {
-                              const next = prev.map((p) =>
-                                p.index === page.index
-                                  ? { ...p, rotation: (p.rotation + 90 + 360) % 360 }
-                                  : p
-                              );
-                              pushHistory(next);
-                              return next;
-                            });
+                            rotateOne(page.index, 90);
                           }}
-                          className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          disabled={busy || loading}
+                          className="min-h-11 min-w-11 grid place-items-center rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                           title="Rotate 90° CW"
                         >
                           <RotateCw className="h-3.5 w-3.5" />
@@ -502,17 +499,10 @@ export function RotateTool() {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setPages((prev) => {
-                              const next = prev.map((p) =>
-                                p.index === page.index
-                                  ? { ...p, rotation: (p.rotation - 90 + 360) % 360 }
-                                  : p
-                              );
-                              pushHistory(next);
-                              return next;
-                            });
+                            rotateOne(page.index, -90);
                           }}
-                          className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          disabled={busy || loading}
+                          className="min-h-11 min-w-11 grid place-items-center rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                           title="Rotate 90° CCW"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
