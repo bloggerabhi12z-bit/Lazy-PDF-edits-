@@ -13,6 +13,33 @@ import { toast } from "sonner";
 type Result = { original: number; size: number; target: number; profile: number | null; rasterAllowed: boolean; rasterFailed: boolean };
 const quickTargets = [10, 50, 100, 200, 500, 1024];
 
+function runQpdf(input: Uint8Array, images: boolean, cancelled: () => boolean): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("../../lib/qpdf-compression.worker.ts", import.meta.url), { type: "module" });
+    let settled = false;
+    const finish = (error?: Error, bytes?: Uint8Array) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      window.clearInterval(poll);
+      worker.terminate();
+      if (error) reject(error); else if (bytes) resolve(bytes); else reject(new Error("Missing QPDF output"));
+    };
+    const timeout = window.setTimeout(() => finish(new Error("Advanced compression timed out")), 45_000);
+    const poll = window.setInterval(() => { if (cancelled()) finish(new Error("Compression cancelled")); }, 150);
+    worker.onmessage = event => {
+      if (event.data?.bytes instanceof ArrayBuffer) finish(undefined, new Uint8Array(event.data.bytes));
+      else finish(new Error("Advanced compression unavailable"));
+    };
+    worker.onerror = () => finish(new Error("Advanced compression worker failed"));
+    worker.onmessageerror = () => finish(new Error("Invalid advanced compression response"));
+    const copy = new Uint8Array(input).buffer;
+    try { worker.postMessage({ input: copy, images }, [copy]); }
+    catch { finish(new Error("Could not start advanced compression")); }
+  });
+}
+
+
 // Undo TIFF/PNG row predictors used by Flate-compressed PDF images.
 function undoPredictor(raw: Uint8Array, width: number, height: number, channels: number, predictor: number): Uint8Array | null {
   const stride = width * channels;
@@ -180,6 +207,27 @@ export function CompressTool() {
         } catch (error) {
           checkCancelled();
           console.warn("Embedded image optimization unavailable", error);
+        }
+      }
+      checkCancelled();
+      if (best.byteLength > smartLimit && mode !== "high") {
+        setProgress("Advanced PDF optimization…");
+        try {
+          const candidate = await runQpdf(best, true, () => cancelRequested.current);
+          checkCancelled();
+          if (candidate.byteLength < best.byteLength) {
+            const verified = await PDFDocument.load(candidate, { updateMetadata: false });
+            if (verified.getPageCount() === source.getPageCount() && verified.getPageCount() > 0 &&
+                verified.getPages().every((page, i) => {
+                  const originalPage = source.getPage(i);
+                  return Math.abs(page.getWidth() - originalPage.getWidth()) < 0.01 &&
+                    Math.abs(page.getHeight() - originalPage.getHeight()) < 0.01 &&
+                    page.getRotation().angle === originalPage.getRotation().angle;
+                })) best = candidate;
+          }
+        } catch (error) {
+          checkCancelled();
+          console.warn("Advanced compression fallback", error);
         }
       }
       checkCancelled();
