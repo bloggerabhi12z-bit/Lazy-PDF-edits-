@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { PDFDocument, PDFName, PDFNumber, PDFRawStream, decodePDFRawStream } from "pdf-lib";
+import { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict, decodePDFRawStream } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
 import { Button } from "@/components/ui/button";
@@ -13,26 +13,72 @@ import { toast } from "sonner";
 type Result = { original: number; size: number; target: number; profile: number | null; rasterAllowed: boolean; rasterFailed: boolean };
 const quickTargets = [10, 50, 100, 200, 500, 1024];
 
-// Replace only simple, opaque RGB/gray image streams. Preserve page content,
+// Undo TIFF/PNG row predictors used by Flate-compressed PDF images.
+function undoPredictor(raw: Uint8Array, width: number, height: number, channels: number, predictor: number): Uint8Array | null {
+  const stride = width * channels;
+  if (predictor === 1) return raw.length === stride * height ? raw : null;
+  if (predictor === 2) {
+    if (raw.length !== stride * height) return null;
+    for (let y = 0; y < height; y++) for (let x = channels; x < stride; x++) {
+      const i = y * stride + x;
+      raw[i] = (raw[i] + raw[i - channels]) & 255;
+    }
+    return raw;
+  }
+  if (predictor < 10 || predictor > 15 || raw.length !== (stride + 1) * height) return null;
+  const out = new Uint8Array(stride * height);
+  for (let y = 0; y < height; y++) {
+    const offset = y * (stride + 1);
+    const filter = raw[offset];
+    if (filter > 4) return null;
+    for (let x = 0; x < stride; x++) {
+      const i = y * stride + x;
+      const left = x >= channels ? out[i - channels] : 0;
+      const up = y > 0 ? out[i - stride] : 0;
+      const corner = y > 0 && x >= channels ? out[i - stride - channels] : 0;
+      const p = left + up - corner;
+      const a = Math.abs(p - left), b = Math.abs(p - up), c = Math.abs(p - corner);
+      const paeth = a <= b && a <= c ? left : b <= c ? up : corner;
+      const prediction = filter === 1 ? left : filter === 2 ? up : filter === 3 ? Math.floor((left + up) / 2) : filter === 4 ? paeth : 0;
+      out[i] = (raw[offset + 1 + x] + prediction) & 255;
+    }
+  }
+  return out;
+}
+
+// Replace only supported opaque RGB/gray image streams. Preserve page content,
 // resource references, text, links and geometry. Unsupported images stay intact.
 async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSide: number, check: () => void, report: (s: string) => void) {
   const doc = await PDFDocument.load(input, { updateMetadata: false });
   const key = (s: string) => PDFName.of(s);
   const entries = doc.context.enumerateIndirectObjects();
+  const masks = new Set<string>();
+  for (const [, obj] of entries) if (obj instanceof PDFRawStream) {
+    for (const k of ["SMask", "Mask"]) { const mask = obj.dict.get(key(k)); if (mask) masks.add(mask.toString()); }
+  }
   let changed = 0;
   for (const [ref, obj] of entries) {
     check();
     if (!(obj instanceof PDFRawStream) || obj.dict.get(key("Subtype")) !== key("Image")) continue;
     const d = obj.dict;
-    if (["SMask", "Mask", "ImageMask", "Decode", "DecodeParms", "Alternates", "SMaskInData", "Matte", "F", "OC"].some(k => d.has(key(k)))) continue;
+    if (masks.has(ref.toString())) continue;
+    if (["SMask", "Mask", "ImageMask", "Decode", "Alternates", "SMaskInData", "Matte", "F", "OC"].some(k => d.has(key(k)))) continue;
     const color = d.get(key("ColorSpace"));
     const channels = color === key("DeviceRGB") ? 3 : color === key("DeviceGray") ? 1 : 0;
     const w = d.get(key("Width")), h = d.get(key("Height")), bits = d.get(key("BitsPerComponent"));
     if (!channels || !(w instanceof PDFNumber) || !(h instanceof PDFNumber) || !(bits instanceof PDFNumber) || bits.asNumber() !== 8) continue;
     const width = w.asNumber(), height = h.asNumber();
     if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || width * height > 12_000_000 || obj.getContents().length < 32768) continue;
-    const filter = d.get(key("Filter"));
+    const filterValue = d.lookup(key("Filter"));
+    const filter = filterValue instanceof PDFArray && filterValue.size() === 1 ? filterValue.lookup(0) : filterValue;
     if (filter && filter !== key("FlateDecode") && filter !== key("DCTDecode")) continue;
+    const paramValue = d.lookup(key("DecodeParms"));
+    const params = paramValue instanceof PDFArray && paramValue.size() === 1 ? paramValue.lookup(0) : paramValue;
+    if (params && !(params instanceof PDFDict)) continue;
+    const numberParam = (name: string, fallback: number) => { const v = params instanceof PDFDict ? params.lookup(key(name)) : undefined; return v === undefined ? fallback : v instanceof PDFNumber ? v.asNumber() : NaN; };
+    const predictor = numberParam("Predictor", 1);
+    if (filter === key("DCTDecode") && params) continue;
+    if (predictor !== 1 && (numberParam("Colors", 1) !== channels || numberParam("Columns", 1) !== width || numberParam("BitsPerComponent", 8) !== 8)) continue;
     const canvas = document.createElement("canvas");
     const scaled = document.createElement("canvas");
     let bitmap: ImageBitmap | undefined;
@@ -45,8 +91,9 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
         if (bitmap.width !== width || bitmap.height !== height) continue;
         ctx.drawImage(bitmap, 0, 0);
       } else {
-        const raw = decodePDFRawStream(obj).decode();
-        if (raw.length !== width * height * channels) continue;
+        const decoded = decodePDFRawStream(obj).decode();
+        const raw = undoPredictor(decoded, width, height, channels, predictor);
+        if (!raw) continue;
         const pixels = ctx.createImageData(width, height);
         for (let i = 0, j = 0; i < raw.length; i += channels, j += 4) {
           pixels.data[j] = raw[i];
@@ -124,7 +171,7 @@ export function CompressTool() {
       if (optimized.byteLength < best.byteLength) best = optimized;
       checkCancelled();
       const smartLimit = targetBytes || Math.floor(original.byteLength * (mode === "extreme" ? 0.25 : 0.5));
-      const presets = mode === "high" ? [[0.92, 3200]] : mode === "balanced" ? [[0.85, 2400], [0.75, 1800], [0.6, 1400]] : [[0.65, 1600], [0.45, 1200], [0.3, 900]];
+      const presets = mode === "high" ? [[0.92, 3200]] : mode === "balanced" ? [[0.85, 2400], [0.75, 1800], [0.6, 1400], ...(targetBytes ? [[0.5, 1100], [0.4, 900]] : [])] : [[0.65, 1600], [0.45, 1200], [0.3, 900]];
       for (const [quality, maxSide] of presets) {
         if (best.byteLength <= smartLimit) break;
         try {
