@@ -106,11 +106,12 @@
   }
   html {
     font-family: var(--font-sans);
+    scroll-padding-top: 5rem;
   }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    background-image: linear-gradient(to bottom, color-mix(in oklab, white 92%, var(--secondary)), var(--background) 22rem);
+    background-image: linear-gradient(to bottom, color-mix(in oklab, var(--background) 92%, var(--secondary)), var(--background) 22rem);
   }
   h1, h2, h3 {
     font-family: var(--font-display);

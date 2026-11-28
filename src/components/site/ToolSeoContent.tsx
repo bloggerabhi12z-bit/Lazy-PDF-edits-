@@ -81,7 +81,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       </section>
 
       {/* Use cases */}
-      <section aria-labelledby="usecases-heading">
+      {seo.useCases.length > 0 && <section aria-labelledby="usecases-heading">
         <h2 id="usecases-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
           Who uses {tool.name}
         </h2>
@@ -93,7 +93,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Tips */}
       <section aria-labelledby="tips-heading">

@@ -18,7 +18,7 @@ const faqs = [
   { q: "Do my PDFs leave my device?", a: "Most PDF tools run locally. Word and Excel to PDF send your selected file to a conversion service. Editor drafts may remain in browser storage." },
   { q: "Which formats are supported?", a: "Lazy PDF works with PDF, JPG, PNG, DOCX, XLSX, PPTX, HTML, EPUB, ZIP exports, and plain text depending on the selected tool." },
   { q: "Is there a file size limit?", a: "Local tools accept files up to 200 MB by default, subject to device memory and tool-specific limits. Word and Excel conversion accept files up to 4 MB." },
-  { q: "Do I need an account?", a: "No. Every PDF tool works without an account. Signing in only adds a synced history of filenames, sizes, and favorite operations—never document contents." },
+  { q: "Do I need an account?", a: "No. Every PDF tool works without an account. Signing in is optional. Synced history and favorites are currently unavailable on our Cloudflare hosting." },
   { q: "How much does it cost?", a: "The complete browser toolkit is free. The account workspace is also free and optional." },
 ];
 

@@ -1,13 +1,19 @@
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { ShieldCheck, Server } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
-import { ResultPreview } from "@/components/site/ResultPreview";
+import { useLastResult, publishResult } from "@/lib/result-store";
+const ResultPreview = lazy(() => import("@/components/site/ResultPreview").then(m => ({ default: m.ResultPreview })));
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ToolSeoContent } from "@/components/site/ToolSeoContent";
 import type { ToolMeta } from "@/lib/tools-registry";
 import { getToolSeo } from "@/lib/tool-seo";
-import { publishResult } from "@/lib/result-store";
+
+function DeferredResultPreview() {
+  const result = useLastResult();
+  if (!result) return null;
+  return <Suspense fallback={<div className="mt-6 rounded-xl border border-border bg-card p-4" role="status"><p className="text-sm">Your file is ready. Preparing preview…</p><a className="mt-2 inline-flex min-h-11 items-center font-semibold text-signal underline" href={result.url} download={result.name}>Download file</a></div>}><ResultPreview /></Suspense>;
+}
 
 export function ToolShell({
   tool,
@@ -63,7 +69,7 @@ export function ToolShell({
           <span>{serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : "Processing depends on the selected tool. Optional cloud imports use our server."}</span>
         </div>
 
-        <ResultPreview />
+        <DeferredResultPreview />
 
         <ToolSeoContent tool={tool} seo={seo} />
       </main>

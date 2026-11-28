@@ -27,7 +27,9 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     const first = rejections[0];
     const message = first?.errors[0]?.code === "file-too-large"
       ? `Files must be smaller than ${Math.round(maxSize / 1024 / 1024)} MB.`
-      : "That file type is not supported by this tool.";
+      : first?.errors[0]?.code === "file-too-small"
+        ? "Empty files cannot be processed."
+        : "That file type is not supported by this tool.";
     toast.error(message);
   };
 

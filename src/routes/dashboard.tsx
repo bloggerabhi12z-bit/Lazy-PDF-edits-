@@ -9,6 +9,7 @@ import { AuthDialog } from "@/components/site/AuthDialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatBytes } from "@/lib/download";
+import { legacyNetlifyEnabled } from "@/lib/deployment-features";
 
 interface Operation { id: string; tool: string; filename: string; mime: string; size: number; favorite: boolean; createdAt: string; }
 
@@ -24,7 +25,7 @@ function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    if (!user) { setLoading(false); return; }
+    if (!user || !legacyNetlifyEnabled) { setLoading(false); return; }
     setLoading(true);
     try {
       const response = await fetch("/.netlify/functions/history");
@@ -61,9 +62,11 @@ function DashboardPage() {
           <section className="mx-auto mt-16 max-w-xl rounded-[2rem] border border-border bg-card p-8 text-center shadow-xl shadow-ink/5">
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-signal-soft text-signal"><Sparkles /></div>
             <h1 className="mt-5 font-display text-4xl">Your workspace, when you want it.</h1>
-            <p className="mt-3 text-muted-foreground">Sign in to sync lightweight processing history and favorites. PDF contents are never stored.</p>
+            <p className="mt-3 text-muted-foreground">{legacyNetlifyEnabled ? "Sign in to sync lightweight processing history and favorites. PDF contents are never stored." : "Sign in to access your account. PDF tools also work without signing in."}</p>
             <Button className="mt-6" size="lg" onClick={() => setAuthOpen(true)}>Sign in to dashboard</Button>
           </section>
+        ) : !legacyNetlifyEnabled ? (
+          <section className="mx-auto max-w-xl rounded-2xl border border-border bg-card p-6 sm:p-8"><h1 className="font-display text-3xl">Your account</h1><p className="mt-2 break-all text-muted-foreground">{user.email}</p><p className="mt-5 text-sm">Synced processing history and favorites are currently unavailable on this hosting platform. All available PDF tools can still be used without an account.</p><Button asChild className="mt-6"><Link to="/tools">Browse PDF tools</Link></Button></section>
         ) : (
           <>
 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><div className="text-xs font-semibold uppercase tracking-[0.2em] text-signal">Workspace</div><h1 className="mt-2 font-display text-4xl sm:text-5xl">Good to see you{user.user_metadata.name ? `, ${user.user_metadata.name.split(" ")[0]}` : ""}.</h1><p className="mt-2 text-muted-foreground">A private activity record—never a copy of your files.</p></div><Button asChild><Link to="/tools">Process a new file</Link></Button></div>

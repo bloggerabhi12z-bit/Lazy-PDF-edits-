@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Download, X, FileCheck2, FileText, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLastResult } from "@/lib/result-store";
@@ -12,20 +11,18 @@ export function ResultPreview() {
   useEffect(() => {
     if (!result) return;
     // Scroll preview into view so users can review before downloading
-    setTimeout(() => {
-      document.getElementById("result-preview")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const timer = window.setTimeout(() => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("result-preview")?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     }, 50);
+    return () => window.clearTimeout(timer);
   }, [result]);
 
+  if (!result) return null;
   return (
-    <AnimatePresence>
-      {result && (
-        <motion.section
+        <section
           id="result-preview"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 12 }}
-          className="mt-8 w-full max-w-full overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_70px_-40px_var(--ink)] sm:mt-10 sm:rounded-3xl"
+          className="mt-8 scroll-mt-24 w-full max-w-full overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_70px_-40px_var(--ink)] sm:mt-10 sm:rounded-3xl"
         >
           {/* Header */}
           <div className="flex flex-col gap-4 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5">
@@ -49,6 +46,9 @@ export function ResultPreview() {
             </div>
           </div>
 
+          <div className="border-b border-border px-4 py-3 sm:hidden">
+            <Button asChild size="lg" className="w-full"><a href={result.url} download={result.name}><Download className="mr-2 h-5 w-5" />Download file</a></Button>
+          </div>
           {/* Body */}
           <div className="grid w-full max-w-full grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_300px]">
             {/* Preview pane */}
@@ -118,9 +118,7 @@ export function ResultPreview() {
               </a>
             </Button>
           </div>
-        </motion.section>
-      )}
-    </AnimatePresence>
+        </section>
   );
 }
 
@@ -217,7 +215,7 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
         for (let i = 1; i <= previewCount; i++) {
           if (cancelled) return;
 
-          const canvas = await renderPdfPageToCanvas(pdf, i, 1.3); // Balanced rendering resolution scale
+          const canvas = await renderPdfPageToCanvas(pdf, i, window.matchMedia("(max-width: 639px)").matches ? 0.9 : 1.3); // Lower preview-only resolution on small screens
           const b = await canvasToBlob(canvas, "image/jpeg", 0.8);
           canvas.width = 0; canvas.height = 0;
           if (cancelled) return;
