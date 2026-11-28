@@ -17,7 +17,6 @@ export function PrivacyConsent() {
   useEffect(() => {
     const stored = readAnalyticsChoice();
     setChoice(stored);
-    setOpen(stored === null);
     setReady(true);
     const show = () => setOpen(true);
     const sync = (event: StorageEvent) => {
@@ -25,7 +24,6 @@ export function PrivacyConsent() {
       const next = readAnalyticsChoice();
       applyAnalyticsChoice(next);
       setChoice(next);
-      setOpen(next === null);
     };
     window.addEventListener(PRIVACY_SETTINGS_EVENT, show);
     window.addEventListener("storage", sync);
@@ -58,7 +56,7 @@ export function PrivacyConsent() {
         <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={() => choose("denied")}>Decline optional</Button>
         <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={() => choose("granted")}>Allow analytics</Button>
       </div>
-      {choice !== null && <button type="button" className="mt-2 min-h-8 text-xs underline underline-offset-4" onClick={() => setOpen(false)}>Keep current choice and close</button>}
+      <button type="button" className="mt-2 min-h-8 text-xs underline underline-offset-4" onClick={() => setOpen(false)}>Close without changes</button>
     </aside>
   );
 }
