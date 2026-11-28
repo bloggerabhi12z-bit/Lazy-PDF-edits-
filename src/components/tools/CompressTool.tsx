@@ -29,9 +29,9 @@ function runQpdf(input: Uint8Array, images: boolean, cancelled: () => boolean): 
     const poll = window.setInterval(() => { if (cancelled()) finish(new Error("Compression cancelled")); }, 150);
     worker.onmessage = event => {
       if (event.data?.bytes instanceof ArrayBuffer) finish(undefined, new Uint8Array(event.data.bytes));
-      else finish(new Error("Advanced compression unavailable"));
+      else finish(new Error(typeof event.data?.error === "string" ? event.data.error : "Advanced compression unavailable"));
     };
-    worker.onerror = () => finish(new Error("Advanced compression worker failed"));
+    worker.onerror = event => finish(new Error("Advanced compression worker failed: " + (event.message || "Worker script could not load; inspect Network for failed worker or WASM requests") + (event.filename ? " (" + event.filename + ":" + event.lineno + ")" : "")));
     worker.onmessageerror = () => finish(new Error("Invalid advanced compression response"));
     const copy = new Uint8Array(input).buffer;
     try { worker.postMessage({ input: copy, images }, [copy]); }
