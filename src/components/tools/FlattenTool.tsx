@@ -18,11 +18,13 @@ export function FlattenTool() {
   async function run() {
     if (!file || busy) return;
     setBusy(true);
+    toast.dismiss("flatten-status");
     setNotice("");
     setProgress("Reading PDF…");
     publishResult(null);
     try {
       const filename = `lazy-pdf-flattened-${file.name}`;
+      let bytes: Uint8Array;
       if (mode === "forms") {
         const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
         const form = src.getForm();
@@ -32,7 +34,7 @@ export function FlattenTool() {
         }
         form.flatten();
         if (form.getFields().length) throw new Error("Some form fields could not be flattened.");
-        downloadBlob(await src.save(), filename);
+        bytes = await src.save();
       } else {
         const { loadPdf, renderPdfPageToCanvas, canvasToBlob } = await import("@/lib/pdf-render");
         const pdf = await loadPdf(file);
@@ -53,15 +55,17 @@ export function FlattenTool() {
             }
           }
           setProgress("Saving PDF…");
-          downloadBlob(await output.save(), filename);
+          bytes = await output.save();
         } finally {
-          await pdf.destroy().catch(() => undefined);
+          try { await pdf.destroy(); } catch { /* Cleanup must not invalidate a completed export. */ }
         }
       }
-      toast.success("Flattened PDF ready.");
+      downloadBlob(bytes, filename);
+      toast.success("Flattened PDF ready.", { id: "flatten-status" });
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Flatten failed. Check the PDF and try again.");
-      toast.error("Could not flatten the PDF.");
+      publishResult(null);
+      toast.error("Could not flatten the PDF.", { id: "flatten-status" });
     } finally {
       setBusy(false);
       setProgress("");
