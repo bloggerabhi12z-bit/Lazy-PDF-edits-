@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, PDFNumber, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,74 @@ import { toast } from "sonner";
 
 type Result = { original: number; size: number; target: number; profile: number | null; rasterAllowed: boolean; rasterFailed: boolean };
 const quickTargets = [10, 50, 100, 200, 500, 1024];
+
+// Replace only simple, opaque RGB/gray image streams. Preserve page content,
+// resource references, text, links and geometry. Unsupported images stay intact.
+async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSide: number, check: () => void, report: (s: string) => void) {
+  const doc = await PDFDocument.load(input, { updateMetadata: false });
+  const key = (s: string) => PDFName.of(s);
+  const entries = doc.context.enumerateIndirectObjects();
+  let changed = 0;
+  for (const [ref, obj] of entries) {
+    check();
+    if (!(obj instanceof PDFRawStream) || obj.dict.get(key("Subtype")) !== key("Image")) continue;
+    const d = obj.dict;
+    if (["SMask", "Mask", "ImageMask", "Decode", "DecodeParms", "Alternates", "SMaskInData", "Matte", "F", "OC"].some(k => d.has(key(k)))) continue;
+    const color = d.get(key("ColorSpace"));
+    const channels = color === key("DeviceRGB") ? 3 : color === key("DeviceGray") ? 1 : 0;
+    const w = d.get(key("Width")), h = d.get(key("Height")), bits = d.get(key("BitsPerComponent"));
+    if (!channels || !(w instanceof PDFNumber) || !(h instanceof PDFNumber) || !(bits instanceof PDFNumber) || bits.asNumber() !== 8) continue;
+    const width = w.asNumber(), height = h.asNumber();
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || width * height > 12_000_000 || obj.getContents().length < 32768) continue;
+    const filter = d.get(key("Filter"));
+    if (filter && filter !== key("FlateDecode") && filter !== key("DCTDecode")) continue;
+    const canvas = document.createElement("canvas");
+    const scaled = document.createElement("canvas");
+    let bitmap: ImageBitmap | undefined;
+    try {
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+      if (filter === key("DCTDecode")) {
+        bitmap = await createImageBitmap(new Blob([obj.getContents() as BlobPart], { type: "image/jpeg" }));
+        if (bitmap.width !== width || bitmap.height !== height) continue;
+        ctx.drawImage(bitmap, 0, 0);
+      } else {
+        const raw = decodePDFRawStream(obj).decode();
+        if (raw.length !== width * height * channels) continue;
+        const pixels = ctx.createImageData(width, height);
+        for (let i = 0, j = 0; i < raw.length; i += channels, j += 4) {
+          pixels.data[j] = raw[i];
+          pixels.data[j+1] = raw[i + (channels === 3 ? 1 : 0)];
+          pixels.data[j+2] = raw[i + (channels === 3 ? 2 : 0)];
+          pixels.data[j+3] = 255;
+        }
+        ctx.putImageData(pixels, 0, 0);
+      }
+      const scale = Math.min(1, maxSide / Math.max(width, height));
+      scaled.width = Math.max(1, Math.round(width * scale));
+      scaled.height = Math.max(1, Math.round(height * scale));
+      const dest = scaled.getContext("2d");
+      if (!dest) continue;
+      dest.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+      const jpeg = await canvasToBlob(scaled, "image/jpeg", quality);
+      if (jpeg.type !== "image/jpeg" || jpeg.size >= obj.getContents().length * 0.95) continue;
+      const bytes = new Uint8Array(await jpeg.arrayBuffer());
+      const replacement = doc.context.stream(bytes, {
+        Type: "XObject", Subtype: "Image", Width: scaled.width, Height: scaled.height,
+        ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "DCTDecode",
+      });
+      doc.context.assign(ref, replacement);
+      changed++;
+      report("Optimized " + changed + " embedded image(s)…");
+    } catch (error) { console.warn("Skipped unsupported image", error); }
+    finally { bitmap?.close(); canvas.width = 0; canvas.height = 0; scaled.width = 0; scaled.height = 0; }
+    check();
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+  }
+  return changed ? doc.save({ useObjectStreams: true, addDefaultPage: false }) : input;
+}
+
 
 export function CompressTool() {
   const [file, setFile] = useState<File | null>(null);
@@ -53,6 +121,18 @@ export function CompressTool() {
       const source = await PDFDocument.load(original, { updateMetadata: false });
       const optimized = await source.save({ useObjectStreams: true, addDefaultPage: false });
       if (optimized.byteLength < best.byteLength) best = optimized;
+      checkCancelled();
+      const smartLimit = targetBytes || Math.floor(original.byteLength * 0.5);
+      for (const [quality, maxSide] of [[0.85, 2400], [0.75, 1800], [0.6, 1400]]) {
+        if (best.byteLength <= smartLimit) break;
+        try {
+          const candidate = await optimizeEmbeddedImages(original, quality, maxSide, checkCancelled, setProgress);
+          if (candidate.byteLength < best.byteLength) best = candidate;
+        } catch (error) {
+          checkCancelled();
+          console.warn("Embedded image optimization unavailable", error);
+        }
+      }
       checkCancelled();
       if (raster && (!targetBytes || best.byteLength > targetBytes)) {
         try {
@@ -126,7 +206,7 @@ export function CompressTool() {
           <legend className="mb-2 text-sm font-medium">Compression method</legend>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 sm:p-4">
             <input className="mt-1 h-4 w-4 shrink-0" type="radio" name="compression-method" checked={!raster} onChange={() => { setRaster(false); clearOutput(); }} />
-            <span><strong className="block text-sm">Preserve searchable text (recommended)</strong><span className="text-sm text-muted-foreground">Optimize the PDF structure without rasterizing pages. Savings may be limited. Rewriting a digitally signed PDF can invalidate signatures.</span></span>
+            <span><strong className="block text-sm">Smart compression — preserve searchable text (recommended)</strong><span className="text-sm text-muted-foreground">Optimize PDF structure and supported embedded images without rasterizing pages. Image quality may decrease; savings depend on the document. Rewriting a digitally signed PDF can invalidate signatures.</span></span>
           </label>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 sm:p-4">
             <input className="mt-1 h-4 w-4 shrink-0" type="radio" name="compression-method" checked={raster} onChange={() => { setRaster(true); clearOutput(); }} />
