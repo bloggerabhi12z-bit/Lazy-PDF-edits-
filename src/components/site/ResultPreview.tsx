@@ -191,6 +191,7 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
   const [pages, setPages] = useState<string[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,11 +200,13 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
     setPages([]);
     setTotal(0);
     setLoading(true);
+    setFailed(false);
 
     (async () => {
       try {
         const { loadPdf, renderPdfPageToCanvas, canvasToBlob } = await import("@/lib/pdf-render");
         const res = await fetch(url);
+        if (!res.ok) throw new Error("Could not load PDF preview.");
         const blob = await res.blob();
         const file = new File([blob], name, { type: "application/pdf" });
         pdf = await loadPdf(file);
@@ -216,8 +219,9 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
           if (cancelled) return;
 
           const canvas = await renderPdfPageToCanvas(pdf, i, window.matchMedia("(max-width: 639px)").matches ? 0.9 : 1.3); // Lower preview-only resolution on small screens
-          const b = await canvasToBlob(canvas, "image/jpeg", 0.8);
-          canvas.width = 0; canvas.height = 0;
+          let b: Blob;
+          try { b = await canvasToBlob(canvas, "image/png"); }
+          finally { canvas.width = 0; canvas.height = 0; }
           if (cancelled) return;
           const u = URL.createObjectURL(b);
           urls.push(u);
@@ -226,10 +230,11 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
             setPages((prev) => [...prev, u]);
           }
         }
-      } catch {
-        if (!cancelled) setPages([]);
+      } catch (error) {
+        if (!cancelled) setFailed(true);
+        console.warn("PDF preview rendering failed", error);
       } finally {
-        await pdf?.destroy().catch(() => undefined);
+        try { await pdf?.destroy(); } catch { /* Preview cleanup is best effort. */ }
         if (!cancelled) setLoading(false);
       }
     })();
@@ -263,7 +268,7 @@ function PdfCanvasPreview({ url, name }: { url: string; name: string }) {
             Rendering preview ({pages.length} / {Math.min(total, 8)})...
           </div>
         )}
-        {!loading && pages.length === 0 && <p className="p-4 text-sm text-muted-foreground">Preview unavailable. Download the file to view it.</p>}
+        {!loading && (failed || pages.length === 0) && <p role="status" className="p-4 text-sm text-muted-foreground">Some or all preview pages could not be rendered. <a href={url} target="_blank" rel="noopener noreferrer" className="underline">Open PDF in your browser</a> or download the file to review it.</p>}
         {!loading && total > 8 && (
           <div className="rounded-full bg-secondary px-3 py-1.5 text-center text-xs text-muted-foreground">
             Preview shows the first 8 of {total} pages. The download includes every page.
