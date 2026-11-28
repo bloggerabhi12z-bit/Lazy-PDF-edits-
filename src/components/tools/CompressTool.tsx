@@ -13,32 +13,49 @@ import { toast } from "sonner";
 type Result = { original: number; size: number; target: number; profile: number | null; rasterAllowed: boolean; rasterFailed: boolean };
 const quickTargets = [10, 50, 100, 200, 500, 1024];
 
-function runQpdf(input: Uint8Array, images: boolean, cancelled: () => boolean): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("../../lib/qpdf-compression.worker.ts", import.meta.url), { type: "module" });
-    let settled = false;
-    const finish = (error?: Error, bytes?: Uint8Array) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      window.clearInterval(poll);
-      worker.terminate();
-      if (error) reject(error); else if (bytes) resolve(bytes); else reject(new Error("Missing QPDF output"));
-    };
-    const timeout = window.setTimeout(() => finish(new Error("Advanced compression timed out")), 45_000);
-    const poll = window.setInterval(() => { if (cancelled()) finish(new Error("Compression cancelled")); }, 150);
-    worker.onmessage = event => {
-      if (event.data?.bytes instanceof ArrayBuffer) finish(undefined, new Uint8Array(event.data.bytes));
-      else finish(new Error(typeof event.data?.error === "string" ? event.data.error : "Advanced compression unavailable"));
-    };
-    worker.onerror = event => finish(new Error("Advanced compression worker failed: " + (event.message || "Worker script could not load; inspect Network for failed worker or WASM requests") + (event.filename ? " (" + event.filename + ":" + event.lineno + ")" : "")));
-    worker.onmessageerror = () => finish(new Error("Invalid advanced compression response"));
-    const copy = new Uint8Array(input).buffer;
-    try { worker.postMessage({ input: copy, images }, [copy]); }
-    catch { finish(new Error("Could not start advanced compression")); }
-  });
+// The package manages its own worker. Load it from the browser rather than
+// bundling it inside a second worker.
+async function runQpdf(input: Uint8Array, images: boolean, cancelled: () => boolean): Promise<Uint8Array> {
+  let engine: Awaited<ReturnType<typeof import("@wasm-zoo/qpdf")["load"]>> | undefined;
+  let stopped = false;
+  let timeout: number | undefined;
+  let poll: number | undefined;
+  const cleanup = () => {
+    if (engine) {
+      const current = engine;
+      engine = undefined;
+      try { current.dispose(); } catch { /* best effort */ }
+    }
+  };
+  const task = async () => {
+    const { load } = await import("@wasm-zoo/qpdf");
+    if (stopped) throw new Error("Advanced compression stopped");
+    engine = await load();
+    if (stopped || cancelled()) { cleanup(); throw new Error("Advanced compression stopped"); }
+    const args = ["--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9"];
+    if (images) args.push("--optimize-images");
+    const result = await engine.exec([...args, "/input.pdf", "/output.pdf"], {
+      files: [{ name: "/input.pdf", data: Uint8Array.from(input) }],
+      outputs: ["/output.pdf"],
+    });
+    const output = result.files[0]?.data;
+    if (!output?.length) throw new Error("QPDF returned no output");
+    const bytes = Uint8Array.from(output);
+    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new Error("Invalid QPDF output");
+    return bytes;
+  };
+  try {
+    return await Promise.race([task(), new Promise<never>((_, reject) => {
+      timeout = window.setTimeout(() => reject(new Error("Advanced compression timed out")), 45_000);
+      poll = window.setInterval(() => { if (cancelled()) reject(new Error("Compression cancelled")); }, 150);
+    })]);
+  } finally {
+    stopped = true;
+    window.clearTimeout(timeout);
+    window.clearInterval(poll);
+    cleanup();
+  }
 }
-
 
 // Undo TIFF/PNG row predictors used by Flate-compressed PDF images.
 function undoPredictor(raw: Uint8Array, width: number, height: number, channels: number, predictor: number): Uint8Array | null {
