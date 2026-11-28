@@ -1,28 +1,28 @@
-// QPDF 0.1.0 ships JavaScript and WASM without TypeScript declarations.
-// @ts-ignore -- upstream package does not declare types
-import createQpdf from "qpdf-wasm";
-import wasmUrl from "qpdf-wasm/qpdf.wasm?url";
+import { load } from "@wasm-zoo/qpdf";
 
-type Module = {
-  FS: { writeFile(path: string, bytes: Uint8Array): void; readFile(path: string): Uint8Array };
-  callMain(args: string[]): number | void;
-};
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<{ input: ArrayBuffer; images: boolean }>) => void) | null;
   postMessage(message: unknown, transfer?: Transferable[]): void;
 };
 scope.onmessage = async ({ data }) => {
+  let qpdf: Awaited<ReturnType<typeof load>> | undefined;
   try {
-    const qpdf = await createQpdf({ noInitialRun: true, locateFile: (name: string) => name.endsWith(".wasm") ? wasmUrl : name }) as Module;
-    if (!qpdf.FS || typeof qpdf.callMain !== "function") throw new Error("Unsupported QPDF module API");
-    qpdf.FS.writeFile("/input.pdf", new Uint8Array(data.input));
+    qpdf = await load();
     const args = ["--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9"];
     if (data.images) args.push("--optimize-images");
-    const code = qpdf.callMain([...args, "/input.pdf", "/output.pdf"]);
-    if (typeof code === "number" && code !== 0 && code !== 3) throw new Error("QPDF could not optimize this document");
-    const bytes = Uint8Array.from(qpdf.FS.readFile("/output.pdf"));
+    const result = await qpdf.exec([...args, "/input.pdf", "/output.pdf"], {
+      files: [{ name: "/input.pdf", data: new Uint8Array(data.input) }],
+      outputs: ["/output.pdf"],
+    });
+    const output = result.files[0]?.data;
+    if (!output?.length) throw new Error("QPDF returned no output");
+    const bytes = Uint8Array.from(output);
+    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new Error("Invalid QPDF output");
     scope.postMessage({ bytes: bytes.buffer }, [bytes.buffer]);
-  } catch {
-    scope.postMessage({ error: "Advanced compression unavailable" });
+  } catch (error) {
+    console.warn("Single-thread QPDF execution failed", error);
+    scope.postMessage({ error: "Single-thread QPDF could not complete" });
+  } finally {
+    try { qpdf?.dispose(); } catch { /* Best-effort cleanup. */ }
   }
 };
