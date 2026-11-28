@@ -169,20 +169,31 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   compress: (base) => ({
     h1: "Compress PDF — Reduce PDF File Size Online Free",
-    metaTitle: "Compress PDF Online Free — Reduce PDF Size In-Browser | Lazy PDF",
-    metaDescription:
-      "Compress PDF files online for free. Shrink large PDFs for email, upload, or storage while preserving quality. No sign-up, no upload — everything runs locally.",
-    intro:
-      `Email won't accept your PDF? Upload form rejects it? You're not alone. Most PDFs exported from Word, Google Docs, or design tools contain uncompressed images and metadata that balloon file size unnecessarily. ${P}'s free PDF compressor strips that overhead in your browser — no uploads, no waiting, no watermark.\n\n` +
-      `Choose your quality tier, preview the result, and download a leaner copy that fits under email limits and loads faster over slow connections. It's the fastest way to reduce PDF size without a subscription.`,
-    faqs: [
-      { q: "How much can I compress a PDF?", a: "It depends on the source. Image-heavy PDFs can drop 60–90%. Text-only PDFs typically shrink 10–30%." },
-      { q: "Will compression reduce PDF quality?", a: "You choose. Our compressor offers low, medium, and high compression tiers. Preview the output before downloading." },
-      { q: "Can I email a 100MB PDF after compressing?", a: "Usually yes. Gmail's 25MB cap and Outlook's 20MB cap fit most compressed PDFs, especially image-heavy ones." },
-      { q: "Does compression remove any content?", a: "No. Text, images, links, and form fields are preserved. Only redundant metadata and image encoding are optimized." },
-      { q: "Is it safe to compress confidential PDFs?", a: "Yes. Compression happens entirely in your browser — the file never leaves your device." },
-      ...base.faqs.slice(0, 10),
+    metaTitle: "Compress PDF to 10 KB, 50 KB, 100 KB or Custom Size | Lazy PDF",
+    metaDescription: "Reduce PDF size locally. Choose a target in KB or MB and preserve searchable text or opt into stronger image-based compression. Preview before downloading.",
+    intro: "Reduce PDF file size for email, applications or storage. Choose a target such as 10 KB, 50 KB, 100 KB or 200 KB, or enter a custom size. The compressor tries to meet your limit without uploading your document. Results depend on document complexity and the compression method.",
+    benefits: [
+      { title: "Private processing", body: "Compression runs in your browser. No document upload is needed." },
+      { title: "Target size", body: "Set a maximum size in KB or MB and check the actual output size." },
+      { title: "Control over quality", body: "Keep searchable text or explicitly allow image-based output for smaller files." },
     ],
+    features: ["Custom target size in KB or MB", "Adaptive image quality and DPI", "Structural optimization", "Preview before download", "Local processing", "PDFs up to 50 MB"],
+    howTo: [
+      { name: "Select a PDF", text: "Choose a non-empty PDF up to 50 MB." },
+      { name: "Set a target size", text: "Enter the maximum size you need, or leave it blank." },
+      { name: "Choose a method", text: "Preserve searchable text, or allow stronger image-based compression if losing interactive features is acceptable." },
+      { name: "Compress", text: "The tool tries to reduce the file and reports the achieved size." },
+      { name: "Review and download", text: "Check the file size and readability before downloading." },
+    ],
+    tips: ["Use structural optimization for searchable documents.", "Very small targets can make image-based text unreadable.", "If the target cannot be reached, try a larger limit or split the document if permitted."],
+    problems: [{ problem: "The file is still too large.", solution: "Allow image-based compression if suitable, or choose a larger target. Some PDFs cannot reach an arbitrary size while remaining usable." }],
+    faqs: [
+      { q: "Can I compress a PDF to 10 KB or 100 KB?", a: "Enter the requested size. The tool tries to reach it, but some documents cannot be made that small. The result reports the actual size." },
+      { q: "Will compression remove searchable text?", a: "Structural optimization does not rasterize pages. Image-based output removes searchable text, links, forms and digital signatures; use it only if acceptable. Rewriting signed PDFs can also invalidate signatures." },
+      { q: "What is the maximum input file size?", a: "This compressor accepts PDFs up to 50 MB. Processing speed depends on device memory and document complexity." },
+      { q: "Are my PDFs uploaded?", a: "No. Compression takes place locally in your browser." },
+    ],
+    conclusion: "Choose a compression method and target size, then review the actual result. No target is guaranteed, and small image-based PDFs may be hard to read.",
   }),
   split: (base) => ({
     h1: "Split PDF — Extract Pages from PDF Online Free",
