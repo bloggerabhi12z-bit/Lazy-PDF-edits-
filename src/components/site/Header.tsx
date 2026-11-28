@@ -6,6 +6,7 @@ const AuthDialog = lazy(() => import("@/components/site/AuthDialog").then(m => (
 import { useAuth } from "@/components/site/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
+import { applyTheme, readTheme, saveTheme, resolveTheme, THEME_STORAGE_KEY } from "@/lib/site-theme";
 
 export function Header() {
   const { user } = useAuth();
@@ -14,18 +15,26 @@ export function Header() {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    let saved: string | null = null;
-    try { saved = localStorage.getItem("lazy-pdf-theme"); } catch { /* storage may be unavailable */ }
-    const enabled = saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", enabled);
-    setDark(enabled);
+    const sync = () => {
+      const theme = readTheme();
+      applyTheme(theme);
+      setDark(theme === "dark");
+    };
+    sync();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
+      const theme = resolveTheme(event.newValue);
+      applyTheme(theme);
+      setDark(theme === "dark");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const toggleTheme = () => {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    try { localStorage.setItem("lazy-pdf-theme", next ? "dark" : "light"); } catch { /* theme still works */ }
-    setDark(next);
+    const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+    saveTheme(next);
+    setDark(next === "dark");
   };
 
   const signOut = async () => {
@@ -57,7 +66,7 @@ export function Header() {
             <a href="/#faq" className="text-muted-foreground transition hover:text-foreground">FAQ</a>
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"} title={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
             {user ? (
               <>
                 <Button asChild variant="outline"><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link></Button>
@@ -65,7 +74,10 @@ export function Header() {
               </>
             ) : <Button variant="action" onClick={() => setAuthOpen(true)}><UserRound className="mr-2 h-4 w-4" />Sign in</Button>}
           </div>
-          <Button className="h-11 w-11 md:hidden" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen} aria-controls="mobile-navigation">{menuOpen ? <X /> : <Menu />}</Button>
+          <div className="flex shrink-0 items-center gap-1 md:hidden">
+            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"} title={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</Button>
+            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen} aria-controls="mobile-navigation">{menuOpen ? <X /> : <Menu />}</Button>
+          </div>
         </div>
         {menuOpen && (
           <div id="mobile-navigation" className="max-h-[70dvh] overflow-y-auto border-t border-border bg-background px-4 py-3 md:hidden">
@@ -75,7 +87,6 @@ export function Header() {
               <a href="/#pricing" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Pricing</a>
               <a href="/#faq" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">FAQ</a>
               {user ? <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Dashboard</Link> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary">Sign in</button>}
-              <button onClick={toggleTheme} className="rounded-xl px-3 py-3 text-left hover:bg-secondary">{dark ? "Light theme" : "Dark theme"}</button>
             </nav>
           </div>
         )}
