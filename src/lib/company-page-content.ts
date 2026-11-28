@@ -40,43 +40,36 @@ Have thoughts, feedback, or a tool you wish existed? We'd love to hear from you 
 
 export const CONTACT_US = `# Contact Us
 
-We'd love to hear from you — whether it's a question, feedback, a bug report, or a partnership idea.
+Need help with Lazy PDF? Contact us directly for technical support, feedback, accessibility concerns, privacy questions or business inquiries.
 
-## General inquiries
+## Email support
 
-**Email:** [email protected]
+[**Email Lazy PDF — bloggerabhi12z@gmail.com**](mailto:bloggerabhi12z@gmail.com)
 
-We aim to respond within 1–2 business days.
+No account or form is required to contact us. If the email link does not open your mail app, copy the address into your preferred email service.
 
-## Support
+## Report a problem with a PDF tool
 
-Having trouble with a tool or found something that doesn't work as expected? Let us know at **[email protected]**.
+To help us investigate, include:
 
-To help us help you faster, please include:
+- The tool name and page URL
+- Your device, operating system and browser
+- What you expected to happen and what happened instead
+- Any error message, approximate file size or page count, if relevant
 
-- The tool you were using (for example, Merge PDF or PDF to Word)
-- Your browser and operating system
-- A brief description of what happened
+Please do not send private PDFs, identity documents, payment details, passwords or other confidential information. If you share a screenshot, remove sensitive information first. A small, non-confidential sample can be helpful when a problem is difficult to reproduce.
 
-## Security issues
+## Privacy and security
 
-Found a potential security vulnerability? Please report it responsibly to **[email protected]**. See our [Security](/security) page for more on responsible disclosure.
+For privacy requests or responsible security reports, use the email above. Read our [Privacy Policy](/privacy-policy) and [Security](/security) page for more information.
 
-## Privacy questions
+## Business and partnerships
 
-For questions about how we handle data, or to exercise your privacy rights, email **[email protected]**.
+For media, partnership or general inquiries, use the same email address and include a short description of your request.
 
-## Press & partnerships
+## Quick help
 
-For media inquiries or partnership proposals, see our [Press](/press) page or reach out to **[email protected]**.
-
-## Follow us
-
-**Twitter/X:** [@lazypdf](https://twitter.com/lazypdf)
-
----
-
-*Lazy PDF — a calmer way to work with PDFs. Most tools run in your browser; server-assisted tools and cloud imports are exceptions.*`;
+You can also [browse all PDF tools](/tools), read our [document guides](/blog), or find tips on each tool's page. All available tools remain free to use within their stated limits.`;
 
 export const SECURITY = `# Security
 
@@ -105,11 +98,11 @@ Our website and application are served over HTTPS/TLS, so any data that does tra
 
 ## Responsible disclosure
 
-If you believe you've found a security vulnerability in Lazy PDF, please report it to **[email protected]**. Include steps to reproduce, the affected URL, and your browser or operating system so we can investigate quickly. Please give us a reasonable window to address the issue before public disclosure.
+If you believe you've found a security vulnerability in Lazy PDF, please report it to **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)**. Include steps to reproduce, the affected URL, and your browser or operating system so we can investigate quickly. Please give us a reasonable window to address the issue before public disclosure.
 
 ## Questions
 
-For anything else related to security, reach out via our [Contact Us](/contact) page or email **[email protected]**.`;
+For anything else related to security, reach out via our [Contact Us](/contact) page or email **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)**.`;
 
 export const PRIVACY_POLICY = `# Privacy Policy
 
@@ -137,13 +130,17 @@ Cloud-link imports are currently unavailable on Cloudflare hosting. You can down
 
 ### d) Usage and device data
 
-We use Google Analytics to understand page visits and usage. Google and our hosting providers may process technical information such as device or browser characteristics, IP addresses, approximate location, page URLs and cookie or device identifiers, depending on the service and settings. See [how Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites). Cloudflare delivers the website, and server-assisted Office conversions use a Render-hosted conversion service.
+We use Google Analytics to understand page visits and usage only after you opt in through our privacy choices. You can decline or change your analytics choice using the Privacy choices button in the footer. Declining does not affect access to the PDF tools. Google and our hosting providers may process technical information such as device or browser characteristics, IP addresses, approximate location, page URLs and cookie or device identifiers, depending on the service and settings. See [how Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites). Cloudflare delivers the website, and server-assisted Office conversions use a Render-hosted conversion service.
 
 ### e) Cookies
 
 We use cookies, browser storage and similar technologies as described in our [Cookies Policy](/cookies).
 
-### f) Planned advertising
+### f) Contact messages
+
+If you contact us by email, we receive your email address and the information you choose to send. We use it to respond, investigate reported issues and handle your request. Please do not send sensitive documents or credentials. Emails are processed through our email provider, Gmail, and retained as needed to handle the inquiry and meet applicable obligations.
+
+### g) Planned advertising
 
 Lazy PDF intends to use Google AdSense to help fund its free tools. Advertising is not enabled by this policy update. If activated, Google and third-party vendors may use cookies, web beacons, IP addresses and other identifiers to serve, measure and help prevent fraud in advertising. Cookies may be used to show ads based on visits to this and other websites. You can manage personalized Google advertising through [My Ad Center](https://myadcenter.google.com/) and learn more about [Google's advertising technologies](https://policies.google.com/technologies/ads). Where required, we will provide appropriate consent choices before enabling advertising, including a Google-certified consent management platform for applicable regions. We do not intend to use uploaded document contents, file names or document previews for advertising or send them as ad-targeting information.
 
@@ -174,7 +171,7 @@ We use industry-standard measures, including encryption in transit (HTTPS/TLS), 
 
 ## 7. Your rights and choices
 
-Depending on your location, you may have rights to access, correct, export, or delete your personal information, or to object to or restrict certain processing. To exercise these rights, contact us at **[email protected]**.
+Depending on your location, you may have rights to access, correct, export, or delete your personal information, or to object to or restrict certain processing. To exercise these rights, contact us at **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)**.
 
 ## 8. Children's privacy
 
@@ -190,7 +187,7 @@ We may update this Privacy Policy from time to time. If we make material changes
 
 ## 11. Contact us
 
-Questions about this Privacy Policy? Reach us at **[email protected]** or visit our [Contact Us](/contact) page.`;
+Questions about this Privacy Policy? Reach us at **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)** or visit our [Contact Us](/contact) page.`;
 
 export const COOKIES = `# Cookies Policy
 
@@ -208,7 +205,7 @@ Cookies are small text files stored on your device when you visit a website. The
 
 **Preference cookies** remember choices such as display settings so you do not have to reset them on every visit.
 
-**Analytics cookies** and similar identifiers, including those used by Google Analytics, help measure which pages and tools are used.
+**Analytics cookies** and similar identifiers, including those used by Google Analytics, help measure which pages and tools are used. Google Analytics is loaded only after you choose to allow it. We store your choice in browser storage so we do not ask on every page.
 
 **Advertising cookies (planned):** If Google AdSense is enabled, Google and third-party vendors may use cookies and similar identifiers to deliver and measure ads, prevent abuse, and personalize advertising according to applicable consent and preferences. Advertising is not activated by this policy update.
 
@@ -219,6 +216,8 @@ We do **not** use cookies to read or store the contents of files you process wit
 Third-party services, including Google Analytics and our account and hosting providers, may use cookies or similar storage. If advertising is enabled, Google and advertising partners may also use these technologies. Read [Google's partner-site privacy explanation](https://policies.google.com/technologies/partner-sites) and manage personalized ads through [My Ad Center](https://myadcenter.google.com/). Where required, we will provide a suitable advertising consent mechanism before activation. Browser storage also keeps local preferences and may retain editor drafts.
 
 ## 4. Managing cookies
+
+Use the **Privacy choices** button in the website footer to allow or decline optional Google Analytics. You can change your choice at any time, without losing access to the PDF tools. If you decline after previously allowing analytics, we disable Google Analytics and attempt to remove its first-party cookies. Advertising consent will be handled separately by a certified CMP before ads are enabled.
 
 You can control or delete cookies through your browser settings. Most browsers let you view and delete stored cookies, block third-party cookies, block cookies from specific sites, block all cookies, or delete cookies when you close the browser.
 
@@ -235,7 +234,7 @@ We may update this Cookies Policy to reflect changes in our practices or for leg
 
 ## 6. Contact us
 
-Questions about our use of cookies? Reach us at **[email protected]** or visit our [Contact Us](/contact) page.`;
+Questions about our use of cookies? Reach us at **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)** or visit our [Contact Us](/contact) page.`;
 
 export const PRESS = `# Press
 
@@ -256,11 +255,11 @@ Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressin
 
 ## Brand assets
 
-Logos, icons, and screenshots are available on request. Please reach out to **[email protected]** and we'll send an up-to-date media kit.
+Logos, icons, and screenshots are available on request. Please reach out to **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)** and we'll send an up-to-date media kit.
 
 ## Media inquiries
 
-For interviews, comments, or additional information for a story, contact **[email protected]**. We're happy to speak to reporters and creators writing about document privacy, productivity tools, or browser-based software.
+For interviews, comments, or additional information for a story, contact **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)**. We're happy to speak to reporters and creators writing about document privacy, productivity tools, or browser-based software.
 
 ## In the news
 
@@ -286,7 +285,7 @@ You must be at least 13 years old, or the minimum age of digital consent in your
 
 ## 3. Accounts
 
-Creating an account is optional. Synced activity and favorites are currently unavailable on Cloudflare hosting. You are responsible for maintaining the confidentiality of your credentials and for activity under your account. Notify us at **[email protected]** if you suspect unauthorized use.
+Creating an account is optional. Synced activity and favorites are currently unavailable on Cloudflare hosting. You are responsible for maintaining the confidentiality of your credentials and for activity under your account. Notify us at **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)** if you suspect unauthorized use.
 
 ## 4. Your content
 
@@ -341,4 +340,4 @@ These Terms are governed by the laws of India, without regard to conflict-of-law
 
 ## 15. Contact us
 
-Questions about these Terms? Reach us at **[email protected]** or visit our [Contact Us](/contact) page.`;
+Questions about these Terms? Reach us at **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)** or visit our [Contact Us](/contact) page.`;

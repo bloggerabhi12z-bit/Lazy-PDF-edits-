@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PRIVACY_SETTINGS_EVENT } from "@/lib/privacy-consent";
 
 const toolGroups = [
   { title: "Organize", links: [{ label: "Merge PDF", href: "/merge-pdf" }, { label: "Split PDF", href: "/split-pdf" }, { label: "Extract pages", href: "/extract-pdf-pages" }, { label: "Rotate PDF", href: "/rotate-pdf" }] },
@@ -32,7 +33,7 @@ export function Footer() {
 
         <div className="mt-10 grid gap-8 border-t border-border pt-7 md:grid-cols-2">
           <FooterLinks title="Company" links={companyLinks} />
-          <FooterLinks title="Legal" links={legalLinks} />
+          <div><FooterLinks title="Legal" links={legalLinks} /><button type="button" className="mt-4 min-h-11 text-left text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-signal" onClick={() => window.dispatchEvent(new Event(PRIVACY_SETTINGS_EVENT))}>Privacy choices</button></div>
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
