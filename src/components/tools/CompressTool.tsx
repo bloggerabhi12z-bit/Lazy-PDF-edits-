@@ -83,8 +83,9 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
 
 export function CompressTool() {
   const [file, setFile] = useState<File | null>(null);
+  const [mode, setMode] = useState<"high" | "balanced" | "extreme">("balanced");
   const [raster, setRaster] = useState(false);
-  const [level, setLevel] = useState(1);
+  const level = 1;
   const [target, setTarget] = useState("");
   const [unit, setUnit] = useState("KB");
   const [busy, setBusy] = useState(false);
@@ -97,7 +98,7 @@ export function CompressTool() {
   function select(next: File | null) {
     if (running.current) return;
     if (next && (next.size === 0 || next.size > 50 * 1024 * 1024)) { toast.error("Select a non-empty PDF up to 50 MB."); return; }
-    setFile(next); clearOutput(); setTarget(""); setRaster(false); setLevel(1);
+    setFile(next); clearOutput(); setTarget(""); setRaster(false); setMode("balanced");
   }
   function checkCancelled() {
     if (cancelRequested.current) throw new Error("Compression cancelled.");
@@ -122,8 +123,9 @@ export function CompressTool() {
       const optimized = await source.save({ useObjectStreams: true, addDefaultPage: false });
       if (optimized.byteLength < best.byteLength) best = optimized;
       checkCancelled();
-      const smartLimit = targetBytes || Math.floor(original.byteLength * 0.5);
-      for (const [quality, maxSide] of [[0.85, 2400], [0.75, 1800], [0.6, 1400]]) {
+      const smartLimit = targetBytes || Math.floor(original.byteLength * (mode === "extreme" ? 0.25 : 0.5));
+      const presets = mode === "high" ? [[0.92, 3200]] : mode === "balanced" ? [[0.85, 2400], [0.75, 1800], [0.6, 1400]] : [[0.65, 1600], [0.45, 1200], [0.3, 900]];
+      for (const [quality, maxSide] of presets) {
         if (best.byteLength <= smartLimit) break;
         try {
           const candidate = await optimizeEmbeddedImages(original, quality, maxSide, checkCancelled, setProgress);
@@ -138,7 +140,7 @@ export function CompressTool() {
         try {
           const pdf = await loadPdf(file);
           try {
-            await searchCompression(level, targetBytes, async (index) => {
+            await searchCompression(level, targetBytes || smartLimit, async (index) => {
               const preset = compressionProfiles[index];
               const output = await PDFDocument.create();
               for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -165,7 +167,7 @@ export function CompressTool() {
                 fitted = { bytes, profile: index };
               }
             });
-          } finally { await pdf.destroy(); }
+          } finally { try { await pdf.destroy(); } catch { /* Best-effort cleanup. */ } }
         } catch (error) {
           if (cancelRequested.current) throw error;
           rasterFailed = true;
@@ -203,18 +205,21 @@ export function CompressTool() {
           <p className="mt-2 text-xs text-muted-foreground">We aim for a file at or below this limit, not an exact byte count. 1 KB = 1024 bytes.</p>
         </div>
         <fieldset className="space-y-2" disabled={busy}>
-          <legend className="mb-2 text-sm font-medium">Compression method</legend>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 sm:p-4">
-            <input className="mt-1 h-4 w-4 shrink-0" type="radio" name="compression-method" checked={!raster} onChange={() => { setRaster(false); clearOutput(); }} />
-            <span><strong className="block text-sm">Smart compression — preserve searchable text (recommended)</strong><span className="text-sm text-muted-foreground">Optimize PDF structure and supported embedded images without rasterizing pages. Image quality may decrease; savings depend on the document. Rewriting a digitally signed PDF can invalidate signatures.</span></span>
-          </label>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 sm:p-4">
-            <input className="mt-1 h-4 w-4 shrink-0" type="radio" name="compression-method" checked={raster} onChange={() => { setRaster(true); clearOutput(); }} />
-            <span><strong className="block text-sm">Stronger compression — allow image-based output</strong><span className="text-sm text-muted-foreground">If needed, convert every page to an image. This removes searchable text, links, interactive forms and digital signatures. Very small targets can make text unreadable.</span></span>
-          </label>
+          <legend className="mb-2 text-sm font-medium">Compression level</legend>
+          {([
+            ["high", "High quality", "Lighter image compression to retain more detail."],
+            ["balanced", "Recommended", "Balance file size and image quality while keeping searchable text."],
+            ["extreme", "Extreme compression", "Reduce embedded image quality more aggressively for smaller files."],
+          ] as const).map(([value, label, detail]) => <label key={value} className={"flex cursor-pointer items-start gap-3 rounded-xl border p-3 sm:p-4 " + (mode === value ? "border-signal bg-signal-soft/20" : "border-border")}>
+            <input className="mt-1 h-4 w-4 shrink-0 accent-signal" type="radio" name="compression-level" checked={mode === value} onChange={() => { setMode(value); setRaster(false); clearOutput(); }} />
+            <span><strong className="block text-sm">{label}</strong><span className="text-sm text-muted-foreground">{detail}</span></span>
+          </label>)}
+          <p className="text-xs text-muted-foreground">All levels preserve searchable text by default. Rewriting signed PDFs may invalidate signatures. Results depend on document content.</p>
+          {mode === "extreme" && <label className="flex items-start gap-3 rounded-xl border border-border p-3">
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={raster} onChange={e => { setRaster(e.target.checked); clearOutput(); }} />
+            <span className="text-sm"><strong className="block">Allow image-only output for additional savings</strong>May remove searchable text, links, form fields and signatures. Small text can become unreadable.</span>
+          </label>}
         </fieldset>
-        {raster && <label className="block text-sm font-medium">Starting image quality<select className="mt-2 block min-h-11 w-full rounded-lg border border-border bg-background p-2" value={level} disabled={busy} onChange={e => { setLevel(Number(e.target.value)); clearOutput(); }}>{compressionProfiles.slice(0, 3).map((preset, i) => <option key={preset.label} value={i}>{preset.label}</option>)}</select><span className="mt-2 block text-xs font-normal text-muted-foreground">{target.trim() ? "Target-size mode automatically tries lower resolution and JPEG quality when needed, down to 24 DPI." : "Without a target, only your selected image quality is tried."}</span></label>}
-        {target.trim() && !raster && <p className="text-sm text-muted-foreground">Need a much smaller file? Select stronger compression if image-based output is acceptable.</p>}
         {progress && <p role="status" className="text-sm">{progress}</p>}
         <div className="flex flex-wrap gap-2">
           <Button variant="action" size="xl" className="w-full sm:w-auto" disabled={busy} onClick={compress}>{busy ? "Compressing…" : "Compress PDF"}</Button>
@@ -229,7 +234,7 @@ export function CompressTool() {
           {result.target > 0 && <div><p className="text-xs text-muted-foreground">Requested limit</p><p className="font-semibold">{formatBytes(result.target)}</p></div>}
         </div>
         <p className="text-sm">{(100 * (result.original - result.size) / result.original).toFixed(1)}% saved · {result.profile === null ? "Non-rasterized output" : "Image-based output, " + compressionProfiles[result.profile].dpi + " DPI"}</p>
-        {missed && <p className="text-sm text-muted-foreground">{!result.rasterAllowed ? "Try stronger compression if losing searchable text and interactive features is acceptable." : "The available result exceeds your requested limit. Try a larger target or split the document if your upload service accepts multiple files."}</p>}
+        {missed && <p className="text-sm text-muted-foreground">{!result.rasterAllowed ? "Try Extreme compression, or explicitly allow image-only output if losing searchable text and interactive features is acceptable." : "The available result exceeds your requested limit. Try a larger target or split the document if your upload service accepts multiple files."}</p>}
         {result.size === result.original && <p className="text-sm text-muted-foreground">No smaller output was found. The original file is available to download.</p>}
         {result.rasterFailed && <p className="text-sm text-muted-foreground">Image-based compression could not finish. The best available result is shown.</p>}
         {result.profile !== null && <p className="text-sm text-muted-foreground">Review readability in the preview below before downloading, especially if small text is important.</p>}
