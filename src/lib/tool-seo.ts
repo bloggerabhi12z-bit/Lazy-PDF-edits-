@@ -148,6 +148,34 @@ function lower(s: string) {
 type OverrideFn = (base: ToolSeo, tool: ToolMeta) => Partial<ToolSeo>;
 
 const OVERRIDES: Record<string, OverrideFn> = {
+  rotate: () => ({
+    h1: "Rotate PDF Online Free",
+    metaTitle: "Rotate PDF Online Free – Fix Sideways PDF Pages | Lazy PDF",
+    metaDescription: "Rotate PDF pages by 90°, 180° or 270° online for free. Fix sideways or upside-down documents and save a corrected PDF without uploading your file.",
+    intro: "Fix sideways scans and upside-down PDF documents by rotating pages 90°, 180° or 270°. Lazy PDF processes the document in your browser without uploading it. Download a corrected copy and check its orientation before sharing or printing.",
+    benefits: [{ title: "Private processing", body: "Your document is processed locally in your browser." }, { title: "Permanent rotation", body: "Save a corrected PDF rather than temporarily rotating the view in a reader." }],
+    features: ["90°, 180° and 270° rotation", "Browser-based processing", "Download a corrected PDF"],
+    howTo: [{ name: "Select a PDF", text: "Open the document you want to rotate." }, { name: "Choose rotation", text: "Select the angle needed to correct the page orientation." }, { name: "Download", text: "Save the rotated PDF and check the pages." }],
+    useCases: [{ title: "Correct sideways scans", body: "Turn scanned documents upright before sending or printing them." }],
+    tips: ["Keep your original PDF.", "Check the result in a PDF reader before sharing."],
+    problems: [{ problem: "PDF is password protected", solution: "Unlock the document with its known password before rotating it." }],
+    faqs: [{ q: "How can I rotate a PDF online for free?", a: "Select your PDF, choose the rotation angle and download the corrected document." }, { q: "Does rotating a PDF permanently save the orientation?", a: "The downloaded copy saves the rotation, unlike rotating the view in a PDF reader." }, { q: "Can I rotate a PDF without uploading it?", a: "Yes. This tool processes the selected PDF locally in your browser." }],
+    conclusion: "Correct the orientation of your PDF and download a new copy without sending the document to a server.",
+  }),
+  flatten: () => ({
+    h1: "Flatten PDF Online Free",
+    metaTitle: "Flatten PDF Online Free – Flatten PDF Forms | Lazy PDF",
+    metaDescription: "Flatten interactive PDF form fields into regular page content for free. Save completed forms as a PDF copy with non-editable fields, locally in your browser.",
+    intro: "Flatten a completed PDF form to turn interactive form field values into regular page content. This is useful when sharing a filled form that recipients should not accidentally change. Processing takes place locally in your browser. This tool is not a security lock or a way to flatten every type of annotation.",
+    benefits: [{ title: "Preserve filled values", body: "Convert supported interactive form fields into page content." }, { title: "Private processing", body: "The selected PDF is processed locally." }],
+    features: ["Flatten supported PDF form fields", "Browser-based processing", "Download a separate PDF copy"],
+    howTo: [{ name: "Select a completed PDF form", text: "Save the form with its intended values before opening it." }, { name: "Flatten form fields", text: "Run the flattening tool to convert supported fields into page content." }, { name: "Download and review", text: "Verify the displayed values in the resulting PDF." }],
+    useCases: [{ title: "Share completed forms", body: "Create a copy with form fields that cannot be edited as interactive fields." }],
+    tips: ["Keep the editable original if you may need to change form values later.", "Check the exported file before submitting it."],
+    problems: [{ problem: "The form is not flattened as expected", solution: "Check that the PDF contains supported interactive form fields; other annotations and form technologies may not be supported." }],
+    faqs: [{ q: "What does flattening a PDF mean?", a: "In this tool, it means converting interactive form fields into regular page content." }, { q: "Can I edit a flattened PDF?", a: "Flattened form fields are no longer interactive, but PDF editing software may still modify page content." }, { q: "Is flattening the same as password protection?", a: "No. Flattening fields does not encrypt the document or prevent all editing." }],
+    conclusion: "Flatten supported PDF form fields before sharing, and retain the original editable form.",
+  }),
   merge: (base) => ({
     h1: "Merge PDF Files Online — Free PDF Merger",
     metaTitle: "Merge PDF Online Free — Combine PDFs In-Browser | Lazy PDF",
