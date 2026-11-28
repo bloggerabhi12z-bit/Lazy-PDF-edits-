@@ -10,7 +10,7 @@ We wanted something different: a PDF toolkit that respects your time and your fi
 
 **Privacy shouldn't be a premium feature.** Your documents often contain sensitive information — contracts, IDs, financial records, and personal notes. Lazy PDF's core tools run locally, right in your browser.
 
-**Fast means fast.** No queues or processing spinners while your file sits in line behind everyone else's. Most jobs finish in seconds, on your own device.
+**Local-first when possible.** Local tools avoid document upload delays. Processing time depends on your device and file complexity; server-assisted Office conversions may take longer.
 
 **Simple should stay simple.** Merge, split, compress, convert, and sign are everyday tasks. They shouldn't require an account, a credit card, or a tutorial.
 
@@ -22,7 +22,7 @@ Lazy PDF is a complete browser-based PDF workspace covering:
 - **Convert** — move between PDF, Office, image, HTML, EPUB, and text formats
 - **Finish securely** — sign, redact, protect, unlock, flatten, and watermark documents
 
-All of it is free to use, with no watermarks added to your output files.
+Available tools are free to use, subject to their stated file-size and processing limits. We do not add Lazy PDF branding to exports. Watermark tools add a watermark only when you choose to do so. Upcoming tools are labelled separately.
 
 ## Why it works everywhere
 
@@ -31,6 +31,10 @@ Lazy PDF runs in any modern browser, on desktop or mobile, with no downloads or 
 ## Our approach going forward
 
 We're a small, focused team building tools we'd want to use ourselves. As Lazy PDF grows, our commitment to local-first, private-by-design processing stays the same — we're adding more tools and formats, not more places for your files to travel through.
+
+## How we plan to keep the tools free
+
+We plan to support the service with clearly identifiable advertising on public informational pages, subject to advertising network approval. The tools will remain free to use at this stage. Advertisements should not be confused with upload, conversion or download controls, and documents should not be used for ad targeting. See our [Privacy Policy](/privacy-policy) and [Cookies Policy](/cookies) for more information.
 
 Have thoughts, feedback, or a tool you wish existed? We'd love to hear from you — visit our [Contact Us](/contact) page.`;
 
@@ -86,9 +90,10 @@ Most PDF tools process files locally. Word to PDF and Excel to PDF send Office f
 
 ## What this means in practice
 
-- **No upload queue.** Files aren't sent to a remote server for standard processing.
-- **No document storage.** We don't retain copies of the PDFs or files you work with.
-- **No silent retention.** Files imported via a shared Google Drive or Dropbox link are used only to complete your action and are not kept afterward.
+- **Local tools:** Document bytes are processed on your device, without an upload queue.
+- **Server-assisted tools:** Office conversions transmit files to a conversion service that uses temporary files and attempts cleanup after processing.
+- **Local drafts:** The editor can retain a draft in browser storage. Downloaded files remain on your device.
+- **Optional imports:** Cloud-link imports are currently unavailable on Cloudflare hosting.
 
 ## Account data
 
@@ -108,7 +113,7 @@ For anything else related to security, reach out via our [Contact Us](/contact) 
 
 export const PRIVACY_POLICY = `# Privacy Policy
 
-Last updated: August 3, 2026
+Last updated: November 28, 2026
 
 This Privacy Policy explains how Lazy PDF ("Lazy PDF," "we," "us," or "our") handles information when you use www.lazypdf.in (the "Service").
 
@@ -124,31 +129,36 @@ Standard local tool operations happen on your device. Server-assisted Office con
 
 ### b) Account information (optional)
 
-If you create an account, we collect the information needed to operate it, such as your email address and authentication details, along with activity metadata to power features like synced history and favorites.
+If you create an account, we process the information needed to authenticate it, such as your email address and authentication information, using Supabase. Synced history and favorites are currently unavailable on Cloudflare hosting.
 
 ### c) Files imported from third-party services
 
-If you import a file via Google Drive or Dropbox, we access it only to complete the action you requested. Shared-link imports are not retained after processing.
+Cloud-link imports are currently unavailable on Cloudflare hosting. You can download a file from your cloud storage provider and select it locally. If server-assisted imports are reintroduced, we will describe their processing and retention practices.
 
 ### d) Usage and device data
 
-Like most websites, we automatically collect limited technical data — such as browser type, device type, general location derived from IP address, and pages visited — through analytics tools to improve the Service.
+We use Google Analytics to understand page visits and usage. Google and our hosting providers may process technical information such as device or browser characteristics, IP addresses, approximate location, page URLs and cookie or device identifiers, depending on the service and settings. See [how Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites). Cloudflare delivers the website, and server-assisted Office conversions use a Render-hosted conversion service.
 
 ### e) Cookies
 
-We use cookies and similar technologies as described in our [Cookies Policy](/cookies).
+We use cookies, browser storage and similar technologies as described in our [Cookies Policy](/cookies).
+
+### f) Planned advertising
+
+Lazy PDF intends to use Google AdSense to help fund its free tools. Advertising is not enabled by this policy update. If activated, Google and third-party vendors may use cookies, web beacons, IP addresses and other identifiers to serve, measure and help prevent fraud in advertising. Cookies may be used to show ads based on visits to this and other websites. You can manage personalized Google advertising through [My Ad Center](https://myadcenter.google.com/) and learn more about [Google's advertising technologies](https://policies.google.com/technologies/ads). Where required, we will provide appropriate consent choices before enabling advertising, including a Google-certified consent management platform for applicable regions. We do not intend to use uploaded document contents, file names or document previews for advertising or send them as ad-targeting information.
 
 ## 3. How we use information
 
 - Operate and maintain the Service
-- Provide optional account features, including sync, favorites, and history
+- Provide optional account authentication and available account features
 - Monitor performance, diagnose issues, and improve our tools
 - Communicate about your account or policy updates
 - Detect, prevent, and address fraud, abuse, or security issues
+- If advertising is enabled, fund the service through advertising subject to applicable consent and privacy requirements
 
 ## 4. How we share information
 
-We do not sell your personal information. We may share limited information with service providers that help operate the Service, third-party integrations you choose to use, legal authorities when required by law, or a successor entity in the event of a merger, acquisition, or sale of assets.
+We may share information with service providers that help operate the Service (including Cloudflare, Render for Office conversion, Supabase for accounts and Google for analytics), third-party integrations you choose to use, legal authorities when required by law, or a successor entity in the event of a merger, acquisition, or sale of assets. If advertising is enabled, Google and advertising partners may receive the technical information described above for ad delivery and measurement. Privacy choices and applicable rights may vary by jurisdiction.
 
 ## 5. Data retention
 
@@ -184,7 +194,7 @@ Questions about this Privacy Policy? Reach us at **[email protected]** or visit 
 
 export const COOKIES = `# Cookies Policy
 
-Last updated: August 3, 2026
+Last updated: November 28, 2026
 
 This Cookies Policy explains how Lazy PDF uses cookies and similar technologies on www.lazypdf.in.
 
@@ -198,13 +208,15 @@ Cookies are small text files stored on your device when you visit a website. The
 
 **Preference cookies** remember choices such as display settings so you do not have to reset them on every visit.
 
-**Analytics cookies** help us understand which pages and tools are most popular so we can improve the Service.
+**Analytics cookies** and similar identifiers, including those used by Google Analytics, help measure which pages and tools are used.
+
+**Advertising cookies (planned):** If Google AdSense is enabled, Google and third-party vendors may use cookies and similar identifiers to deliver and measure ads, prevent abuse, and personalize advertising according to applicable consent and preferences. Advertising is not activated by this policy update.
 
 We do **not** use cookies to read or store the contents of files you process with our tools.
 
 ## 3. Third-party cookies
 
-Some cookies may be set by third-party services we use, such as analytics providers or embedded Google Drive and Dropbox integrations. These services have their own privacy and cookie practices.
+Third-party services, including Google Analytics and our account and hosting providers, may use cookies or similar storage. If advertising is enabled, Google and advertising partners may also use these technologies. Read [Google's partner-site privacy explanation](https://policies.google.com/technologies/partner-sites) and manage personalized ads through [My Ad Center](https://myadcenter.google.com/). Where required, we will provide a suitable advertising consent mechanism before activation. Browser storage also keeps local preferences and may retain editor drafts.
 
 ## 4. Managing cookies
 
@@ -229,7 +241,7 @@ export const PRESS = `# Press
 
 ## About Lazy PDF
 
-Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressing, converting, signing, and protecting documents without uploading files to a server. Most tools process files locally on the user's device, and the full toolkit is available at no cost with no watermarks.
+Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressing, converting, signing, and protecting documents. Most tools process files locally; Word and Excel conversion use a server. Available tools are free and do not add Lazy PDF branding to exports.
 
 **Website:** [www.lazypdf.in](https://www.lazypdf.in)  
 **Twitter/X:** [@lazypdf](https://twitter.com/lazypdf)
@@ -260,7 +272,7 @@ For general questions, visit our [Contact Us](/contact) page.`;
 
 export const TERMS = `# Terms & Conditions
 
-Last updated: August 3, 2026
+Last updated: November 28, 2026
 
 Please read these Terms & Conditions ("Terms") carefully before using www.lazypdf.in (the "Service"). By accessing or using the Service, you agree to be bound by these Terms. If you don't agree, please don't use the Service.
 
@@ -293,7 +305,7 @@ We may suspend or terminate access for anyone who violates these Terms.
 
 ## 6. Free service
 
-The core Lazy PDF toolkit is currently offered free of charge, with no watermarks added to output files. We may introduce paid tiers or features in the future and will provide clear notice before charges apply.
+Available Lazy PDF tools are currently offered free of charge, subject to published limits. We do not add Lazy PDF branding to exports. We plan to support the service with advertising, subject to approval and appropriate privacy controls. Users are not required to click advertisements to use tools or obtain a download. We may introduce paid features in the future only with clear notice before charges apply.
 
 ## 7. Third-party integrations
 

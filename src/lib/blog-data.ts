@@ -22,7 +22,7 @@ export const AUTHORS: BlogAuthor[] = [
   {
     slug: "lazy-pdf-team",
     name: "The Lazy PDF Team",
-    bio: "We build the fastest, most private PDF tools on the web. Everything runs in your browser — nothing is uploaded.",
+    bio: "We build local-first PDF tools and practical document guides. Most tools process files in the browser; Word and Excel conversion use a server.",
     role: "Product & Engineering",
   },
   {
