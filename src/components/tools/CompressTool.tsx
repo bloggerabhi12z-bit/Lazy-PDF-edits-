@@ -106,13 +106,22 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
     if (!(obj instanceof PDFRawStream) || obj.dict.get(key("Subtype")) !== key("Image")) continue;
     const d = obj.dict;
     if (masks.has(ref.toString())) continue;
-    if (["SMask", "Mask", "ImageMask", "Decode", "Alternates", "SMaskInData", "Matte", "F", "OC"].some(k => d.has(key(k)))) continue;
-    const color = d.get(key("ColorSpace"));
+    if (["Mask", "ImageMask", "Decode", "Alternates", "SMaskInData", "Matte", "F", "OC"].some(k => d.has(key(k)))) continue;
+    const color = d.lookup(key("ColorSpace"));
+    // ICC profiles with a compatible alternate space can be optimized only
+    // when retaining that original color space and channel count.
     const channels = color === key("DeviceRGB") ? 3 : color === key("DeviceGray") ? 1 : 0;
+    // Keep complex color-managed images intact; do not silently change colors.
+    const softMaskRef = d.get(key("SMask"));
+    const softMask = softMaskRef ? doc.context.lookup(softMaskRef) : undefined;
     const w = d.get(key("Width")), h = d.get(key("Height")), bits = d.get(key("BitsPerComponent"));
     if (!channels || !(w instanceof PDFNumber) || !(h instanceof PDFNumber) || !(bits instanceof PDFNumber) || bits.asNumber() !== 8) continue;
     const width = w.asNumber(), height = h.asNumber();
     if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || width * height > 12_000_000 || obj.getContents().length < 32768) continue;
+    // Preserve transparency by keeping the original soft mask and image
+    // dimensions. JPEG compression still substantially reduces RGB streams.
+    if (softMaskRef && (!(softMask instanceof PDFRawStream) ||
+      softMask.dict.get(key("Subtype")) !== key("Image"))) continue;
     const filterValue = d.lookup(key("Filter"));
     const filter = filterValue instanceof PDFArray && filterValue.size() === 1 ? filterValue.lookup(0) : filterValue;
     if (filter && filter !== key("FlateDecode") && filter !== key("DCTDecode")) continue;
@@ -147,7 +156,7 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
         }
         ctx.putImageData(pixels, 0, 0);
       }
-      const scale = Math.min(1, maxSide / Math.max(width, height));
+      const scale = softMaskRef ? 1 : Math.min(1, maxSide / Math.max(width, height));
       scaled.width = Math.max(1, Math.round(width * scale));
       scaled.height = Math.max(1, Math.round(height * scale));
       const dest = scaled.getContext("2d");
@@ -160,6 +169,7 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
         Type: "XObject", Subtype: "Image", Width: scaled.width, Height: scaled.height,
         ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "DCTDecode",
       });
+      if (softMaskRef) replacement.dict.set(key("SMask"), softMaskRef);
       doc.context.assign(ref, replacement);
       changed++;
       report("Optimized " + changed + " embedded image(s)…");
@@ -248,7 +258,7 @@ export function CompressTool() {
         }
       }
       checkCancelled();
-      if (raster && (!targetBytes || best.byteLength > targetBytes)) {
+      if (raster && best.byteLength > (targetBytes || smartLimit)) {
         try {
           const pdf = await loadPdf(file);
           try {
@@ -290,6 +300,9 @@ export function CompressTool() {
       // Prefer the least aggressive successful image profile, not just the smallest file.
       const fit = fitted as { bytes: Uint8Array; profile: number } | null;
       if (fit) { best = fit.bytes; bestProfile = fit.profile; }
+      const finalDoc = await PDFDocument.load(best, { updateMetadata: false });
+      if (finalDoc.getPageCount() !== source.getPageCount() || !finalDoc.getPageCount()) throw new Error("Output validation failed: page count changed.");
+      checkCancelled();
       setResult({ original: original.byteLength, size: best.byteLength, target: targetBytes, profile: bestProfile, rasterAllowed: raster, rasterFailed });
       downloadBlob(best, (best.byteLength < original.byteLength ? "lazy-pdf-compressed-" : "lazy-pdf-original-") + file.name);
       // Completion status is shown inline in the results panel.
@@ -327,9 +340,9 @@ export function CompressTool() {
             <span><strong className="block text-sm">{label}</strong><span className="text-sm text-muted-foreground">{detail}</span></span>
           </label>)}
           <p className="text-xs text-muted-foreground">All levels preserve searchable text by default. Rewriting signed PDFs may invalidate signatures. Results depend on document content.</p>
-          {mode === "extreme" && <label className="flex items-start gap-3 rounded-xl border border-border p-3">
+          {<label className="flex items-start gap-3 rounded-xl border border-border p-3">
             <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={raster} onChange={e => { setRaster(e.target.checked); clearOutput(); }} />
-            <span className="text-sm"><strong className="block">Allow image-only output for additional savings</strong>May remove searchable text, links, form fields and signatures. Small text can become unreadable.</span>
+            <span className="text-sm"><strong className="block">Allow image-only output for additional savings</strong>If the target is missed, try image-based compression automatically. This removes searchable text, links, form fields and signatures. Review small text before using the output.</span>
           </label>}
         </fieldset>
         {progress && <p role="status" className="text-sm">{progress}</p>}
