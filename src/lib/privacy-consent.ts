@@ -83,3 +83,36 @@ export function trackConsentedPage(pathname: string): void {
     page_referrer: "",
   });
 }
+
+
+export type ToolAnalyticsEvent = "file_selected" | "tool_started" | "tool_completed" | "tool_failed" | "tool_cancelled" | "tool_download_clicked" | "compression_completed";
+
+// Send only fixed event names and controlled tool identifiers. Do not pass file
+// names, document text, passwords, download URLs or arbitrary error messages.
+export function trackToolEvent(
+  event: ToolAnalyticsEvent,
+  toolSlug: string,
+  compression?: { savings: number; target: "met" | "missed" | "none"; output: "image_only" | "document"; mode: "high" | "balanced" | "extreme" },
+): void {
+  try {
+    if (typeof window === "undefined" || !initialized) return;
+    const w = window as GoogleWindow;
+    if (w.location.hostname !== "lazypdf.in" && w.location.hostname !== "www.lazypdf.in") return;
+    if (w[`ga-disable-${ANALYTICS_ID}`] || !w.gtag) return;
+    if (!/^[a-z0-9-]{1,60}$/.test(toolSlug)) return;
+    const params: Record<string, string | number> = {
+      tool_name: toolSlug,
+      send_to: ANALYTICS_ID,
+      page_location: w.location.origin + "/tools/" + toolSlug,
+      page_referrer: "",
+    };
+    if (event === "compression_completed" && compression) {
+      const savings = Math.max(0, Math.min(100, compression.savings));
+      params.savings_band = savings >= 90 ? "90_plus" : savings >= 75 ? "75_89" : savings >= 50 ? "50_74" : savings >= 10 ? "10_49" : "under_10";
+      params.target_status = compression.target;
+      params.output_method = compression.output;
+      params.compression_mode = compression.mode;
+    }
+    w.gtag("event", event, params);
+  } catch { /* Analytics must never interrupt document processing. */ }
+}

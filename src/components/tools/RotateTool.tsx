@@ -19,6 +19,7 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { trackToolEvent } from "@/lib/privacy-consent";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
@@ -176,6 +177,7 @@ export function RotateTool() {
 
   const applyRotation = useCallback(async () => {
     if (!file || !pdfDoc || busy || loading) return;
+    trackToolEvent("tool_started", "rotate");
     setBusy(true);
     try {
       const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
@@ -201,8 +203,10 @@ export function RotateTool() {
         url: URL.createObjectURL(blob),
         createdAt: Date.now(),
       });
+      trackToolEvent("tool_completed", "rotate");
       toast.success("Rotation applied successfully!");
     } catch (e) {
+      trackToolEvent("tool_failed", "rotate");
       toast.error(e instanceof Error ? e.message : "Rotation failed.");
     } finally {
       setBusy(false);
@@ -256,6 +260,7 @@ export function RotateTool() {
               a.href = URL.createObjectURL(result.blob);
               a.download = result.filename;
               a.click();
+              trackToolEvent("tool_download_clicked", "rotate");
               setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             }}
             className="w-full rounded-xl bg-signal text-white hover:bg-signal/90 sm:w-auto"

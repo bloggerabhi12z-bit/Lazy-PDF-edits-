@@ -3,6 +3,8 @@ import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { FileCheck2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { takeStagedFiles } from "@/lib/pending-files";
+import { getTool, getToolBySeoSlug } from "@/lib/tools-registry";
+import { trackToolEvent } from "@/lib/privacy-consent";
 
 interface DropZoneProps {
   onFiles: (files: File[]) => void;
@@ -14,13 +16,19 @@ interface DropZoneProps {
 
 const DEFAULT_MAX_SIZE = 200 * 1024 * 1024;
 
+function trackSelection() {
+  const parts = window.location.pathname.split("/").filter(Boolean);
+  const tool = parts.length === 1 ? getToolBySeoSlug(parts[0]) : parts.length === 2 && parts[0] === "tools" ? getTool(parts[1]) ?? getToolBySeoSlug(parts[1]) : undefined;
+  if (tool?.status === "ready") trackToolEvent("file_selected", tool.slug);
+}
+
 export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
   useEffect(() => {
     const staged = takeStagedFiles();
     if (!staged.length) return;
     const accepted = staged.filter(file => file.size > 0 && file.size <= maxSize && (!accept || Object.entries(accept).some(([mime, extensions]) => file.type === mime || (mime.endsWith("/*") && file.type.startsWith(mime.slice(0, -1))) || extensions.some(ext => file.name.toLowerCase().endsWith(ext.toLowerCase())))));
     if (accepted.length !== staged.length) toast.error("Some files were empty, unsupported, or exceeded this tool’s size limit.");
-    if (accepted.length) onFiles(multiple ? accepted : accepted.slice(0, 1));
+    if (accepted.length) { trackSelection(); onFiles(multiple ? accepted : accepted.slice(0, 1)); }
   }, [multiple, onFiles, accept, maxSize]);
 
   const handleRejected = (rejections: FileRejection[]) => {
@@ -34,7 +42,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
   };
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
-    onDropAccepted: onFiles,
+    onDropAccepted: (files) => { if (files.length) trackSelection(); onFiles(files); },
     onDropRejected: handleRejected,
     accept,
     multiple,

@@ -9,6 +9,7 @@ import { publishResult } from "@/lib/result-store";
 import { loadPdf, renderPdfPageToCanvas, canvasToBlob } from "@/lib/pdf-render";
 import { compressionProfiles } from "@/lib/compression-target";
 import { toast } from "sonner";
+import { trackToolEvent } from "@/lib/privacy-consent";
 
 type Result = { original: number; size: number; target: number; profile: number | null; rasterAllowed: boolean; rasterFailed: boolean };
 const quickTargets = [10, 50, 100, 200, 500, 1024];
@@ -287,6 +288,7 @@ export function CompressTool() {
       toast.error("Enter a positive target smaller than the original file."); return;
     }
     running.current = true;
+    trackToolEvent("tool_started", "compress");
     cancelRequested.current = false;
     setBusy(true); clearOutput(); setProgress("Optimizing document…");
     try {
@@ -381,8 +383,15 @@ export function CompressTool() {
       checkCancelled();
       setResult({ original: original.byteLength, size: best.byteLength, target: targetBytes, profile: bestProfile, rasterAllowed: raster, rasterFailed });
       downloadBlob(best, (best.byteLength < original.byteLength ? "lazy-pdf-compressed-" : "lazy-pdf-original-") + file.name);
+      trackToolEvent("tool_completed", "compress");
+      trackToolEvent("compression_completed", "compress", {
+        savings: 100 * (original.byteLength - best.byteLength) / original.byteLength,
+        target: targetBytes ? (best.byteLength <= targetBytes ? "met" : "missed") : "none",
+        output: bestProfile === null ? "document" : "image_only", mode,
+      });
       // Completion status is shown inline in the results panel.
     } catch (error) {
+      trackToolEvent(cancelRequested.current ? "tool_cancelled" : "tool_failed", "compress");
       if (cancelRequested.current) toast.info("Compression cancelled.");
       else toast.error(error instanceof Error ? error.message : "Compression failed.");
     } finally { running.current = false; setBusy(false); setProgress(""); }

@@ -8,6 +8,7 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ToolSeoContent } from "@/components/site/ToolSeoContent";
 import type { ToolMeta } from "@/lib/tools-registry";
 import { getToolSeo } from "@/lib/tool-seo";
+import { trackToolEvent } from "@/lib/privacy-consent";
 
 function DeferredResultPreview() {
   const result = useLastResult();
@@ -69,7 +70,9 @@ export function ToolShell({
           <span>{serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : tool.slug === "compress" ? "Local compression · PDF contents stay on your device. Input limit: 50 MB." : "Processing depends on the selected tool. Optional cloud imports use our server."}</span>
         </div>
 
-        <DeferredResultPreview />
+        <div onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest("a[download]")) trackToolEvent("tool_download_clicked", tool.slug);
+        }}><DeferredResultPreview /></div>
 
         <ToolSeoContent tool={tool} seo={seo} />
       </main>

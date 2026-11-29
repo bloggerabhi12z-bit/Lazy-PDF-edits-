@@ -7,6 +7,7 @@ import { downloadBlob } from "@/lib/download";
 import { publishResult } from "@/lib/result-store";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { trackToolEvent } from "@/lib/privacy-consent";
 
 export function FlattenTool() {
   const [file, setFile] = useState<File | null>(null);
@@ -17,6 +18,7 @@ export function FlattenTool() {
 
   async function run() {
     if (!file || busy) return;
+    trackToolEvent("tool_started", "flatten");
     setBusy(true);
     toast.dismiss("flatten-status");
     setNotice("");
@@ -30,6 +32,7 @@ export function FlattenTool() {
         const form = src.getForm();
         if (!form.getFields().length) {
           setNotice("This PDF has no interactive form fields to flatten. Choose Flatten entire PDF to create a visual, image-based copy instead.");
+          trackToolEvent("tool_failed", "flatten");
           return;
         }
         form.flatten();
@@ -61,8 +64,10 @@ export function FlattenTool() {
         }
       }
       downloadBlob(bytes, filename);
+      trackToolEvent("tool_completed", "flatten");
       toast.success("Flattened PDF ready.", { id: "flatten-status" });
     } catch (e) {
+      trackToolEvent("tool_failed", "flatten");
       setNotice(e instanceof Error ? e.message : "Flatten failed. Check the PDF and try again.");
       publishResult(null);
       toast.error("Could not flatten the PDF.", { id: "flatten-status" });
