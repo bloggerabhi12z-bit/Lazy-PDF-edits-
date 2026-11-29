@@ -5,6 +5,21 @@ import { POSTS } from "@/lib/blog-data";
 
 const BASE_URL = "https://www.lazypdf.in";
 
+// Dates of substantive tool updates, not build timestamps. Update only when
+// the page content or functionality actually changes.
+const TOOL_LASTMOD: Record<string, string> = {
+  "jpg-to-pdf": "2026-11-29",
+  "png-to-pdf": "2026-11-29",
+  "pdf-to-word": "2026-11-29",
+  "pdf-to-jpg": "2026-11-29",
+  "pdf-to-png": "2026-11-29",
+  "word-to-pdf": "2026-11-29",
+  "excel-to-pdf": "2026-11-29",
+  "compress-pdf": "2026-11-29",
+  "merge-pdf": "2026-11-29",
+  "split-pdf": "2026-11-29"
+};
+
 interface Entry {
   path: string;
   lastmod?: string;
@@ -18,7 +33,7 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
 
         const staticEntries: Entry[] = [
-          { path: "/", changefreq: "weekly", priority: "1.0" },
+          { path: "/", lastmod: "2026-11-29", changefreq: "weekly", priority: "1.0" },
           { path: "/tools", changefreq: "weekly", priority: "0.9" },
           { path: "/blog", changefreq: "weekly", priority: "0.8" },
           ...["/about", "/contact", "/security", "/privacy-policy", "/terms-and-conditions", "/cookies", "/press"].map(path => ({ path })),
@@ -28,6 +43,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         // there points to /{seoSlug}, so we don't emit duplicate URLs.
         const toolEntries: Entry[] = TOOLS.filter((t) => t.status === "ready").map((t) => ({
           path: `/${t.seoSlug}`,
+          lastmod: TOOL_LASTMOD[t.seoSlug],
           changefreq: "monthly",
           priority: "0.8",
         }));
@@ -39,7 +55,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           lastmod: p.updatedAt ?? p.publishedAt,
         }));
 
-        const all = [...staticEntries, ...toolEntries, ...blogEntries];
+        const all = [...new Map([...staticEntries, ...toolEntries, ...blogEntries].map(entry => [entry.path, entry])).values()];
 
         const urls = all
           .map((e) =>
