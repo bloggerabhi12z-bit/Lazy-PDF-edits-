@@ -17,7 +17,8 @@ const TOOL_LASTMOD: Record<string, string> = {
   "excel-to-pdf": "2026-11-29",
   "compress-pdf": "2026-11-29",
   "merge-pdf": "2026-11-29",
-  "split-pdf": "2026-11-29"
+  "split-pdf": "2026-11-29",
+  "edit-pdf": "2026-11-29"
 };
 
 interface Entry {

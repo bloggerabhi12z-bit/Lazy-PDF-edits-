@@ -567,18 +567,23 @@ Teachers handle massive amounts of digital paper. Using browser-based tools stre
   {
     slug: "how-to-fix-a-corrupted-pdf-file",
     title: "How to Fix a Corrupted or Broken PDF File",
-    excerpt: "What to do when Adobe Acrobat says 'This file is damaged and could not be repaired.'",
+    excerpt: "Try these steps to recover a damaged PDF, check interrupted downloads, repair minor structural errors and preserve any readable pages.",
     category: "pdf-tips",
     tags: ["corrupted pdf", "repair", "troubleshooting"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-08-27",
+    updatedAt: "2026-11-29",
     content: `## The source of corruption
 
 PDFs usually break due to interrupted downloads, failing hard drives, or bad email encoding. 
 
 ## Attempting a repair
 
-Sometimes, the file structure is just slightly malformed. You can often repair a PDF by forcing a new software engine to rebuild it. Try running the broken file through a tool like [Compress PDF](/compress-pdf) or [PDF to Word](/pdf-to-word). Our internal rendering engine will attempt to ignore the broken syntax and generate a fresh, clean file.`
+Start by keeping the original and downloading the file again from a trusted source. Try a different up-to-date viewer. If the file opens partly or has a minor structural problem, use [Repair PDF](/repair-pdf) to attempt a local parse and re-save. A repair cannot recreate missing bytes or guarantee that every page will survive.
+
+## Recover readable content
+
+If some pages are readable, try [Extract Pages](/extract-pdf-pages) or [PDF to Word](/pdf-to-word). Editable Word mode requires selectable text; visual mode preserves rendered page images instead. Check the result against any available original. If the file was encrypted, ask the sender for the correct password. Do not open unexpected documents from unknown sources.`
   },
   {
     slug: "how-to-convert-epub-to-pdf",
@@ -1013,65 +1018,35 @@ Understanding which category your document falls into helps you choose the right
   },
   {
     slug: "how-to-convert-powerpoint-to-pdf",
-    title: "How to Convert PowerPoint to PDF Without Losing Animations or Layout",
-    excerpt: "Turn your slide deck into a shareable, universally viewable PDF — and know exactly what you'll lose (and keep) in the process.",
+    title: "How to Convert PowerPoint to PDF: Layout, Text and Animations",
+    excerpt: "Learn how to export PPTX slides to a static PDF, preserve layout with PowerPoint's export, or extract slide text using LazyPDF.",
     category: "tutorials",
     tags: ["powerpoint to pdf", "presentations", "convert", "slides"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-11",
-    content: `## Why convert a presentation to PDF at all
+    updatedAt: "2026-11-29",
+    content: `## Choose the right conversion method
 
-PowerPoint files are built for editing and presenting live, with animations, transitions, and speaker notes attached. But once a deck is finalized, PDF is often the better format for actually *sharing* it — a PDF opens identically on any device, doesn't require PowerPoint or Keynote to view, can't accidentally be edited by the recipient, and is far smaller and easier to email than the original file, especially if the deck includes embedded video or high-resolution images.
+PDF is useful for sharing a presentation without requiring the recipient to have PowerPoint installed. Ordinary slide-to-PDF export is static: animations, transitions and embedded media playback are not preserved as in the original presentation. Keep your PPTX as the editable master.
 
-## What survives the conversion, and what doesn't
+## Preserve the appearance of your slides
 
-This is the part people are usually most curious about, and it's worth being upfront: converting to PDF flattens your presentation into a static document. Here's specifically what changes:
+1. Open the presentation in PowerPoint or another presentation editor that can render the original slides.
+2. Use its PDF export or print-to-PDF option. Choose full slides, handouts or notes pages as appropriate.
+3. Review every exported page, paying attention to fonts, charts, image placement and hidden or animated elements.
+4. If the PDF is too large, use [Compress PDF](/compress-pdf). Start with text-preserving compression and check the resulting readability.
 
-**What's preserved:**
-- All text, exactly as formatted
-- Images, charts, and graphics at their final rendered position
-- Slide layout, colors, and fonts (assuming fonts are embedded or standard)
-- The overall visual design of every slide
+## Extract slide text online with LazyPDF
 
-**What's lost:**
-- Animations and slide transitions — a PDF is static, so any build-in or fade effect just shows the final state of the slide
-- Embedded video and audio playback — these become either a blank space or a static thumbnail image
-- Slide-to-slide hyperlinked navigation logic beyond simple clickable links
-- Live-editable elements like charts linked to an external spreadsheet
-
-If your presentation relies heavily on video or animation to make its point, keep the original PowerPoint file for live presenting and use the PDF purely as a shareable leave-behind or printable handout.
-
-## Step-by-step conversion
-
-1. **Finalize your deck first.** Convert only once your slides are in their final state — editing after conversion means starting the conversion over.
-2. **Check for embedded fonts.** If your presentation uses a non-standard font that isn't installed on the machine doing the conversion, text can silently reflow or substitute. Sticking to widely available fonts avoids this entirely.
-3. **Convert in your browser.** Upload the file and export as PDF. Because the conversion happens locally, your slide content — which might include unreleased product plans or confidential financials — never leaves your device.
-4. **Review every slide before sending.** Scroll through the exported PDF and confirm charts, tables, and image placement all rendered as expected.
-
-## Tips for a clean result
-
-- **Avoid relying on animation-only reveals** for information the reader absolutely needs — if a build-in animation is the only way a key stat appears, it'll be missing from the static PDF version.
-- **Add slide numbers** before converting if your deck doesn't already have them — this makes it far easier for a recipient to reference "slide 14" in a follow-up email.
-- **Consider a "Notes Pages" export** if you want speaker notes visible in the PDF (useful for sending to someone who couldn't attend the live version of the presentation).
-- **Compress large decks** with [Compress PDF](/compress-pdf) if your final export is too large to email comfortably — this is especially common with decks full of high-resolution photography.
-
-## Common mistakes to avoid
-
-**Converting before the deck is finished.** Minor text tweaks after conversion require redoing the whole export — always treat conversion as the very last step.
-
-**Not checking how embedded video slides look.** These will show as a static frame in the PDF; if that frame happens to be an awkward mid-transition image, replace it with a clearer thumbnail before converting, or add a text note directing readers to a video link instead.
-
-**Ignoring slide size/aspect ratio mismatches.** A 16:9 deck converts cleanly to a widescreen PDF, but mixed aspect ratios within one deck can cause inconsistent margins in the PDF export.
+If you need the written content rather than the slide design, use [PowerPoint to PDF](/powerpoint-to-pdf). Select a PPTX file and export its extracted text into a PDF. This browser-based tool does not reconstruct the original slides, images, charts, fonts or layouts. It is useful for a quick text reference, not a design-faithful handout.
 
 ## Frequently asked questions
 
-**Will my presenter notes be included?** Only if you specifically choose to export with notes included — the default export typically shows just the slide content.
+**Can I preserve animations?** Not in an ordinary static PDF export. Share the original presentation or an appropriate video export when animation is essential.
 
-**Can I still edit the PDF afterward?** You can add annotations, page numbers, or a watermark using tools like [Edit PDF](/edit-pdf) or [Watermark PDF](/watermark-pdf), but the underlying slide content becomes a fixed image/text layer rather than editable slide objects.
+**Can I edit the converted slides?** Keep the original PPTX. LazyPDF's [PDF to PowerPoint](/pdf-to-powerpoint) makes slide images from PDF pages; it does not recreate the original editable objects.
 
-**What if I need to go back to an editable format later?** Keep your original .pptx file — a PDF-to-PowerPoint conversion using a tool like [PDF to PowerPoint](/pdf-to-powerpoint) can reconstruct editable text boxes, but it won't perfectly recreate every original design element, especially animations.
-
-A PDF export is the right move whenever your presentation needs to travel — attached to an email, uploaded to a portal, or archived for later reference — while your original PowerPoint file stays your working, editable master copy.`
+**Can I add page numbers to the exported PDF?** Yes, use [Add Page Numbers](/add-page-numbers-to-pdf) and inspect the placement before downloading.`
   },
   {
     slug: "compress-pdf-for-job-application-email",
@@ -1181,6 +1156,7 @@ A quick metadata check takes seconds and is a good habit before sending any docu
     tags: ["pdf to jpg", "instagram", "social media", "content repurposing"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-09-14",
+    updatedAt: "2026-11-29",
     content: `## Why PDFs make surprisingly good carousel source material
 
 If you've already written a guide, a mini-report, or a set of slides as a PDF, you've effectively done the hardest part of building an Instagram carousel: structuring information into discrete, sequential chunks. Instagram carousels reward exactly that format — a swipeable series of individual "slides," each making one clear point. Rather than starting from a blank design template, converting an existing PDF into individual images gives you a fast, low-effort way to repurpose content you've already created.
@@ -1188,7 +1164,7 @@ If you've already written a guide, a mini-report, or a set of slides as a PDF, y
 ## The core workflow
 
 1. **Design (or check) your PDF at the right proportions first.** Instagram carousels display best as square (1:1) or portrait (4:5) images. If your source PDF is a standard letter-size document (8.5 x 11), each exported image will come out as a tall rectangle that doesn't match Instagram's aspect ratio well — it's worth adjusting your source document's page size before exporting if you're building this specifically for social media, rather than repurposing an existing standard document as-is.
-2. **Convert each page to an image.** Use [PDF to JPG](/pdf-to-jpg) to export every page of your document as an individual JPG file, one image per page.
+2. **Convert each page to an image.** Use [PDF to JPG](/pdf-to-jpg), choose a target resolution and export a ZIP with one JPG per page. A one-page PDF can be downloaded directly as an image. Extract the ZIP before uploading your carousel.
 3. **Review the exported images in order.** Since Instagram carousels display in the order you upload them, keep your exported files clearly numbered (most tools export them as page-1, page-2, etc. automatically) so you upload them in the right sequence.
 4. **Upload to Instagram as a carousel post**, selecting all the exported images and confirming the order before publishing.
 
@@ -1221,11 +1197,15 @@ If you're working from a PDF that was originally designed as a standard report o
 
 **What image resolution should I export at?** Higher resolution is generally safer, since Instagram will compress images on upload regardless — exporting at a higher quality setting gives the platform more to work with before its own compression kicks in.
 
-**Can I convert just a few pages instead of the whole document?** Yes — most PDF-to-JPG tools let you select specific pages rather than exporting the entire file, which is useful if only part of a longer report is carousel-worthy.
+**Can I convert just a few pages instead of the whole document?** Yes. First use [Split PDF](/split-pdf) to select the pages or ranges you want, then convert that new PDF to JPG. This avoids exporting unrelated pages.
 
 **Do I need special software to build the PDF in the first place?** No — the source document can come from Word, Google Slides, Canva, or any tool that exports to PDF; the conversion step itself is what turns it into individual, uploadable images.
 
-This workflow works well specifically because it lets you write and design once, in a familiar document format, and get a second useful format out of the same effort.`
+This workflow works well specifically because it lets you write and design once, in a familiar document format, and get a second useful format out of the same effort.
+
+## Example: a six-page guide with four carousel slides
+
+If pages 2–5 contain the useful material, enter 2–5 in [Split PDF](/split-pdf). Open the resulting four-page PDF in [PDF to JPG](/pdf-to-jpg), choose a target resolution such as 216 DPI, download and extract the ZIP, then review the four numbered images in order. Rendering may be limited by device memory; crop or resize to the desired aspect ratio separately if needed.`
   },
   {
     slug: "pdf-workflow-for-freelancers-remote-work",
@@ -1494,11 +1474,12 @@ A little preparation before sending a file to print avoids the frustrating and c
   {
     slug: "common-pdf-error-messages-explained",
     title: "Common PDF Error Messages Explained (And How to Fix Them)",
-    excerpt: "'This file is damaged,' 'insufficient data,' 'cannot open'— here's what these frustrating PDF errors actually mean and how to resolve them.",
+    excerpt: "Fix common PDF errors such as damaged files, insufficient image data, missing fonts and password prompts with practical troubleshooting steps.",
     category: "pdf-tips",
     tags: ["pdf errors", "troubleshooting", "corrupted pdf"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-19",
+    updatedAt: "2026-11-29",
     content: `## Why PDF errors are so vague
 
 PDF error messages have a well-earned reputation for being unhelpful. "This file is damaged and could not be repaired" tells you something is wrong, but nothing about what, or what to do next. Most of these errors trace back to a small handful of underlying causes — understanding which one you're dealing with makes troubleshooting much faster.
@@ -1510,7 +1491,7 @@ PDF error messages have a well-earned reputation for being unhelpful. "This file
 **What to try:**
 - Re-download or re-request the file if possible — a fresh, complete copy resolves this instantly if the original download was simply incomplete.
 - If you only have the damaged copy, try opening it with a different PDF viewer, since some readers are more tolerant of minor structural issues than others.
-- Running the file through a conversion tool — for example, into [PDF to Word](/pdf-to-word) or back through [Compress PDF](/compress-pdf) — sometimes succeeds in extracting the readable content even when the original viewer refuses to open the file, since the conversion engine may parse around the specific broken section.
+- Try [Repair PDF](/repair-pdf) on a copy if the file is from a trusted source. It attempts to parse and re-save the structure; missing data cannot be recovered and success is not guaranteed. If readable pages remain, [PDF to Word](/pdf-to-word) may help recover selectable text or page images.
 
 ## "Insufficient data for an image"
 
@@ -1559,7 +1540,11 @@ PDF error messages have a well-earned reputation for being unhelpful. "This file
 
 **Why does the same file open fine on one device but not another?** This is usually a font availability or viewer-version difference — the file itself isn't necessarily different, just how each system interprets it.
 
-Most PDF errors aren't actually a dead end — they're just a sign that a different tool or approach is needed to get at the readable content underneath.`
+Most PDF errors aren't actually a dead end — they're just a sign that a different tool or approach is needed to get at the readable content underneath.
+
+## Quick troubleshooting tools
+
+Use [Unlock PDF](/unlock-pdf) only when you know the password and are authorized to remove it. Use [Compress PDF](/compress-pdf) for an otherwise readable file that is too large, or [Split PDF](/split-pdf) to work with a smaller page range. Keep the original and compare the exported pages. If a file is incomplete, ask the sender for a fresh copy rather than repeatedly trying conversions.`
   },
   {
     slug: "convert-pdf-to-google-docs-sheets",
@@ -1617,12 +1602,13 @@ Going through an intermediate Word or Excel conversion, rather than relying on G
   },
   {
     slug: "pdf-version-differences-explained",
-    title: "PDF Version Differences Explained: 1.4, 1.7, and 2.0",
-    excerpt: "PDF has quietly evolved through several major versions since it was created. Here's what actually changed, and whether it matters to you.",
+    title: "PDF 1.4 vs 1.7 vs 2.0: Versions and Compatibility",
+    excerpt: "Compare PDF 1.4, 1.7 and 2.0, learn how to check your PDF version, and understand compatibility, file size and archival requirements.",
     category: "pdf-tips",
     tags: ["pdf versions", "pdf format", "technical"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-21",
+    updatedAt: "2026-11-29",
     content: `## Why PDF has version numbers at all
 
 Most people never notice that PDF files have version numbers, because for everyday use it genuinely doesn't matter — a PDF from 2005 and a PDF created yesterday both just open and look correct. But under the hood, the PDF specification has evolved substantially since it was first introduced, adding capabilities that older versions simply didn't support. Understanding the broad strokes of that evolution helps explain occasional compatibility quirks, especially with older software or specialized industries like publishing and archiving.
@@ -1678,7 +1664,11 @@ Most PDF viewers display the version number somewhere in the Document Properties
 
 **Is PDF/A the same thing as a PDF version?** No — PDF/A is a separate, specialized standard focused specifically on long-term archiving, built on top of the underlying PDF version framework rather than being a version number itself.
 
-For nearly everyone, PDF version is trivia rather than something to actively manage — the format's backward compatibility is exactly why it's remained the universal standard for so long.`
+For nearly everyone, PDF version is trivia rather than something to actively manage — the format's backward compatibility is exactly why it's remained the universal standard for so long.
+
+## What to do if a PDF is incompatible
+
+Keep the original. Try a current PDF viewer first; if the file is malformed, use [Repair PDF](/repair-pdf) to attempt a structural rewrite. If the issue is file size rather than version, try [Compress PDF](/compress-pdf). Neither tool guarantees a specific PDF version or PDF/A compliance. For an institution that requires a particular version, use an exporter that explicitly supports that specification and validate the result before submitting.`
   },
   {
     slug: "how-to-batch-process-multiple-pdfs",
@@ -1800,6 +1790,7 @@ A disciplined, consistent approach to assembly, numbering, and redaction is what
     tags: ["protect pdf", "screenshot", "security", "privacy"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-09-24",
+    updatedAt: "2026-11-29",
     content: `## The question worth asking honestly
 
 If you're distributing a paid course, a confidential report, or proprietary research as a PDF, it's natural to wonder whether you can prevent someone from simply taking a screenshot of the page and sharing that image freely, bypassing whatever copy or print restrictions you've set. The honest, if slightly disappointing, answer is: not completely — and understanding exactly why helps you set realistic expectations and choose a sensible layer of protection rather than chasing an impossible guarantee.
@@ -1820,7 +1811,7 @@ While screenshot prevention isn't achievable, several genuinely useful protectio
 
 **Requiring a password to open the file**, which is the strongest practical layer — someone without the password can't view the content at all, screenshot or otherwise.
 
-**Watermarking every page** with the recipient's name or a unique identifier, using [Watermark PDF](/watermark-pdf). This doesn't prevent a screenshot, but it does mean that if a screenshot or leaked copy surfaces later, it's traceable back to a specific recipient — which is often a stronger practical deterrent than trying (and failing) to prevent the screenshot in the first place.
+**Watermarking every page** with the recipient's name or a unique identifier, using [Watermark PDF](/add-watermark-to-pdf). This doesn't prevent a screenshot, but it does mean that if a screenshot or leaked copy surfaces later, it's traceable back to a specific recipient — which is often a stronger practical deterrent than trying (and failing) to prevent the screenshot in the first place.
 
 ## A realistic, layered approach
 
@@ -1845,7 +1836,11 @@ While screenshot prevention isn't achievable, several genuinely useful protectio
 
 **What's the single most effective protection for genuinely sensitive content?** A password requirement combined with strict control over who receives that password is the strongest practical layer, since it controls access to the content at all, rather than trying to control what a legitimate viewer does with it once displayed.
 
-Setting realistic expectations about what digital protection can and can't achieve leads to a much more effective strategy than chasing a screenshot-proof guarantee that doesn't exist for any format.`
+Setting realistic expectations about what digital protection can and can't achieve leads to a much more effective strategy than chasing a screenshot-proof guarantee that doesn't exist for any format.
+
+## Which LazyPDF tools can help?
+
+[Protect PDF](/protect-pdf) adds an opening password; [Add Watermark](/add-watermark-to-pdf) adds a visible text overlay. These tools do not guarantee screenshot prevention or provide digital rights management. If you also flatten forms using [Flatten PDF](/flatten-pdf), remember that flattening does not encrypt a document or make it impossible to copy.`
   },
   {
     slug: "how-to-add-bookmarks-table-of-contents-pdf",
