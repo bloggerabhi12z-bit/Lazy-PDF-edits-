@@ -1,0 +1,130 @@
+import { test, expect, type Page } from "@playwright/test";
+import { PDFDocument, StandardFonts } from "pdf-lib";
+import JSZip from "jszip";
+import { Document, Packer, Paragraph } from "docx";
+
+const base = process.env.LAZY_PDF_TEST_URL || "http://localhost:5173";
+async function openTool(page: Page, slug: string) {
+  await page.goto(new URL("/" + slug, base).href);
+  await expect(page.locator("input[type=file]").first()).toBeAttached({timeout: 30000});
+}
+async function fixture(sizes: Array<[number, number]>) {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  sizes.forEach(([w,h],i) => pdf.addPage([w,h]).drawText("Regression page " + (i+1), {x: 20,y:h-40,font,size:12}));
+  return Buffer.from(await pdf.save());
+}
+async function output(page: Page) {
+  const a = page.locator("a[download]").first();
+  await expect(a).toBeAttached({timeout: 120000});
+  const url = await a.getAttribute("href");
+  if (!url?.startsWith("blob:")) throw new Error("Expected locally available output");
+  return Buffer.from(await page.evaluate(async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer())), url));
+}
+async function selectPdf(page: Page, bytes: Buffer, name = "fixture.pdf") {
+  await page.locator("input[type=file]").first().setInputFiles({name,mimeType:"application/pdf",buffer:bytes});
+}
+
+test("priority tools have canonical homepage links", async ({page}) => {
+  await page.goto(base);
+  for (const slug of ["jpg-to-pdf","pdf-to-word","pdf-to-jpg","merge-pdf","word-to-pdf","excel-to-pdf","compress-pdf","split-pdf"]) {
+    await expect(page.locator('main a[href="/' + slug + '"]').first()).toBeAttached();
+  }
+});
+
+test("merge keeps all pages, geometry and input order", async ({page}) => {
+  await openTool(page,"merge-pdf");
+  await page.locator("input[type=file]").first().setInputFiles([
+    {name:"first.pdf",mimeType:"application/pdf",buffer:await fixture([[300,400],[500,300]])},
+    {name:"second.pdf",mimeType:"application/pdf",buffer:await fixture([[200,600]])},
+  ]);
+  const button=page.getByRole("button",{name:"Merge PDF",exact:true});
+  await expect(button).toBeEnabled({timeout:30000});
+  await button.click();
+  const pdf=await PDFDocument.load(await output(page));
+  expect(pdf.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[300,400],[500,300],[200,600]]);
+});
+
+test("split copies the inclusive page range and rejects invalid ranges", async ({page}) => {
+  await openTool(page,"split-pdf");
+  await selectPdf(page,await fixture([[300,400],[500,300],[200,600]]));
+  await expect(page.locator("#to")).toHaveValue("3");
+  await page.locator("#from").fill("2");
+  await page.locator("#to").fill("3");
+  const button=page.getByRole("button",{name:"Extract pages",exact:true});
+  await button.click();
+  const pdf=await PDFDocument.load(await output(page));
+  expect(pdf.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[500,300],[200,600]]);
+  await page.locator("#from").fill("1.5");
+  await expect(button).toBeDisabled();
+  await expect(page.locator("#result-preview")).toHaveCount(0);
+});
+
+test("JPG to PDF keeps one page per photo and original aspect ratios", async ({page}) => {
+  await openTool(page,"jpg-to-pdf");
+  const imgs=await page.evaluate(()=>[[120,80],[60,100]].map(([w,h])=>{
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    const ctx=c.getContext("2d")!;ctx.fillStyle="#235689";ctx.fillRect(0,0,w,h);
+    return c.toDataURL("image/jpeg",.95).split(",")[1];
+  }));
+  await page.locator("input[type=file]").first().setInputFiles(imgs.map((s,i)=>({name:"photo-"+i+".jpg",mimeType:"image/jpeg",buffer:Buffer.from(s,"base64")})));
+  await page.getByRole("button",{name:"Create PDF",exact:true}).click();
+  const pdf=await PDFDocument.load(await output(page));
+  expect(pdf.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[120,80],[60,100]]);
+});
+
+test("PDF to JPG exports every page as a valid JPEG in order", async ({page}) => {
+  await openTool(page,"pdf-to-jpg");
+  await selectPdf(page,await fixture([[300,400],[500,300],[200,600]]));
+  await page.getByRole("button",{name:"Convert to JPG",exact:true}).click();
+  const zip=await JSZip.loadAsync(await output(page));
+  const entries=Object.keys(zip.files).filter(n=>!zip.files[n].dir).sort();
+  expect(entries).toEqual(["page-001.jpg","page-002.jpg","page-003.jpg"]);
+  for(const n of entries){const jpg=await zip.file(n)!.async("nodebuffer");expect(jpg.subarray(0,2).toString("hex")).toBe("ffd8");}
+});
+
+test("PDF to Word exports a valid DOCX with every source page represented", async ({page}) => {
+  await openTool(page,"pdf-to-word");
+  await selectPdf(page,await fixture([[300,400],[500,300],[200,600]]));
+  await page.getByRole("button",{name:"Export to Word",exact:true}).click();
+  const zip=await JSZip.loadAsync(await output(page));
+  const xml=await zip.file("word/document.xml")!.async("string");
+  expect((xml.match(/<w:drawing>/g)||[]).length).toBe(3);
+  expect(zip.file("[Content_Types].xml")).not.toBeNull();
+});
+
+test("compression never grows the input and preserves page count", async ({page}) => {
+  test.setTimeout(180000);
+  await openTool(page,"compress-pdf");
+  const bytes=await fixture([[300,400],[500,300],[200,600]]);
+  await selectPdf(page,bytes);
+  await page.getByRole("button",{name:"Compress PDF",exact:true}).click();
+  const out=await output(page);
+  expect(out.length).toBeLessThanOrEqual(bytes.length);
+  expect((await PDFDocument.load(out)).getPageCount()).toBe(3);
+});
+
+test("Word to PDF live conversion returns a readable PDF", async ({page}) => {
+  test.skip(process.env.LAZY_PDF_TEST_OFFICE !== "1","Requires explicitly enabled, configured Office service");
+  test.setTimeout(240000);
+  await openTool(page,"word-to-pdf");
+  const buffer=await Packer.toBuffer(new Document({sections:[{children:[new Paragraph("Lazy PDF regression test")]}]}));
+  await page.locator("input[type=file]").first().setInputFiles({name:"fixture.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer});
+  await page.getByRole("button",{name:"Convert Word to PDF",exact:true}).click();
+  expect((await PDFDocument.load(await output(page))).getPageCount()).toBeGreaterThan(0);
+});
+
+test("Excel to PDF live conversion returns a readable PDF", async ({page}) => {
+  test.skip(process.env.LAZY_PDF_TEST_OFFICE !== "1","Requires explicitly enabled, configured Office service");
+  test.setTimeout(240000);
+  await openTool(page,"excel-to-pdf");
+  const z=new JSZip();
+  z.file("[Content_Types].xml",'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+  z.file("_rels/.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file("xl/workbook.xml",'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Test" sheetId="1" r:id="rId1"/></sheets></workbook>');
+  z.file("xl/_rels/workbook.xml.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+  z.file("xl/worksheets/sheet1.xml",'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Test</t></is></c><c r="B1"><v>123</v></c></row></sheetData></worksheet>');
+  await page.locator("input[type=file]").first().setInputFiles({name:"fixture.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:await z.generateAsync({type:"nodebuffer"})});
+  await page.getByRole("button",{name:"Convert Excel to PDF",exact:true}).click();
+  expect((await PDFDocument.load(await output(page))).getPageCount()).toBeGreaterThan(0);
+});
