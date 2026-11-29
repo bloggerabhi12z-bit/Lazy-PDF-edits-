@@ -1,3 +1,4 @@
+import { useSiteStrings } from "@/lib/site-copy";
 import { FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/download";
@@ -9,6 +10,7 @@ interface SingleFilePickerProps {
 }
 
 export function SingleFilePicker({ file, onChange, children }: SingleFilePickerProps) {
+  const t=useSiteStrings(["Remove file"]);
   return (
     <div className="tool-surface p-5">
       <div className="flex items-center gap-4">
@@ -19,7 +21,7 @@ export function SingleFilePicker({ file, onChange, children }: SingleFilePickerP
           <div className="truncate font-medium">{file.name}</div>
           <div className="text-sm text-muted-foreground">{formatBytes(file.size)}</div>
         </div>
-        <Button variant="ghost" size="icon" onClick={onChange} aria-label="Remove file">
+        <Button variant="ghost" size="icon" onClick={onChange} aria-label={t("Remove file")}>
           <X className="h-4 w-4" />
         </Button>
       </div>

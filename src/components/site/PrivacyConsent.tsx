@@ -1,3 +1,4 @@
+import { SiteText } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -49,14 +50,14 @@ export function PrivacyConsent() {
   if (!ready || !open) return null;
   return (
     <aside aria-label="Privacy choices" className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-2xl rounded-xl border border-border bg-card p-4 text-foreground shadow-lg sm:bottom-5 sm:p-5" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-      <h2 className="text-base font-semibold">Your privacy choices</h2>
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Optional analytics help us improve Lazy PDF. You can decline and still use every available tool for free. Advertising is not enabled.</p>
-      <p className="mt-2 text-xs"><a href="/privacy-policy" className="underline underline-offset-4">Privacy policy</a>{" · "}<a href="/cookies" className="underline underline-offset-4">Cookies policy</a></p>
+      <h2 className="text-base font-semibold"><SiteText source={"Your privacy choices"}/></h2>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground"><SiteText source={"Optional analytics help us improve Lazy PDF. You can decline and still use every available tool for free. Advertising is not enabled."}/></p>
+      <p className="mt-2 text-xs"><a href="/privacy-policy" className="underline underline-offset-4"><SiteText source={"Privacy policy"}/></a>{" · "}<a href="/cookies" className="underline underline-offset-4"><SiteText source={"Cookies policy"}/></a></p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={() => choose("denied")}>Decline optional</Button>
-        <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={() => choose("granted")}>Allow analytics</Button>
+        <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={() => choose("denied")}><SiteText source={"Decline optional"}/></Button>
+        <Button type="button" variant="outline" className="min-h-11 whitespace-normal" onClick={() => choose("granted")}><SiteText source={"Allow analytics"}/></Button>
       </div>
-      <button type="button" className="mt-2 min-h-8 text-xs underline underline-offset-4" onClick={() => setOpen(false)}>Close without changes</button>
+      <button type="button" className="mt-2 min-h-8 text-xs underline underline-offset-4" onClick={() => setOpen(false)}><SiteText source={"Close without changes"}/></button>
     </aside>
   );
 }

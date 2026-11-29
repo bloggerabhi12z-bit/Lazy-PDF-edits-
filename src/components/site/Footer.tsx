@@ -1,3 +1,4 @@
+import { SiteText } from "@/lib/site-copy";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { PRIVACY_SETTINGS_EVENT } from "@/lib/privacy-consent";
@@ -60,7 +61,7 @@ export function Footer() {
               </span>
               <span className="font-display text-2xl font-semibold tracking-tight text-foreground">Lazy <span className="text-signal">PDF</span></span>
             </Link>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">Free online PDF tools. Most files are processed on your device.</p>
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground"><SiteText source={"Free online PDF tools. Most files are processed on your device."}/></p>
           </div>
           <Link to="/tools" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             Browse all tools <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -70,13 +71,13 @@ export function Footer() {
         <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-5 gap-y-6 py-6 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-7 lg:grid-cols-6 lg:gap-x-4">
           {groups.map(group => (
             <section key={group.title} className="min-w-0">
-              <h2 className="font-sans text-sm font-semibold tracking-normal text-foreground">{group.title}</h2>
+              <h2 className="font-sans text-sm font-semibold tracking-normal text-foreground"><SiteText source={group.title}/></h2>
               <ul className="mt-2 space-y-0.5">
                 {group.links.map(link => (
-                  <li key={link.href}><a href={link.href} className={linkClass}>{link.label}</a></li>
+                  <li key={link.href}><a href={link.href} className={linkClass}><SiteText source={link.label}/></a></li>
                 ))}
                 {group.title === "Legal & privacy" && (
-                  <li><button type="button" className={linkClass + " text-left"} onClick={() => window.dispatchEvent(new Event(PRIVACY_SETTINGS_EVENT))}>Privacy choices</button></li>
+                  <li><button type="button" className={linkClass + " text-left"} onClick={() => window.dispatchEvent(new Event(PRIVACY_SETTINGS_EVENT))}><SiteText source={"Privacy choices"}/></button></li>
                 )}
               </ul>
             </section>
@@ -85,7 +86,7 @@ export function Footer() {
 
         <div className="flex flex-col gap-2 border-t border-border pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} Lazy PDF. All rights reserved.</span>
-          <span>Simple tools, done right.</span>
+          <span><SiteText source={"Simple tools, done right."}/></span>
         </div>
       </div>
     </footer>

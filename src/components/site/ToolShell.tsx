@@ -1,3 +1,4 @@
+import { SiteText } from "@/lib/site-copy";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { ShieldCheck, Server } from "lucide-react";
 import { Header } from "@/components/site/Header";
@@ -14,7 +15,7 @@ import { useToolLanguage } from "@/lib/use-tool-language";
 function DeferredResultPreview() {
   const result = useLastResult();
   if (!result) return null;
-  return <Suspense fallback={<div className="mt-6 rounded-xl border border-border bg-card p-4" role="status"><p className="text-sm">Your file is ready. Preparing preview…</p><a className="mt-2 inline-flex min-h-11 items-center font-semibold text-signal underline" href={result.url} download={result.name}>Download file</a></div>}><ResultPreview /></Suspense>;
+  return <Suspense fallback={<div className="mt-6 rounded-xl border border-border bg-card p-4" role="status"><p className="text-sm"><SiteText source={"Your file is ready. Preparing preview…"}/></p><a className="mt-2 inline-flex min-h-11 items-center font-semibold text-signal underline" href={result.url} download={result.name}><SiteText source={"Download file"}/></a></div>}><ResultPreview /></Suspense>;
 }
 
 export function ToolShell({
@@ -56,7 +57,7 @@ export function ToolShell({
 
           <div className="min-w-0">
             <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              {localized.action ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.action}</span> : seo.h1}
+              {localized.action ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.action}</span> : <SiteText source={seo.h1}/> }
             </h1>
 
             {localized.action && <p className="mt-1 text-sm text-muted-foreground">{tool.name} · Language preview</p>}
@@ -66,11 +67,11 @@ export function ToolShell({
           </div>
         </header>
 
-        <div className="mt-4 min-w-0 sm:mt-9">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6">This tool is still in development. Please explore our available PDF tools.</p>}</div>
+        <div className="mt-4 min-w-0 sm:mt-9">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6"><SiteText source={"This tool is still in development. Please explore our available PDF tools."}/></p>}</div>
 
         <div className="mx-auto mt-4 flex max-w-3xl items-start justify-center gap-2 px-2 text-center text-xs leading-relaxed text-muted-foreground sm:items-center">
           {serverAssisted ? <Server aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}
-          <span>{serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : tool.slug === "compress" ? "Local compression · PDF contents stay on your device. Input limit: 50 MB." : "Processing depends on the selected tool. Optional cloud imports use our server."}</span>
+          <span><SiteText source={serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : tool.slug === "compress" ? "Local compression · PDF contents stay on your device. Input limit: 50 MB." : "Processing depends on the selected tool. Optional cloud imports use our server."}/></span>
         </div>
 
         <div onClickCapture={(event) => {

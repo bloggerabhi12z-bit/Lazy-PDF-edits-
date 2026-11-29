@@ -1,3 +1,4 @@
+import { SiteText } from "@/lib/site-copy";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { useRef, useState } from "react";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict, PDFHexString, decodePDFRawStream, pushGraphicsState, popGraphicsState, concatTransformationMatrix, drawObject } from "pdf-lib";
@@ -93,7 +94,7 @@ async function addCompactPage(output: PDFDocument, canvas: HTMLCanvasElement,
 
 // The package manages its own worker. Load it from the browser rather than
 // bundling it inside a second worker.
-async function runQpdf(input: Uint8Array, images: boolean, cancelled: () => boolean): Promise<Uint8Array> {
+async function runQpdf(input: Uint8Array, images: boolean, cancelled: () => <SiteText source={"boolean): Promise"}/><Uint8Array> {
   let engine: Awaited<ReturnType<typeof import("@wasm-zoo/qpdf")["load"]>> | undefined;
   let stopped = false;
   let timeout: number | undefined;
@@ -411,51 +412,51 @@ export function CompressTool() {
     {!file ? <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} maxSize={50 * 1024 * 1024} hint="Select a PDF up to 50 MB." /> : <>
       <SingleFilePicker file={file} onChange={() => select(null)} />
       <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
-        <h2 className="font-display text-xl">Compression settings</h2>
+        <h2 className="font-display text-xl"><SiteText source={"Compression settings"}/></h2>
         <div>
-          <label htmlFor="compression-target" className="text-sm font-medium">Target file size (optional)</label>
+          <label htmlFor="compression-target" className="text-sm font-medium"><SiteText source={"Target file size (optional)"}/></label>
           <div className="mt-2 flex gap-2">
             <Input id="compression-target" className="min-h-11 min-w-0 flex-1" type="number" inputMode="decimal" min="0.1" step="any" value={target} disabled={busy} onChange={e => { setTarget(e.target.value); clearOutput(); }} placeholder="e.g. 100" />
             <select aria-label="Size unit" className="min-h-11 rounded-lg border border-border bg-background px-3" value={unit} disabled={busy} onChange={e => { setUnit(e.target.value); clearOutput(); }}><option>KB</option><option>MB</option></select>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => kb * 1024 < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === (kb === 1024 ? "MB" : "KB") && Number(target) === (kb === 1024 ? 1 : kb)} className="min-h-10" onClick={() => { setUnit(kb === 1024 ? "MB" : "KB"); setTarget(String(kb === 1024 ? 1 : kb)); clearOutput(); }}>{kb === 1024 ? "1 MB" : kb + " KB"}</Button>)}</div>
+          <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => <SiteText source={"kb * 1024"}/> < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === (kb === 1024 ? "MB" : "KB") && Number(target) === (kb === 1024 ? 1 : kb)} className="min-h-10" onClick={() => { setUnit(kb === 1024 ? "MB" : "KB"); setTarget(String(kb === 1024 ? 1 : kb)); clearOutput(); }}>{kb === 1024 ? "1 MB" : kb + " KB"}</Button>)}</div>
           <p className="mt-2 text-xs text-muted-foreground">We aim for a file at or below this limit, not an exact byte count. 1 KB = 1024 bytes.</p>
         </div>
         <fieldset className="space-y-2" disabled={busy}>
-          <legend className="mb-2 text-sm font-medium">Compression level</legend>
+          <legend className="mb-2 text-sm font-medium"><SiteText source={"Compression level"}/></legend>
           {([
             ["high", "High quality", "Lighter image compression to retain more detail."],
             ["balanced", "Recommended", "Aim for over 50% savings when possible, with automatic image-based fallback if needed."],
             ["extreme", "Extreme compression", "Prioritize the smallest practical file. Very small targets can make text difficult to read."],
           ] as const).map(([value, label, detail]) => <label key={value} className={"flex cursor-pointer items-start gap-3 rounded-xl border p-3 sm:p-4 " + (mode === value ? "border-signal bg-signal-soft/20" : "border-border")}>
             <input className="mt-1 h-4 w-4 shrink-0 accent-signal" type="radio" name="compression-level" checked={mode === value} onChange={() => { setMode(value); setRaster(value !== "high"); clearOutput(); }} />
-            <span><strong className="block text-sm">{label}</strong><span className="text-sm text-muted-foreground">{detail}</span></span>
+            <span><strong className="block text-sm"><SiteText source={label}/></strong><span className="text-sm text-muted-foreground"><SiteText source={detail}/></span></span>
           </label>)}
-          <p className="text-xs text-muted-foreground">We first optimize the original PDF. Recommended and Extreme may create an image-only copy when more savings are needed. Rewriting signed PDFs may invalidate signatures.</p>
+          <p className="text-xs text-muted-foreground"><SiteText source={"We first optimize the original PDF. Recommended and Extreme may create an image-only copy when more savings are needed. Rewriting signed PDFs may invalidate signatures."}/></p>
           <label className="flex items-start gap-3 rounded-xl border border-border p-3">
             <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={raster} onChange={e => { setRaster(e.target.checked); clearOutput(); }} />
-            <span className="text-sm"><strong className="block">Allow image-only output for additional savings</strong>On by default in Recommended and Extreme. If the size goal is missed, the tool may remove searchable text, links, form fields and signatures by converting pages into images. Uncheck to keep the original text and interactive features instead.</span>
+            <span className="text-sm"><strong className="block"><SiteText source={"Allow image-only output for additional savings"}/></strong><SiteText source={"On by default in Recommended and Extreme. If the size goal is missed, the tool may remove searchable text, links, form fields and signatures by converting pages into images. Uncheck to keep the original text and interactive features instead."}/></span>
           </label>
         </fieldset>
         {progress && <p role="status" className="text-sm">{progress}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button variant="action" size="xl" className="w-full sm:w-auto" disabled={busy} onClick={compress}>{busy ? "Compressing…" : localized.action ?? "Compress PDF"}</Button>
-          {busy && <Button variant="outline" size="lg" onClick={() => { cancelRequested.current = true; setProgress("Cancelling after the current page…"); }}>Cancel</Button>}
+          <Button variant="action" size="xl" className="w-full sm:w-auto" disabled={busy} onClick={compress}>{busy ? <SiteText source="Compressing…"/> : localized.action ?? <SiteText source="Compress PDF"/>}</Button>
+          {busy && <Button variant="outline" size="lg" onClick={() => { cancelRequested.current = true; setProgress("Cancelling after the current page…"); }}><SiteText source={"Cancel"}/></Button>}
         </div>
       </section>
       {result && <section role="status" className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
-        <h3 className="font-semibold">{reached ? "Target reached" : missed ? "Target not reached" : "Compression complete"}</h3>
+        <h3 className="font-semibold"><SiteText source={reached ? "Target reached" : missed ? "Target not reached" : "Compression complete"}/></h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div><p className="text-xs text-muted-foreground">Original</p><p className="font-semibold">{formatBytes(result.original)}</p></div>
-          <div><p className="text-xs text-muted-foreground">Output</p><p className="font-semibold">{formatBytes(result.size)} ({result.size.toLocaleString()} bytes)</p></div>
-          {result.target > 0 && <div><p className="text-xs text-muted-foreground">Requested limit</p><p className="font-semibold">{formatBytes(result.target)}</p></div>}
+          <div><p className="text-xs text-muted-foreground"><SiteText source={"Original"}/></p><p className="font-semibold">{formatBytes(result.original)}</p></div>
+          <div><p className="text-xs text-muted-foreground"><SiteText source={"Output"}/></p><p className="font-semibold">{formatBytes(result.size)} ({result.size.toLocaleString()} bytes)</p></div>
+          {result.target > 0 && <div><p className="text-xs text-muted-foreground"><SiteText source={"Requested limit"}/></p><p className="font-semibold">{formatBytes(result.target)}</p></div>}
         </div>
         <p className="text-sm">{(100 * (result.original - result.size) / result.original).toFixed(1)}% saved · {result.profile === null ? "Non-rasterized output" : "Image-based output, " + compressionProfiles[result.profile].dpi + " DPI"}</p>
         {missed && <p className="text-sm text-muted-foreground">{!result.rasterAllowed ? "Allow image-only output for stronger compression if losing searchable text and interactive features is acceptable." : "The available result exceeds your requested limit. Try Extreme compression or choose a larger target to retain readability."}</p>}
-        {result.size === result.original && <p className="text-sm text-muted-foreground">No smaller output was found. The original file is available to download.</p>}
-        {result.rasterFailed && <p className="text-sm text-muted-foreground">Image-based compression could not finish. The best available result is shown.</p>}
-        {result.profile !== null && <p className="text-sm text-muted-foreground">Image-only output: searchable text, links, forms and signatures are not retained. Review readability before downloading.</p>}
-        {result.target === 0 && result.size > result.original * 0.5 && <p className="text-sm text-muted-foreground">Further reduction may affect readability. The smallest result found with the selected settings is shown.</p>}
+        {result.size === result.original && <p className="text-sm text-muted-foreground"><SiteText source={"No smaller output was found. The original file is available to download."}/></p>}
+        {result.rasterFailed && <p className="text-sm text-muted-foreground"><SiteText source={"Image-based compression could not finish. The best available result is shown."}/></p>}
+        {result.profile !== null && <p className="text-sm text-muted-foreground"><SiteText source={"Image-only output: searchable text, links, forms and signatures are not retained. Review readability before downloading."}/></p>}
+        {result.target === 0 && result.size > <SiteText source={"result.original * 0.5 &&"}/> <p className="text-sm text-muted-foreground"><SiteText source={"Further reduction may affect readability. The smallest result found with the selected settings is shown."}/></p>}
       </section>}
     </>}
   </div>;

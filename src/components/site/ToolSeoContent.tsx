@@ -1,3 +1,4 @@
+import { SiteText } from "@/lib/site-copy";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2, Shield, Zap, HelpCircle } from "lucide-react";
 import type { ToolMeta } from "@/lib/tools-registry";
@@ -22,14 +23,14 @@ export function ToolSeoContent({ tool, seo }: Props) {
         </h2>
         <div className="mt-4 space-y-4 text-base leading-relaxed text-muted-foreground">
           {seo.intro.split("\n\n").map((para, i) => (
-            <p key={i}>{para}</p>
+            <p key={i}><SiteText source={para}/></p>
           ))}
         </div>
       </section>
 
       {tool.slug === "compress" && <section aria-labelledby="compression-size-guide">
-        <h2 id="compression-size-guide" className="font-display text-2xl tracking-tight sm:text-3xl">Choose the right PDF size for your upload</h2>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">These are example targets, not universal requirements or guaranteed results. Always follow the receiving website's instructions.</p>
+        <h2 id="compression-size-guide" className="font-display text-2xl tracking-tight sm:text-3xl"><SiteText source={"Choose the right PDF size for your upload"}/></h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground"><SiteText source={"These are example targets, not universal requirements or guaranteed results. Always follow the receiving website's instructions."}/></p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             ["10 KB", "An unusually strict limit. Even a single page may be too large or unreadable."],
@@ -38,13 +39,13 @@ export function ToolSeoContent({ tool, seo }: Props) {
             ["200 KB", "More room for a scan, a marksheet or a short document."],
             ["500 KB", "A less restrictive limit for documents with images or multiple pages."],
             ["1 MB", "A more flexible target for multi-page documents, subject to content."],
-          ].map(([size, description]) => <div key={size} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{size}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p></div>)}
+          ].map(([size, description]) => <div key={size} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{size}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground"><SiteText source={description}/></p></div>)}
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">For searchable documents, start with structural optimization. For image-heavy files, stronger compression may help, but it can remove interactive features and blur small text. Keep the original.</p>
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground"><SiteText source={"For searchable documents, start with structural optimization. For image-heavy files, stronger compression may help, but it can remove interactive features and blur small text. Keep the original."}/></p>
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm">
-          <a href="#top" className="font-semibold text-signal underline underline-offset-4">Choose a target in the compressor</a>
-          <a href="/blog/compress-pdf-without-losing-quality" className="font-semibold text-signal underline underline-offset-4">How to reduce PDF size while preserving quality</a>
-          <a href="/blog/compress-pdf-for-job-application-email" className="font-semibold text-signal underline underline-offset-4">Compress a resume for job applications</a>
+          <a href="#top" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"Choose a target in the compressor"}/></a>
+          <a href="/blog/compress-pdf-without-losing-quality" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"How to reduce PDF size while preserving quality"}/></a>
+          <a href="/blog/compress-pdf-for-job-application-email" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"Compress a resume for job applications"}/></a>
         </div>
       </section>}
 
@@ -59,8 +60,8 @@ export function ToolSeoContent({ tool, seo }: Props) {
               <div className="grid h-10 w-10 place-items-center rounded-xl bg-signal-soft text-signal">
                 <Shield className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-display text-lg">{b.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{b.body}</p>
+              <h3 className="mt-4 font-display text-lg"><SiteText source={b.title}/></h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground"><SiteText source={b.body}/></p>
             </div>
           ))}
         </div>
@@ -75,7 +76,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
           {seo.features.map((f) => (
             <li key={f} className="flex items-start gap-2.5 text-sm">
               <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-signal" />
-              <span className="text-foreground/90">{f}</span>
+              <span className="text-foreground/90"><SiteText source={f}/></span>
             </li>
           ))}
         </ul>
@@ -93,8 +94,8 @@ export function ToolSeoContent({ tool, seo }: Props) {
                 {i + 1}
               </div>
               <div className="min-w-0">
-                <h3 className="font-display text-lg">{step.name}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+                <h3 className="font-display text-lg"><SiteText source={step.name}/></h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground"><SiteText source={step.text}/></p>
               </div>
             </li>
           ))}
@@ -109,8 +110,8 @@ export function ToolSeoContent({ tool, seo }: Props) {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {seo.useCases.map((u) => (
             <div key={u.title} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-              <h3 className="font-display text-lg">{u.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{u.body}</p>
+              <h3 className="font-display text-lg"><SiteText source={u.title}/></h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground"><SiteText source={u.body}/></p>
             </div>
           ))}
         </div>
@@ -125,7 +126,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
           {seo.tips.map((t) => (
             <li key={t} className="flex items-start gap-2.5 rounded-xl bg-signal-soft/30 p-4 text-sm">
               <Zap className="mt-0.5 h-4 w-4 flex-shrink-0 text-signal" />
-              <span>{t}</span>
+              <span><SiteText source={t}/></span>
             </li>
           ))}
         </ul>
@@ -143,7 +144,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
                 <span className="mr-2 text-signal">▸</span>
                 {p.problem}
               </summary>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{p.solution}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground"><SiteText source={p.solution}/></p>
             </details>
           ))}
         </div>
@@ -164,7 +165,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
                 <span className="mr-2 text-signal">▸</span>
                 {f.q}
               </summary>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground"><SiteText source={f.a}/></p>
             </details>
           ))}
         </div>
@@ -186,8 +187,8 @@ export function ToolSeoContent({ tool, seo }: Props) {
               <div className={`inline-grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br ${r.accentClass}`}>
                 <r.icon className="h-4 w-4 text-ink" />
               </div>
-              <div className="mt-3 font-medium">{r.name}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{r.tagline}</p>
+              <div className="mt-3 font-medium"><SiteText source={r.name}/></div>
+              <p className="mt-1 text-xs text-muted-foreground"><SiteText source={r.tagline}/></p>
               <div className="mt-3 inline-flex items-center text-xs font-medium text-signal">
                 Open <ArrowRight className="ml-1 h-3 w-3" />
               </div>
@@ -218,7 +219,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Conclusion + CTA */}
       <section className="rounded-3xl border border-border bg-gradient-to-br from-signal-soft/40 to-transparent p-6 text-center sm:p-8">
         <h2 className="font-display text-2xl tracking-tight sm:text-3xl">Ready to {tool.name.toLowerCase()}?</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">{seo.conclusion}</p>
+        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground"><SiteText source={seo.conclusion}/></p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <a href="#top" className="inline-flex items-center rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-ink hover:opacity-90">
             Start using {tool.name}
