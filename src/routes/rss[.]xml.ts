@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { POSTS, getAuthor } from "@/lib/blog-data";
 
-const BASE_URL = "https://storied-longma-4c5c8e.netlify.app";
+const BASE_URL = "https://www.lazypdf.in";
 
 export const Route = createFileRoute("/rss.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const sorted = [...POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+        const sorted = POSTS.filter(p=>!p.noindex).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
         const items = sorted
           .map((p) => {
             const author = getAuthor(p.authorSlug);

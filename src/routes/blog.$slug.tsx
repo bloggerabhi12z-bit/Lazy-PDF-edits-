@@ -13,6 +13,17 @@ import {
   POSTS,
 } from "@/lib/blog-data";
 import { Calendar, Clock, ArrowRight } from "lucide-react";
+import { getLanguage } from "@/lib/languages";
+import { LANGUAGE_ANNOUNCEMENT_SLUG } from "@/lib/language-blog";
+
+// Google documents ISO 639-1 language codes and optional script subtags.
+// Other valid HTML language codes remain indexable without hreflang claims.
+function alternateLanguageLinks(post: (typeof POSTS)[number]) {
+  const supported = (code?: string) => !!code && (/^[a-z]{2}$/.test(code) || /^zh-han[st]$/.test(code));
+  if (!post.translationGroup || post.noindex || !supported(post.language)) return [];
+  const variants = POSTS.filter(p => p.translationGroup === post.translationGroup && !p.noindex && supported(p.language));
+  return [...variants.map(p => ({ rel: "alternate", hrefLang: p.language === "zh-hans" ? "zh-Hans" : p.language === "zh-hant" ? "zh-Hant" : p.language!, href: "https://www.lazypdf.in/blog/" + p.slug })), { rel: "alternate", hrefLang: "x-default", href: "https://www.lazypdf.in/blog/lazy-pdf-guide-en" }];
+}
 
 // Auto-slugify H2 headings for anchor links matching extractHeadings()
 const renderer = new marked.Renderer();
@@ -46,6 +57,7 @@ export const Route = createFileRoute("/blog/$slug")({
     return {
       meta: [
         { title: `${post.title} | Lazy PDF Blog` },
+        ...(post.noindex ? [{ name: "robots", content: "noindex,follow" }] : []),
         { name: "description", content: post.excerpt },
         { name: "keywords", content: post.tags.join(", ") },
         { name: "author", content: author?.name ?? "Lazy PDF" },
@@ -59,7 +71,7 @@ export const Route = createFileRoute("/blog/$slug")({
         { name: "twitter:title", content: post.title },
         { name: "twitter:description", content: post.excerpt },
       ],
-      links: [{ rel: "canonical", href: canonical }],
+      links: [{ rel: "canonical", href: canonical }, ...alternateLanguageLinks(post)],
       scripts: [
         {
           type: "application/ld+json",
@@ -67,10 +79,11 @@ export const Route = createFileRoute("/blog/$slug")({
             "@context": "https://schema.org",
             "@type": "BlogPosting",
             headline: post.title,
+            inLanguage: post.language ?? "en",
             description: post.excerpt,
             datePublished: post.publishedAt,
             dateModified: post.updatedAt ?? post.publishedAt,
-            author: author ? { "@type": "Person", name: author.name } : undefined,
+            author: author ? { "@type": author.slug === "lazy-pdf-team" ? "Organization" : "Person", name: author.name } : undefined,
             publisher: { "@type": "Organization", name: "Lazy PDF" },
             mainEntityOfPage: canonical,
             keywords: post.tags.join(", "),
@@ -101,6 +114,7 @@ function BlogPost() {
   const headings = extractHeadings(post.content);
   const related = getRelatedPosts(post);
   const rt = readingTime(post.content);
+  const language = getLanguage(post.language ?? "en");
 
   return (
     <div className="min-h-screen">
@@ -113,7 +127,8 @@ function BlogPost() {
           ]}
         />
 
-        <article className="mt-6">
+        <article className="mt-6" lang={post.language ?? "en"} dir={language?.dir ?? "ltr"}>
+          {post.translationGroup && <div lang="en" dir="ltr" className="mb-4 flex flex-wrap items-center gap-3 text-sm"><Link to="/blog/$slug" params={{slug:LANGUAGE_ANNOUNCEMENT_SLUG}} className="font-semibold text-signal underline">All language guides</Link>{post.noindex && <span className="text-muted-foreground">Provisional translation · language support planned</span>}</div>}
           <header>
             {category && (
               <div className="text-xs font-semibold uppercase tracking-wider text-signal">

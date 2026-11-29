@@ -32,7 +32,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           priority: "0.8",
         }));
 
-        const blogEntries: Entry[] = POSTS.map((p) => ({
+        const blogEntries: Entry[] = POSTS.filter(p=>!p.noindex).map((p) => ({
           path: `/blog/${p.slug}`,
           changefreq: "monthly",
           priority: "0.7",

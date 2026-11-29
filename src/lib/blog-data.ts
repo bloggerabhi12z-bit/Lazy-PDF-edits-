@@ -1,3 +1,5 @@
+import { LANGUAGE_ANNOUNCEMENT, LANGUAGE_GUIDES } from "./language-blog";
+
 export interface BlogAuthor {
   slug: string;
   name: string;
@@ -14,6 +16,9 @@ export interface BlogPost {
   authorSlug: string;
   publishedAt: string; // ISO
   updatedAt?: string;
+  language?: string;
+  translationGroup?: string;
+  noindex?: boolean;
   /** Markdown body */
   content: string;
 }
@@ -38,9 +43,12 @@ export const CATEGORIES = [
   { slug: "pdf-tips", name: "PDF Tips" },
   { slug: "security", name: "Security" },
   { slug: "productivity", name: "Productivity" },
+  { slug: "languages", name: "Language guides" },
 ];
 
 export const POSTS: BlogPost[] = [
+  LANGUAGE_ANNOUNCEMENT,
+  ...LANGUAGE_GUIDES,
   // --- ORIGINAL 4 ARTICLES ---
   {
     slug: "how-to-merge-pdf-files",
@@ -1912,7 +1920,8 @@ export function getAuthor(slug: string) {
 }
 
 export function getRelatedPosts(post: BlogPost, count = 3) {
-  return POSTS.filter((p) => p.slug !== post.slug)
+  if (post.translationGroup) return [LANGUAGE_ANNOUNCEMENT, ...POSTS.filter(p=>p.category !== "languages").slice(0, Math.max(0,count-1))];
+  return POSTS.filter((p) => p.slug !== post.slug && !p.translationGroup)
     .sort((a, b) => {
       // Same category first, then by shared tags
       const aScore = (a.category === post.category ? 5 : 0) + a.tags.filter((t) => post.tags.includes(t)).length;
