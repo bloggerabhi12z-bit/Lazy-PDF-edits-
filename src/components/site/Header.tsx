@@ -5,6 +5,7 @@ import { toast } from "sonner";
 const AuthDialog = lazy(() => import("@/components/site/AuthDialog").then(m => ({ default: m.AuthDialog })));
 import { useAuth } from "@/components/site/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { LanguagePicker } from "@/components/site/LanguagePicker";
 import { supabase } from "@/lib/supabase";
 import { applyTheme, readTheme, saveTheme, resolveTheme, THEME_STORAGE_KEY } from "@/lib/site-theme";
 
@@ -65,6 +66,7 @@ export function Header() {
             <a href="/#pricing" className="text-muted-foreground transition hover:text-foreground">Pricing</a>
             <a href="/#faq" className="text-muted-foreground transition hover:text-foreground">FAQ</a>
           </nav>
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-3"><LanguagePicker /></div>
           <div className="hidden items-center gap-2 md:flex">
             <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"} title={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
             {user ? (

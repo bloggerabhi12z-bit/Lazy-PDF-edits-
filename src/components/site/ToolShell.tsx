@@ -9,6 +9,7 @@ import { ToolSeoContent } from "@/components/site/ToolSeoContent";
 import type { ToolMeta } from "@/lib/tools-registry";
 import { getToolSeo } from "@/lib/tool-seo";
 import { trackToolEvent } from "@/lib/privacy-consent";
+import { useToolLanguage } from "@/lib/use-tool-language";
 
 function DeferredResultPreview() {
   const result = useLastResult();
@@ -29,6 +30,7 @@ export function ToolShell({
     return () => publishResult(null);
   }, [tool.slug]);
 
+  const localized = useToolLanguage(tool.seoSlug);
   const seo = getToolSeo(tool);
   const serverAssisted = ["word-to-pdf", "excel-to-pdf"].includes(tool.slug);
 
@@ -54,9 +56,10 @@ export function ToolShell({
 
           <div className="min-w-0">
             <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              {seo.h1}
+              {localized.action ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.action}</span> : seo.h1}
             </h1>
 
+            {localized.action && <p className="mt-1 text-sm text-muted-foreground">{tool.name} · Language preview</p>}
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               {tool.description}
             </p>

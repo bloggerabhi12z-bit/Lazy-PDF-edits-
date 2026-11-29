@@ -1,3 +1,4 @@
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { useRef, useState } from "react";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict, PDFHexString, decodePDFRawStream, pushGraphicsState, popGraphicsState, concatTransformationMatrix, drawObject } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
@@ -260,6 +261,7 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
 
 
 export function CompressTool() {
+  const localized = useToolLanguage("compress-pdf");
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<"high" | "balanced" | "extreme">("balanced");
   const [raster, setRaster] = useState(true);
@@ -437,7 +439,7 @@ export function CompressTool() {
         </fieldset>
         {progress && <p role="status" className="text-sm">{progress}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button variant="action" size="xl" className="w-full sm:w-auto" disabled={busy} onClick={compress}>{busy ? "Compressing…" : "Compress PDF"}</Button>
+          <Button variant="action" size="xl" className="w-full sm:w-auto" disabled={busy} onClick={compress}>{busy ? "Compressing…" : localized.action ?? "Compress PDF"}</Button>
           {busy && <Button variant="outline" size="lg" onClick={() => { cancelRequested.current = true; setProgress("Cancelling after the current page…"); }}>Cancel</Button>}
         </div>
       </section>

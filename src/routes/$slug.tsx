@@ -7,12 +7,16 @@ import { ToolShell } from "@/components/site/ToolShell";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { renderTool } from "@/lib/render-tool";
+import { getPublishedLanguage } from "@/lib/languages";
+import { LocalizedDirectory } from "@/components/site/LocalizedDirectory";
 
 export const Route = createFileRoute("/$slug")({
   loader: ({ params }) => {
+    const language = getPublishedLanguage(params.slug);
+    if (language && language.code !== "en") return { slug: params.slug, seoSlug: params.slug, locale: language.code };
     const tool = getToolBySeoSlug(params.slug);
     if (!tool) throw notFound();
-    return { slug: tool.slug, seoSlug: tool.seoSlug };
+    return { slug: tool.slug, seoSlug: tool.seoSlug, locale: null };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) {
@@ -23,6 +27,8 @@ export const Route = createFileRoute("/$slug")({
         ],
       };
     }
+    const language = loaderData.locale ? getPublishedLanguage(loaderData.locale) : undefined;
+    if (language) return { meta: [{ title: `${language.title} | Lazy PDF` }, { name: "description", content: language.tools?.join(" · ") ?? "" }, { name: "robots", content: "noindex,follow" }], links: [{ rel: "canonical", href: `https://www.lazypdf.in/${language.code}` }] };
     const tool = getToolBySeoSlug(params.slug);
     if (!tool) return { meta: [{ name: "robots", content: "noindex" }] };
     const seo = getToolSeo(tool);
@@ -61,7 +67,9 @@ export const Route = createFileRoute("/$slug")({
 });
 
 function ToolPage() {
-  const { slug } = Route.useLoaderData();
+  const { slug, locale } = Route.useLoaderData();
+  const language = locale ? getPublishedLanguage(locale) : undefined;
+  if (language) return <LocalizedDirectory language={language}/>;
   const tool = TOOLS.find((t) => t.slug === slug);
   if (!tool) return null;
   return <ToolShell tool={tool}>{renderTool(tool.slug)}</ToolShell>;

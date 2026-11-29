@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -15,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/site/AuthProvider";
 import { PrivacyConsent } from "@/components/site/PrivacyConsent";
 import { THEME_BOOTSTRAP } from "@/lib/site-theme";
+import { getPublishedLanguage } from "@/lib/languages";
 
 function NotFoundComponent() {
   return (
@@ -148,8 +150,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const path = useRouterState({ select: s => s.location.pathname });
+  const language = getPublishedLanguage(path.split("/")[1]);
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={language?.code ?? "en"} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <HeadContent />
