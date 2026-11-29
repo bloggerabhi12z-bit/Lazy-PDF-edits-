@@ -1,5 +1,4 @@
-// Each entry contains a localized title, introduction, practical workflow and limitations.
-// Draft translations are not promoted in search until reviewed for accuracy.
+// Localized title, introduction, workflow and limitations. Draft copy needs linguistic review.
 export const GUIDE_COPY: Record<string, [string,string,string,string]> = {
   "en": [
     "Free PDF tools: how to use LazyPDF",
@@ -126,5 +125,263 @@ export const GUIDE_COPY: Record<string, [string,string,string,string]> = {
     "LazyPDF 是處理日常文件的免費線上網站。你可以合併學習資料、縮小申請文件的 PDF 檔案，或把收據照片整理成一個 PDF。使用主要工具無需註冊帳號。",
     "從下方選擇合適的工具，在裝置上選取檔案並調整選項。合併 PDF 前檢查檔案順序；分割時指定起始和結束頁。如果上傳平台有檔案大小限制，先嘗試保留可搜尋文字的壓縮方式，再檢查檔案大小與可讀性。",
     "大多數工具在瀏覽器內處理檔案。Word 與 Excel 轉 PDF 會將不超過 4 MB 的檔案傳送到轉換服務。PDF 轉 Word 會產生包含頁面影像的 DOCX，而不是可編輯文字。JPG 和高強度壓縮可能降低品質。保留原始檔並逐頁檢查結果。主要按鈕已翻譯，進階設定仍為英文。"
+  ],
+  "kn": [
+    "LazyPDF ಎಂದರೇನು? ಕನ್ನಡದಲ್ಲಿ ಉಚಿತ PDF ಸಾಧನಗಳು",
+    "LazyPDF ದಿನನಿತ್ಯದ ದಾಖಲೆಗಳನ್ನು ನಿರ್ವಹಿಸುವ ಉಚಿತ ಜಾಲತಾಣ. ಪಾಠದ ಟಿಪ್ಪಣಿಗಳನ್ನು ಸೇರಿಸಲು, ಅರ್ಜಿಯ PDF ಗಾತ್ರ ಕಡಿಮೆ ಮಾಡಲು ಅಥವಾ ರಸೀದಿಗಳ ಚಿತ್ರಗಳನ್ನು ಒಂದೇ PDF ಆಗಿ ಪರಿವರ್ತಿಸಲು ಬಳಸಬಹುದು. ಮುಖ್ಯ ಸಾಧನಗಳಿಗೆ ಖಾತೆ ಬೇಕಿಲ್ಲ.",
+    "ಕೆಳಗಿನ ಸಾಧನವನ್ನು ಆಯ್ಕೆಮಾಡಿ, ನಿಮ್ಮ ಸಾಧನದಿಂದ ಫೈಲ್ ತೆಗೆದುಕೊಳ್ಳಿ. PDF ಸೇರಿಸುವ ಮೊದಲು ಕ್ರಮವನ್ನು ಪರಿಶೀಲಿಸಿ; ವಿಭಜಿಸುವಾಗ ಮೊದಲ ಮತ್ತು ಕೊನೆಯ ಪುಟವನ್ನು ಆರಿಸಿ. ಫಲಿತಾಂಶವನ್ನು ಓದಿ ನಂತರ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.",
+    "ಹೆಚ್ಚಿನ ಸಾಧನಗಳು ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ. Word ಮತ್ತು Excel ನಿಂದ PDF ಮಾಡಲು 4 MB ವರೆಗಿನ ಫೈಲ್ ಸರ್ವರ್‌ಗೆ ಹೋಗುತ್ತದೆ. PDF ನಿಂದ Word ಪರಿವರ್ತನೆ ಪುಟಗಳ ಚಿತ್ರಗಳನ್ನು ನೀಡುತ್ತದೆ, ಸಂಪಾದಿಸಬಹುದಾದ ಪಠ್ಯವಲ್ಲ. ಮೂಲ ಫೈಲ್ ಉಳಿಸಿ. ಮುಖ್ಯ ಬಟನ್‌ಗಳು ಕನ್ನಡದಲ್ಲಿವೆ; ವಿವರವಾದ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿವೆ."
+  ],
+  "ml": [
+    "LazyPDF എന്താണ്? മലയാളത്തിൽ സൗജന്യ PDF ഉപകരണങ്ങൾ",
+    "LazyPDF ദൈനംദിന രേഖകൾ കൈകാര്യം ചെയ്യാനുള്ള സൗജന്യ വെബ്‌സൈറ്റാണ്. പഠനക്കുറിപ്പുകൾ ഒന്നിപ്പിക്കാനും അപേക്ഷയ്ക്കായി PDF വലുപ്പം കുറയ്ക്കാനും രസീതുകളുടെ ചിത്രങ്ങൾ ഒരു PDF ആക്കാനും ഉപയോഗിക്കാം. പ്രധാന ഉപകരണങ്ങൾക്ക് അക്കൗണ്ട് വേണ്ട.",
+    "താഴെ നിന്ന് ഉപകരണം തിരഞ്ഞെടുത്ത് നിങ്ങളുടെ ഫയൽ തിരഞ്ഞെടുക്കുക. PDF ഒന്നിപ്പിക്കുമ്പോൾ ക്രമം പരിശോധിക്കുക; വിഭജിക്കുമ്പോൾ ആദ്യത്തെയും അവസാനത്തെയും പേജ് തിരഞ്ഞെടുക്കുക. ഫലം വായിക്കാൻ കഴിയുന്നുണ്ടെന്ന് ഉറപ്പാക്കുക.",
+    "മിക്ക ഉപകരണങ്ങളും ബ്രൗസറിൽ പ്രവർത്തിക്കുന്നു. Word, Excel മുതൽ PDF വരെ മാറ്റുമ്പോൾ 4 MB വരെയുള്ള ഫയൽ സർവറിലേക്ക് അയയ്ക്കും. PDF മുതൽ Word വരെ പേജ് ചിത്രങ്ങളാണ് ലഭിക്കുന്നത്, തിരുത്താവുന്ന എഴുത്തല്ല. യഥാർത്ഥ ഫയൽ സൂക്ഷിക്കുക. പ്രധാന ബട്ടണുകൾ മലയാളത്തിലും വിശദമായ ക്രമീകരണങ്ങൾ ഇംഗ്ലീഷിലുമാണ്."
+  ],
+  "pa": [
+    "LazyPDF ਕੀ ਹੈ? ਪੰਜਾਬੀ ਵਿੱਚ ਮੁਫ਼ਤ PDF ਟੂਲ",
+    "LazyPDF ਰੋਜ਼ਾਨਾ ਦਸਤਾਵੇਜ਼ਾਂ ਲਈ ਮੁਫ਼ਤ ਵੈੱਬਸਾਈਟ ਹੈ। ਪੜ੍ਹਾਈ ਦੇ ਨੋਟ ਇਕੱਠੇ ਕਰੋ, ਅਰਜ਼ੀ ਲਈ PDF ਛੋਟੀ ਕਰੋ ਜਾਂ ਰਸੀਦਾਂ ਦੀਆਂ ਤਸਵੀਰਾਂ ਤੋਂ PDF ਬਣਾਓ। ਮੁੱਖ ਟੂਲਾਂ ਲਈ ਖਾਤਾ ਜ਼ਰੂਰੀ ਨਹੀਂ।",
+    "ਹੇਠਾਂ ਢੁੱਕਵਾਂ ਟੂਲ ਚੁਣੋ ਅਤੇ ਆਪਣੇ ਫ਼ੋਨ ਜਾਂ ਕੰਪਿਊਟਰ ਤੋਂ ਫਾਈਲ ਲਓ। PDF ਜੋੜਨ ਤੋਂ ਪਹਿਲਾਂ ਕ੍ਰਮ ਵੇਖੋ; ਵੰਡਣ ਵੇਲੇ ਪਹਿਲਾ ਅਤੇ ਆਖ਼ਰੀ ਸਫ਼ਾ ਚੁਣੋ। ਨਤੀਜਾ ਪੜ੍ਹ ਕੇ ਜਾਂਚੋ।",
+    "ਜ਼ਿਆਦਾਤਰ ਟੂਲ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦੇ ਹਨ। Word ਅਤੇ Excel ਤੋਂ PDF ਲਈ 4 MB ਤੱਕ ਫਾਈਲ ਸਰਵਰ ਨੂੰ ਜਾਂਦੀ ਹੈ। PDF ਤੋਂ Word ਵਿੱਚ ਸਫ਼ਿਆਂ ਦੀਆਂ ਤਸਵੀਰਾਂ ਮਿਲਦੀਆਂ ਹਨ, ਸੋਧਣਯੋਗ ਲਿਖਤ ਨਹੀਂ। ਅਸਲ ਫਾਈਲ ਸੰਭਾਲੋ। ਮੁੱਖ ਬਟਨ ਪੰਜਾਬੀ ਵਿੱਚ ਹਨ; ਵਿਸਥਾਰਤ ਸੈਟਿੰਗਾਂ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਹਨ।"
+  ],
+  "or": [
+    "LazyPDF କ’ଣ? ଓଡ଼ିଆରେ ମାଗଣା PDF ଉପକରଣ",
+    "LazyPDF ଦୈନନ୍ଦିନ ଦଲିଲ କାମ ପାଇଁ ମାଗଣା ୱେବସାଇଟ୍। ପଢ଼ା ନୋଟ୍ ମିଶାଇବା, ଆବେଦନ ପାଇଁ PDF ଆକାର କମାଇବା ଓ ଫଟୋରୁ PDF କରିବାରେ ଏହା ସହାୟକ। ମୁଖ୍ୟ ଉପକରଣ ପାଇଁ ଆକାଉଣ୍ଟ ଦରକାର ନାହିଁ।",
+    "ତଳେ ଉପକରଣ ବାଛନ୍ତୁ ଓ ନିଜ ଡିଭାଇସରୁ ଫାଇଲ୍ ବାଛନ୍ତୁ। PDF ମିଶାଇବା ପୂର୍ବରୁ କ୍ରମ ଦେଖନ୍ତୁ; ବିଭାଜନ ପାଇଁ ପ୍ରଥମ ଓ ଶେଷ ପୃଷ୍ଠା ବାଛନ୍ତୁ। ଫଳାଫଳ ଯାଞ୍ଚ କରନ୍ତୁ।",
+    "ଅଧିକାଂଶ ଉପକରଣ ବ୍ରାଉଜରରେ ଚାଲେ। Word ଓ Excel ରୁ PDF ପାଇଁ 4 MB ପର୍ଯ୍ୟନ୍ତ ଫାଇଲ୍ ସର୍ଭରକୁ ଯାଏ। PDF ରୁ Word ରେ ପୃଷ୍ଠାର ଛବି ମିଳେ, ସମ୍ପାଦନଯୋଗ୍ୟ ଲେଖା ନୁହେଁ। ମୂଳ ଫାଇଲ୍ ରଖନ୍ତୁ। ମୁଖ୍ୟ ବଟନ୍ ଓଡ଼ିଆରେ, ବିସ୍ତୃତ ସେଟିଂ ଇଂରାଜୀରେ ଅଛି।"
+  ],
+  "as": [
+    "LazyPDF কি? অসমীয়াত বিনামূলীয়া PDF সঁজুলি",
+    "LazyPDF দৈনন্দিন নথিপত্ৰৰ কামৰ বাবে বিনামূলীয়া ৱেবছাইট। পঢ়াৰ টোকা একত্ৰিত কৰিবলৈ, আবেদনত PDF সৰু কৰিবলৈ বা ফটোৰ পৰা PDF বনাবলৈ ব্যৱহাৰ কৰিব পাৰি। মুখ্য সঁজুলিৰ বাবে একাউণ্টৰ প্ৰয়োজন নাই।",
+    "তলৰ সঁজুলি বাছি নিজৰ ডিভাইচৰ পৰা ফাইল বাছনি কৰক। PDF একত্ৰিত কৰাৰ আগতে ক্ৰম পৰীক্ষা কৰক; ভাগ কৰিবলৈ প্ৰথম আৰু শেষ পৃষ্ঠা বাছক। ফলাফল পঢ়ি চাওক।",
+    "বেছিভাগ সঁজুলি ব্ৰাউজাৰত চলে। Word আৰু Excelৰ পৰা PDF কৰিবলৈ 4 MB পৰ্যন্ত ফাইল চাৰ্ভাৰলৈ যায়। PDFৰ পৰা Wordত পৃষ্ঠাৰ ছবি পোৱা যায়, সম্পাদনা কৰিব পৰা পাঠ নহয়। মূল ফাইল ৰাখক। মুখ্য বুটাম অসমীয়াত আৰু উন্নত ছেটিং ইংৰাজীত আছে।"
+  ],
+  "ur": [
+    "LazyPDF کیا ہے؟ اردو میں مفت PDF ٹولز",
+    "LazyPDF روزمرہ دستاویزات کے لیے مفت ویب سائٹ ہے۔ تعلیمی نوٹس اکٹھے کریں، درخواست کے لیے PDF کا سائز کم کریں یا رسیدوں کی تصاویر سے ایک PDF بنائیں۔ اہم ٹولز کے لیے اکاؤنٹ ضروری نہیں۔",
+    "نیچے سے مناسب ٹول اور اپنے آلے سے فائل منتخب کریں۔ PDF ملانے سے پہلے ترتیب دیکھیں اور تقسیم کرتے وقت پہلا اور آخری صفحہ منتخب کریں۔ اگر سائز کی حد ہو تو پہلے قابل تلاش متن محفوظ رکھنے والا طریقہ آزمائیں۔",
+    "زیادہ تر ٹولز براؤزر میں کام کرتے ہیں۔ Word اور Excel سے PDF کے لیے 4 MB تک فائل سرور کو بھیجی جاتی ہے۔ PDF سے Word میں صفحات کی تصاویر بنتی ہیں، قابل تدوین متن نہیں۔ اصل فائل محفوظ رکھیں اور نتیجہ دیکھیں۔ اہم بٹن اردو میں ہیں؛ تفصیلی ترتیبات انگریزی میں ہیں۔"
+  ],
+  "ne": [
+    "LazyPDF के हो? नेपालीमा निःशुल्क PDF उपकरण",
+    "LazyPDF दैनिक कागजातका लागि निःशुल्क वेबसाइट हो। अध्ययनका नोटहरू जोड्न, आवेदनका लागि PDF सानो बनाउन वा रसिदका फोटोबाट एउटा PDF बनाउन सकिन्छ। मुख्य उपकरणका लागि खाता आवश्यक छैन।",
+    "तलको उपयुक्त उपकरण र आफ्नो उपकरणबाट फाइल छान्नुहोस्। PDF जोड्दा क्रम जाँच्नुहोस् र छुट्याउँदा पहिलो तथा अन्तिम पृष्ठ छान्नुहोस्। नतिजा पढ्न मिल्ने छ कि छैन हेर्नुहोस्।",
+    "अधिकांश उपकरण ब्राउजरमै चल्छन्। Word र Excel बाट PDF बनाउन 4 MB सम्मको फाइल सर्भरमा पठाइन्छ। PDF बाट Word मा पृष्ठका चित्र आउँछन्, सम्पादनयोग्य पाठ होइन। मूल फाइल राख्नुहोस्। मुख्य बटन नेपालीमा छन्; विस्तृत सेटिङ अंग्रेजीमा छन्।"
+  ],
+  "vi": [
+    "LazyPDF là gì? Công cụ PDF miễn phí bằng tiếng Việt",
+    "LazyPDF là trang web miễn phí cho công việc tài liệu hằng ngày. Bạn có thể gộp tài liệu học tập, giảm dung lượng hồ sơ đăng ký hoặc chuyển ảnh hóa đơn thành một PDF. Các công cụ chính không cần tài khoản.",
+    "Chọn công cụ bên dưới và tệp trên thiết bị. Kiểm tra thứ tự trước khi gộp PDF; khi tách, chọn trang đầu và cuối. Nếu có giới hạn dung lượng, hãy thử nén giữ văn bản có thể tìm kiếm trước rồi kiểm tra kết quả.",
+    "Hầu hết công cụ xử lý trong trình duyệt. Word và Excel sang PDF gửi tệp tối đa 4 MB đến dịch vụ chuyển đổi. PDF sang Word tạo ảnh trang trong DOCX, không phải văn bản chỉnh sửa được. JPG và nén mạnh có thể giảm chất lượng. Giữ bản gốc và kiểm tra từng trang. Các nút chính đã được dịch; cài đặt nâng cao vẫn bằng tiếng Anh."
+  ],
+  "th": [
+    "LazyPDF คืออะไร? เครื่องมือ PDF ฟรีภาษาไทย",
+    "LazyPDF เป็นเว็บไซต์ฟรีสำหรับจัดการเอกสารในชีวิตประจำวัน ใช้รวมเอกสารการเรียน ลดขนาด PDF สำหรับสมัครงาน หรือรวมรูปใบเสร็จเป็น PDF เดียว เครื่องมือหลักไม่ต้องสมัครบัญชี",
+    "เลือกเครื่องมือด้านล่างและเลือกไฟล์จากอุปกรณ์ ตรวจสอบลำดับก่อนรวม PDF และเลือกหน้าแรกกับหน้าสุดท้ายเมื่อต้องการแยกไฟล์ หากมีข้อจำกัดขนาด ให้ลองการบีบอัดที่รักษาข้อความที่ค้นหาได้ก่อน แล้วตรวจดูผลลัพธ์",
+    "เครื่องมือส่วนใหญ่ประมวลผลในเบราว์เซอร์ การแปลง Word และ Excel เป็น PDF ส่งไฟล์สูงสุด 4 MB ไปยังบริการแปลงไฟล์ PDF เป็น Word จะได้ภาพหน้าเอกสารใน DOCX ไม่ใช่ข้อความที่แก้ไขได้ เก็บต้นฉบับและตรวจทุกหน้า ปุ่มหลักแปลแล้ว แต่การตั้งค่าขั้นสูงยังเป็นภาษาอังกฤษ"
+  ],
+  "pl": [
+    "Czym jest LazyPDF? Darmowe narzędzia PDF po polsku",
+    "LazyPDF to bezpłatna strona do codziennej pracy z dokumentami. Pozwala połączyć notatki, zmniejszyć PDF do formularza lub zebrać zdjęcia paragonów w jednym pliku. Główne narzędzia nie wymagają konta.",
+    "Wybierz narzędzie i plik ze swojego urządzenia. Przed połączeniem PDF sprawdź kolejność, a przy dzieleniu wskaż pierwszą i ostatnią stronę. Przy limicie rozmiaru zacznij od kompresji zachowującej przeszukiwalny tekst i sprawdź czytelność.",
+    "Większość narzędzi działa w przeglądarce. Word i Excel do PDF wysyłają pliki do 4 MB do usługi konwersji. PDF do Word tworzy obrazy stron w DOCX, nie edytowalny tekst. JPG i silna kompresja mogą obniżyć jakość. Zachowaj oryginał. Główne przyciski są po polsku, ustawienia zaawansowane po angielsku."
+  ],
+  "nl": [
+    "Wat is LazyPDF? Gratis PDF-tools in het Nederlands",
+    "LazyPDF is een gratis website voor dagelijkse documenten. Voeg studienotities samen, verklein een PDF voor een aanvraag of bundel foto's van bonnetjes in één PDF. Voor de belangrijkste tools is geen account nodig.",
+    "Kies hieronder een tool en een bestand op je apparaat. Controleer bij samenvoegen de volgorde en bij splitsen de eerste en laatste pagina. Probeer bij een bestandslimiet eerst compressie die doorzoekbare tekst behoudt en controleer het resultaat.",
+    "De meeste tools verwerken bestanden in de browser. Word en Excel naar PDF sturen bestanden tot 4 MB naar de conversiedienst. PDF naar Word maakt pagina-afbeeldingen in DOCX, geen bewerkbare tekst. JPG en sterke compressie kunnen de kwaliteit verminderen. Bewaar het origineel. De hoofdknoppen zijn vertaald; geavanceerde instellingen zijn nog Engels."
+  ],
+  "uk": [
+    "Що таке LazyPDF? Безкоштовні PDF-інструменти українською",
+    "LazyPDF — безкоштовний сайт для щоденної роботи з документами. Об’єднуйте конспекти, зменшуйте PDF для заявок або збирайте фотографії квитанцій в один файл. Для основних інструментів обліковий запис не потрібен.",
+    "Виберіть інструмент і файл зі свого пристрою. Перед об’єднанням перевірте порядок, а для поділу вкажіть першу й останню сторінки. Якщо є обмеження розміру, спочатку спробуйте стиснення зі збереженням тексту для пошуку та перевірте результат.",
+    "Більшість інструментів працюють у браузері. Word і Excel у PDF надсилають файли до 4 МБ у службу конвертації. PDF у Word створює зображення сторінок у DOCX, а не редагований текст. Зберігайте оригінал. Основні кнопки перекладені, розширені налаштування англійською."
+  ],
+  "fa": [
+    "LazyPDF چیست؟ ابزارهای رایگان PDF به فارسی",
+    "LazyPDF وب‌سایتی رایگان برای کارهای روزمره با اسناد است. می‌توانید جزوه‌ها را ادغام کنید، حجم PDF درخواست را کم کنید یا عکس رسیدها را در یک PDF قرار دهید. برای ابزارهای اصلی حساب کاربری لازم نیست.",
+    "ابزار مناسب و فایل را از دستگاه خود انتخاب کنید. پیش از ادغام ترتیب فایل‌ها را بررسی کنید و برای تقسیم، صفحه اول و آخر را مشخص کنید. اگر محدودیت حجم دارید ابتدا فشرده‌سازی با حفظ متن قابل جست‌وجو را امتحان کنید.",
+    "بیشتر ابزارها در مرورگر پردازش می‌کنند. تبدیل Word و Excel به PDF فایل تا 4 MB را به سرویس تبدیل می‌فرستد. PDF به Word تصویر صفحه‌ها را در DOCX می‌سازد، نه متن قابل ویرایش. اصل فایل را نگه دارید. دکمه‌های اصلی فارسی و تنظیمات پیشرفته انگلیسی هستند."
+  ],
+  "he": [
+    "מהו LazyPDF? כלי PDF חינמיים בעברית",
+    "LazyPDF הוא אתר חינמי לעבודה יומיומית עם מסמכים. אפשר לאחד חומרי לימוד, להקטין PDF להגשת בקשה או להפוך תמונות של קבלות למסמך אחד. לכלים המרכזיים אין צורך בחשבון.",
+    "בחרו כלי מהרשימה וקובץ מהמכשיר. לפני מיזוג PDF בדקו את סדר הקבצים; לפיצול בחרו את העמוד הראשון והאחרון. אם קיימת מגבלת גודל, נסו תחילה דחיסה ששומרת על טקסט ניתן לחיפוש ובדקו את התוצאה.",
+    "רוב הכלים מעבדים קבצים בדפדפן. המרת Word ו-Excel ל-PDF שולחת קבצים עד 4 MB לשירות ההמרה. PDF ל-Word יוצר תמונות עמודים ב-DOCX ולא טקסט ניתן לעריכה. שמרו את המקור. הכפתורים העיקריים בעברית והגדרות מתקדמות באנגלית."
+  ],
+  "ms": [
+    "Apakah LazyPDF? Alat PDF percuma dalam Bahasa Melayu",
+    "LazyPDF ialah laman web percuma untuk mengurus dokumen harian. Gabungkan nota pelajaran, kecilkan PDF untuk permohonan atau jadikan foto resit satu PDF. Alat utama tidak memerlukan akaun.",
+    "Pilih alat di bawah dan fail daripada peranti anda. Semak susunan sebelum menggabungkan PDF dan pilih halaman pertama serta terakhir untuk memisahkan fail. Jika saiz dihadkan, cuba mampatan yang mengekalkan teks boleh dicari dahulu.",
+    "Kebanyakan alat memproses fail dalam pelayar. Word dan Excel ke PDF menghantar fail sehingga 4 MB ke perkhidmatan penukaran. PDF ke Word menghasilkan imej halaman dalam DOCX, bukan teks boleh sunting. Simpan fail asal dan semak hasil. Butang utama diterjemahkan; tetapan lanjutan masih dalam bahasa Inggeris."
+  ],
+  "ro": [
+    "Ce este LazyPDF? Instrumente PDF gratuite în română",
+    "LazyPDF este un site gratuit pentru documentele de zi cu zi. Poți combina notițe, micșora un PDF pentru o cerere sau reuni fotografiile chitanțelor într-un fișier. Instrumentele principale nu necesită cont.",
+    "Alege instrumentul și fișierul de pe dispozitiv. Verifică ordinea înainte de combinare și alege prima și ultima pagină pentru separare. Dacă există o limită de dimensiune, încearcă mai întâi compresia care păstrează textul căutabil.",
+    "Majoritatea instrumentelor funcționează în browser. Word și Excel în PDF trimit fișiere de până la 4 MB serviciului de conversie. PDF în Word creează imagini ale paginilor în DOCX, nu text editabil. Păstrează originalul și verifică rezultatul. Butoanele principale sunt traduse; setările avansate sunt în engleză."
+  ],
+  "el": [
+    "Τι είναι το LazyPDF; Δωρεάν εργαλεία PDF στα ελληνικά",
+    "Το LazyPDF είναι ένας δωρεάν ιστότοπος για καθημερινά έγγραφα. Ενώστε σημειώσεις, μειώστε το μέγεθος ενός PDF για αίτηση ή συγκεντρώστε φωτογραφίες αποδείξεων σε ένα αρχείο. Τα βασικά εργαλεία δεν απαιτούν λογαριασμό.",
+    "Επιλέξτε εργαλείο και αρχείο από τη συσκευή σας. Ελέγξτε τη σειρά πριν από τη συγχώνευση και ορίστε πρώτη και τελευταία σελίδα για διαχωρισμό. Αν υπάρχει όριο μεγέθους, δοκιμάστε πρώτα συμπίεση που διατηρεί το αναζητήσιμο κείμενο.",
+    "Τα περισσότερα εργαλεία λειτουργούν στον browser. Η μετατροπή Word και Excel σε PDF στέλνει αρχεία έως 4 MB στην υπηρεσία μετατροπής. Το PDF σε Word δημιουργεί εικόνες σελίδων σε DOCX, όχι επεξεργάσιμο κείμενο. Κρατήστε το πρωτότυπο. Τα βασικά κουμπιά έχουν μεταφραστεί, οι σύνθετες ρυθμίσεις παραμένουν στα αγγλικά."
+  ],
+  "cs": [
+    "Co je LazyPDF? Bezplatné PDF nástroje v češtině",
+    "LazyPDF je bezplatný web pro každodenní práci s dokumenty. Spojte poznámky, zmenšete PDF pro žádost nebo uložte fotografie účtenek do jednoho PDF. Hlavní nástroje nevyžadují účet.",
+    "Vyberte nástroj a soubor ze zařízení. Před sloučením zkontrolujte pořadí, při rozdělení vyberte první a poslední stránku. Při omezení velikosti zkuste nejdříve kompresi zachovávající vyhledávatelný text.",
+    "Většina nástrojů pracuje v prohlížeči. Word a Excel do PDF odesílají soubory do 4 MB konverzní službě. PDF do Wordu vytváří obrázky stránek v DOCX, nikoli upravitelný text. Uchovejte originál a ověřte výsledek. Hlavní tlačítka jsou přeložena, pokročilá nastavení jsou anglicky."
+  ],
+  "hu": [
+    "Mi a LazyPDF? Ingyenes PDF-eszközök magyarul",
+    "A LazyPDF ingyenes weboldal mindennapi dokumentumokhoz. Egyesítheti a jegyzeteket, csökkentheti egy jelentkezés PDF-méretét, vagy egy PDF-be gyűjtheti a nyugták fényképeit. A fő eszközökhöz nem kell fiók.",
+    "Válassza ki az eszközt és a fájlt. Egyesítés előtt ellenőrizze a sorrendet, felosztáskor adja meg az első és utolsó oldalt. Méretkorlát esetén először próbálja ki a kereshető szöveget megőrző tömörítést.",
+    "A legtöbb eszköz a böngészőben működik. Wordből és Excelből PDF készítésekor legfeljebb 4 MB-os fájl kerül a konverziós szolgáltatáshoz. A PDF-ből Word oldalképeket készít DOCX-ben, nem szerkeszthető szöveget. Tartsa meg az eredetit. A fő gombok magyarul, a speciális beállítások angolul jelennek meg."
+  ],
+  "sv": [
+    "Vad är LazyPDF? Gratis PDF-verktyg på svenska",
+    "LazyPDF är en kostnadsfri webbplats för vardagens dokument. Slå ihop studieanteckningar, minska en PDF för en ansökan eller samla kvittofoton i en PDF. De viktigaste verktygen kräver inget konto.",
+    "Välj verktyg och fil från din enhet. Kontrollera ordningen när du slår ihop PDF-filer och välj första och sista sidan när du delar en fil. Vid storleksgräns, börja med komprimering som bevarar sökbar text.",
+    "De flesta verktyg arbetar i webbläsaren. Word och Excel till PDF skickar filer på upp till 4 MB till konverteringstjänsten. PDF till Word skapar sidbilder i DOCX, inte redigerbar text. Behåll originalet och kontrollera resultatet. Huvudknapparna är översatta; avancerade inställningar är på engelska."
+  ],
+  "da": [
+    "Hvad er LazyPDF? Gratis PDF-værktøjer på dansk",
+    "LazyPDF er et gratis websted til daglige dokumenter. Saml undervisningsnoter, gør en PDF mindre til en ansøgning eller saml billeder af kvitteringer i én PDF. De vigtigste værktøjer kræver ikke konto.",
+    "Vælg værktøj og fil fra din enhed. Kontrollér rækkefølgen inden fletning, og vælg første og sidste side ved opdeling. Ved en størrelsesgrænse, prøv først komprimering, der bevarer søgbar tekst.",
+    "De fleste værktøjer arbejder i browseren. Word og Excel til PDF sender filer op til 4 MB til konverteringstjenesten. PDF til Word laver sidebilleder i DOCX, ikke redigerbar tekst. Behold originalen og kontrollér resultatet. Hovedknapperne er oversat, avancerede indstillinger er på engelsk."
+  ],
+  "nb": [
+    "Hva er LazyPDF? Gratis PDF-verktøy på norsk",
+    "LazyPDF er et gratis nettsted for daglige dokumenter. Slå sammen notater, reduser størrelsen på en PDF til en søknad eller samle bilder av kvitteringer i én PDF. Hovedverktøyene krever ingen konto.",
+    "Velg verktøy og fil fra enheten. Sjekk rekkefølgen før sammenslåing og velg første og siste side ved deling. Ved en størrelsesgrense, prøv først komprimering som bevarer søkbar tekst.",
+    "De fleste verktøyene arbeider i nettleseren. Word og Excel til PDF sender filer på opptil 4 MB til konverteringstjenesten. PDF til Word lager sidebilder i DOCX, ikke redigerbar tekst. Behold originalen og sjekk resultatet. Hovedknappene er oversatt; avanserte innstillinger er på engelsk."
+  ],
+  "fi": [
+    "Mikä LazyPDF on? Ilmaiset PDF-työkalut suomeksi",
+    "LazyPDF on ilmainen verkkosivusto arkisten asiakirjojen käsittelyyn. Yhdistä muistiinpanoja, pienennä hakemuksen PDF-tiedostoa tai kokoa kuittikuvat yhteen PDF:ään. Päätyökalut eivät vaadi käyttäjätiliä.",
+    "Valitse työkalu ja tiedosto laitteeltasi. Tarkista yhdistettävien tiedostojen järjestys ja valitse jaettaessa ensimmäinen ja viimeinen sivu. Kokorajan kohdalla kokeile ensin pakkausta, joka säilyttää haettavan tekstin.",
+    "Useimmat työkalut toimivat selaimessa. Word ja Excel PDF:ksi lähettävät enintään 4 MB:n tiedoston muunnospalveluun. PDF Wordiksi luo DOCX-tiedostoon sivukuvia, ei muokattavaa tekstiä. Säilytä alkuperäinen ja tarkista tulos. Pääpainikkeet on käännetty, lisäasetukset ovat englanniksi."
+  ],
+  "sk": [
+    "Čo je LazyPDF? Bezplatné PDF nástroje po slovensky",
+    "LazyPDF je bezplatná stránka na každodennú prácu s dokumentmi. Spojte poznámky, zmenšite PDF pre žiadosť alebo spojte fotografie účteniek do jedného PDF. Hlavné nástroje nevyžadujú účet.",
+    "Vyberte nástroj a súbor zo zariadenia. Pred zlúčením skontrolujte poradie a pri rozdelení vyberte prvú a poslednú stranu. Pri obmedzení veľkosti skúste najprv kompresiu zachovávajúcu vyhľadateľný text.",
+    "Väčšina nástrojov pracuje v prehliadači. Word a Excel do PDF odosielajú súbory do 4 MB konverznej službe. PDF do Wordu vytvára obrázky strán v DOCX, nie upraviteľný text. Uchovajte originál a overte výsledok. Hlavné tlačidlá sú preložené; pokročilé nastavenia sú po anglicky."
+  ],
+  "bg": [
+    "Какво е LazyPDF? Безплатни PDF инструменти на български",
+    "LazyPDF е безплатен сайт за ежедневна работа с документи. Обединявайте учебни бележки, намалявайте PDF за заявление или събирайте снимки на касови бележки в един файл. Основните инструменти не изискват акаунт.",
+    "Изберете инструмент и файл от устройството. Проверете реда преди обединяване и задайте първа и последна страница при разделяне. При ограничение на размера опитайте първо компресия, която запазва текста за търсене.",
+    "Повечето инструменти работят в браузъра. Word и Excel в PDF изпращат файлове до 4 MB към услугата за преобразуване. PDF в Word създава изображения на страници в DOCX, не редактируем текст. Пазете оригинала. Основните бутони са преведени, разширените настройки са на английски."
+  ],
+  "hr": [
+    "Što je LazyPDF? Besplatni PDF alati na hrvatskom",
+    "LazyPDF je besplatna stranica za svakodnevne dokumente. Spojite bilješke, smanjite PDF za prijavu ili skupite fotografije računa u jedan PDF. Za glavne alate nije potreban račun.",
+    "Odaberite alat i datoteku s uređaja. Prije spajanja provjerite redoslijed; za dijeljenje odaberite prvu i zadnju stranicu. Ako je veličina ograničena, prvo pokušajte kompresiju koja čuva pretraživ tekst.",
+    "Većina alata radi u pregledniku. Word i Excel u PDF šalju datoteke do 4 MB usluzi za pretvorbu. PDF u Word stvara slike stranica u DOCX-u, ne tekst koji se može uređivati. Sačuvajte izvornik. Glavni gumbi su prevedeni, napredne postavke su na engleskom."
+  ],
+  "sr": [
+    "Шта је LazyPDF? Бесплатни PDF алати на српском",
+    "LazyPDF је бесплатан сајт за свакодневне документе. Спојите белешке, смањите PDF за пријаву или сакупите фотографије рачуна у један PDF. За главне алате није потребан налог.",
+    "Изаберите алат и датотеку са уређаја. Пре спајања проверите редослед; за дељење изаберите прву и последњу страну. Ако постоји ограничење величине, прво пробајте компресију која чува претражив текст.",
+    "Већина алата ради у прегледачу. Word и Excel у PDF шаљу датотеке до 4 MB сервису за конверзију. PDF у Word прави слике страница у DOCX-у, не текст за уређивање. Сачувајте оригинал. Главна дугмад су преведена; напредна подешавања су на енглеском."
+  ],
+  "sw": [
+    "LazyPDF ni nini? Zana za PDF bila malipo kwa Kiswahili",
+    "LazyPDF ni tovuti ya bure ya kushughulikia hati za kila siku. Unganisha madokezo ya masomo, punguza ukubwa wa PDF ya maombi au kusanya picha za risiti katika PDF moja. Zana kuu hazihitaji akaunti.",
+    "Chagua zana na faili kutoka kwenye kifaa chako. Hakikisha mpangilio kabla ya kuunganisha; chagua ukurasa wa kwanza na wa mwisho wakati wa kugawanya. Ikiwa ukubwa una kikomo, jaribu kwanza kubana faili huku ukihifadhi maandishi yanayoweza kutafutwa.",
+    "Zana nyingi hufanya kazi katika kivinjari. Word na Excel kuwa PDF hutuma faili hadi 4 MB kwa huduma ya ubadilishaji. PDF kuwa Word huunda picha za kurasa katika DOCX, si maandishi yanayoweza kuhaririwa. Hifadhi faili asili. Vitufe vikuu vimetafsiriwa; mipangilio ya kina ni ya Kiingereza."
+  ],
+  "af": [
+    "Wat is LazyPDF? Gratis PDF-gereedskap in Afrikaans",
+    "LazyPDF is 'n gratis webwerf vir alledaagse dokumente. Voeg studienotas saam, verklein 'n PDF vir 'n aansoek of versamel foto's van kwitansies in een PDF. Die hoofgereedskap vereis geen rekening nie.",
+    "Kies die hulpmiddel en 'n lêer vanaf jou toestel. Kontroleer die volgorde voor samevoeging en kies die eerste en laaste bladsy wanneer jy verdeel. Probeer by 'n groottebeperking eers kompressie wat soekbare teks behou.",
+    "Die meeste hulpmiddels werk in die blaaier. Word en Excel na PDF stuur lêers tot 4 MB na die omskakelingsdiens. PDF na Word skep bladsybeelde in DOCX, nie redigeerbare teks nie. Hou die oorspronklike lêer. Hoofknoppies is vertaal; gevorderde instellings bly Engels."
+  ],
+  "ca": [
+    "Què és LazyPDF? Eines PDF gratuïtes en català",
+    "LazyPDF és un lloc web gratuït per treballar amb documents quotidians. Uneix apunts, redueix un PDF per a una sol·licitud o agrupa fotos de rebuts en un sol PDF. Les eines principals no requereixen compte.",
+    "Tria l'eina i el fitxer del dispositiu. Comprova l'ordre abans d'unir fitxers i indica la primera i l'última pàgina per dividir-los. Si hi ha un límit de mida, prova primer una compressió que conservi el text cercable.",
+    "La majoria d'eines funcionen al navegador. Word i Excel a PDF envien fitxers de fins a 4 MB al servei de conversió. PDF a Word crea imatges de pàgines en DOCX, no text editable. Conserva l'original. Els botons principals estan traduïts; la configuració avançada és en anglès."
+  ],
+  "lt": [
+    "Kas yra LazyPDF? Nemokami PDF įrankiai lietuviškai",
+    "LazyPDF yra nemokama svetainė kasdieniams dokumentams tvarkyti. Sujunkite mokymosi užrašus, sumažinkite paraiškos PDF arba surinkite kvitų nuotraukas į vieną failą. Pagrindiniams įrankiams paskyros nereikia.",
+    "Pasirinkite įrankį ir failą iš įrenginio. Prieš jungdami patikrinkite tvarką, o dalydami pasirinkite pirmą ir paskutinį puslapį. Jei ribojamas dydis, pirmiausia bandykite suspausti išsaugodami ieškomą tekstą.",
+    "Dauguma įrankių veikia naršyklėje. Word ir Excel į PDF siunčia iki 4 MB failus į konvertavimo paslaugą. PDF į Word sukuria puslapių vaizdus DOCX faile, ne redaguojamą tekstą. Saugokite originalą. Pagrindiniai mygtukai išversti; papildomi nustatymai angliški."
+  ],
+  "lv": [
+    "Kas ir LazyPDF? Bezmaksas PDF rīki latviski",
+    "LazyPDF ir bezmaksas vietne ikdienas dokumentu apstrādei. Apvienojiet mācību piezīmes, samaziniet pieteikuma PDF vai savāciet čeku foto vienā PDF. Galvenajiem rīkiem konts nav vajadzīgs.",
+    "Izvēlieties rīku un failu savā ierīcē. Pirms apvienošanas pārbaudiet secību, sadalīšanai norādiet pirmo un pēdējo lappusi. Ja ir izmēra ierobežojums, vispirms izmēģiniet saspiešanu, kas saglabā meklējamu tekstu.",
+    "Vairums rīku darbojas pārlūkprogrammā. Word un Excel uz PDF sūta līdz 4 MB failus konvertēšanas pakalpojumam. PDF uz Word veido lappušu attēlus DOCX failā, nevis rediģējamu tekstu. Saglabājiet oriģinālu. Galvenās pogas ir tulkotas; papildu iestatījumi ir angliski."
+  ],
+  "et": [
+    "Mis on LazyPDF? Tasuta PDF-tööriistad eesti keeles",
+    "LazyPDF on tasuta veebisait igapäevaste dokumentide jaoks. Ühenda õppemärkmed, vähenda taotluse PDF-i mahtu või koonda kviitungite fotod ühte PDF-i. Põhitööriistad ei vaja kontot.",
+    "Vali tööriist ja fail oma seadmest. Enne ühendamist kontrolli järjekorda; jagamiseks vali esimene ja viimane lehekülg. Mahupiirangu korral proovi esmalt tihendamist, mis säilitab otsitava teksti.",
+    "Enamik tööriistu töötab veebilehitsejas. Word ja Excel PDF-iks saadavad kuni 4 MB failid teisendusteenusele. PDF Wordiks loob DOCX-is leheküljepildid, mitte muudetavat teksti. Hoia originaal alles. Põhinupud on tõlgitud, täpsemad seaded on inglise keeles."
+  ],
+  "sl": [
+    "Kaj je LazyPDF? Brezplačna orodja PDF v slovenščini",
+    "LazyPDF je brezplačna spletna stran za vsakodnevne dokumente. Združite zapiske, zmanjšajte PDF za prijavo ali zberite fotografije računov v en PDF. Glavna orodja ne zahtevajo računa.",
+    "Izberite orodje in datoteko z naprave. Pred združevanjem preverite vrstni red; pri razdeljevanju izberite prvo in zadnjo stran. Če je velikost omejena, najprej poskusite stiskanje, ki ohrani besedilo za iskanje.",
+    "Večina orodij deluje v brskalniku. Word in Excel v PDF pošljeta datoteke do 4 MB storitvi za pretvorbo. PDF v Word ustvari slike strani v DOCX, ne besedila za urejanje. Shranite izvirnik. Glavni gumbi so prevedeni, napredne nastavitve so angleške."
+  ],
+  "az": [
+    "LazyPDF nədir? Azərbaycan dilində pulsuz PDF alətləri",
+    "LazyPDF gündəlik sənədlərlə işləmək üçün pulsuz saytdır. Dərs qeydlərini birləşdirin, ərizə üçün PDF ölçüsünü azaldın və ya qəbz şəkillərini bir PDF-də toplayın. Əsas alətlər üçün hesab lazım deyil.",
+    "Aləti və cihazınızdakı faylı seçin. Birləşdirmədən əvvəl sıra ilə tanış olun; bölmək üçün ilk və son səhifəni seçin. Ölçü məhdudiyyəti varsa, əvvəlcə axtarıla bilən mətni saxlayan sıxışdırmanı sınayın.",
+    "Alətlərin çoxu brauzerdə işləyir. Word və Excel-dən PDF-ə çevirmə 4 MB-a qədər faylı xidmətə göndərir. PDF-dən Word-ə çevirmə redaktə olunan mətn deyil, DOCX-də səhifə şəkilləri yaradır. Orijinalı saxlayın. Əsas düymələr tərcümə olunub, əlavə parametrlər ingiliscədir."
+  ],
+  "uz": [
+    "LazyPDF nima? O‘zbek tilidagi bepul PDF vositalari",
+    "LazyPDF kundalik hujjatlar bilan ishlash uchun bepul sayt. O‘quv yozuvlarini birlashtirish, ariza uchun PDF hajmini kamaytirish yoki chek suratlarini bitta PDFga yig‘ish mumkin. Asosiy vositalar uchun hisob kerak emas.",
+    "Vosita va qurilmangizdagi faylni tanlang. Birlashtirishdan oldin tartibni tekshiring; bo‘lish uchun birinchi va oxirgi sahifani tanlang. Hajm cheklovi bo‘lsa, avval qidiriladigan matnni saqlaydigan siqishni sinab ko‘ring.",
+    "Ko‘p vositalar brauzerda ishlaydi. Word va Excel dan PDFga o‘tkazishda 4 MB gacha fayl xizmatga yuboriladi. PDFdan Wordga o‘tkazish DOCXda sahifa rasmlarini yaratadi, tahrirlanadigan matn emas. Asl faylni saqlang. Asosiy tugmalar tarjima qilingan, qo‘shimcha sozlamalar inglizcha."
+  ],
+  "kk": [
+    "LazyPDF деген не? Қазақ тіліндегі тегін PDF құралдары",
+    "LazyPDF — күнделікті құжаттармен жұмыс істейтін тегін сайт. Оқу жазбаларын біріктіріңіз, өтінімге арналған PDF көлемін азайтыңыз немесе түбіртек суреттерін бір PDF-ке жинаңыз. Негізгі құралдарға тіркелу қажет емес.",
+    "Құралды және құрылғыдағы файлды таңдаңыз. Біріктіруден бұрын ретін тексеріңіз, бөлу үшін бірінші және соңғы бетті көрсетіңіз. Көлем шегі болса, алдымен іздеуге болатын мәтінді сақтайтын сығуды қолданыңыз.",
+    "Көптеген құрал браузерде жұмыс істейді. Word пен Excel-ден PDF-ке түрлендіру 4 MB дейінгі файлды қызметке жібереді. PDF-тен Word-қа түрлендіру DOCX ішінде бет суреттерін жасайды, өңделетін мәтін емес. Түпнұсқаны сақтаңыз. Негізгі батырмалар аударылған, қосымша баптаулар ағылшынша."
+  ],
+  "ka": [
+    "რა არის LazyPDF? უფასო PDF ხელსაწყოები ქართულად",
+    "LazyPDF უფასო ვებსაიტია ყოველდღიური დოკუმენტებისთვის. შეგიძლიათ გააერთიანოთ სასწავლო ჩანაწერები, შეამციროთ განაცხადის PDF ან ქვითრების ფოტოები ერთ PDF ფაილად აქციოთ. ძირითადი ხელსაწყოებისთვის ანგარიში არ არის საჭირო.",
+    "აირჩიეთ ხელსაწყო და ფაილი თქვენი მოწყობილობიდან. გაერთიანებამდე შეამოწმეთ თანმიმდევრობა, გაყოფისას კი პირველი და ბოლო გვერდი. ზომის შეზღუდვისას ჯერ სცადეთ შეკუმშვა, რომელიც საძიებელ ტექსტს ინარჩუნებს.",
+    "ხელსაწყოების უმეტესობა ბრაუზერში მუშაობს. Word და Excel PDF-ში გადასაყვანად 4 MB-მდე ფაილს სერვისს უგზავნის. PDF-დან Word-ში იქმნება გვერდების სურათები DOCX-ში და არა რედაქტირებადი ტექსტი. შეინახეთ ორიგინალი. ძირითადი ღილაკები თარგმნილია, დამატებითი პარამეტრები ინგლისურადაა."
+  ],
+  "hy": [
+    "Ի՞նչ է LazyPDF-ը։ Անվճար PDF գործիքներ հայերենով",
+    "LazyPDF-ը անվճար կայք է առօրյա փաստաթղթերի համար։ Միավորեք ուսումնական գրառումները, փոքրացրեք դիմումի PDF-ը կամ անդորրագրերի լուսանկարները հավաքեք մեկ PDF-ում։ Հիմնական գործիքների համար հաշիվ անհրաժեշտ չէ։",
+    "Ընտրեք գործիքը և ֆայլը ձեր սարքից։ Միավորելուց առաջ ստուգեք հերթականությունը, իսկ բաժանելիս ընտրեք առաջին և վերջին էջերը։ Չափի սահմանափակման դեպքում նախ փորձեք որոնելի տեքստը պահպանող սեղմումը։",
+    "Գործիքների մեծ մասն աշխատում է դիտարկիչում։ Word և Excel-ից PDF փոխարկումը մինչև 4 MB ֆայլ է ուղարկում ծառայությանը։ PDF-ից Word փոխարկումը DOCX-ում ստեղծում է էջերի պատկերներ, ոչ թե խմբագրելի տեքստ։ Պահեք բնօրինակը։ Հիմնական կոճակները թարգմանված են, լրացուցիչ կարգավորումները անգլերեն են։"
+  ],
+  "si": [
+    "LazyPDF යනු කුමක්ද? සිංහලෙන් නොමිලේ PDF මෙවලම්",
+    "LazyPDF දෛනික ලේඛන කටයුතු සඳහා නොමිලේ වෙබ් අඩවියකි. පාඩම් සටහන් එකතු කිරීමට, අයදුම්පතක PDF ප්‍රමාණය අඩු කිරීමට හෝ රිසිට්පත් ඡායාරූප එක PDF එකකට එකතු කිරීමට හැකිය. ප්‍රධාන මෙවලම් සඳහා ගිණුමක් අවශ්‍ය නොවේ.",
+    "පහළින් මෙවලම හා ඔබේ උපාංගයේ ගොනුව තෝරන්න. PDF එකතු කිරීමට පෙර පිළිවෙළ පරීක්ෂා කරන්න. වෙන් කිරීමේදී මුල් සහ අවසන් පිටුව තෝරන්න. ප්‍රතිඵලය කියවිය හැකිද බලන්න.",
+    "බොහෝ මෙවලම් බ්‍රව්සරයේ ක්‍රියා කරයි. Word සහ Excel PDF බවට පරිවර්තනයට 4 MB දක්වා ගොනුව සේවාවට යවයි. PDF සිට Word වෙත පිටු රූප ලැබේ, සංස්කරණය කළ හැකි පෙළ නොවේ. මුල් ගොනුව තබාගන්න. ප්‍රධාන බොත්තම් පරිවර්තනය කර ඇත; වැඩිදුර සැකසුම් ඉංග්‍රීසියෙන් ඇත."
+  ],
+  "my": [
+    "LazyPDF ဆိုတာဘာလဲ။ မြန်မာဘာသာဖြင့် အခမဲ့ PDF ကိရိယာများ",
+    "LazyPDF သည် နေ့စဉ်စာရွက်စာတမ်းများအတွက် အခမဲ့ ဝက်ဘ်ဆိုက်ဖြစ်သည်။ သင်ခန်းစာမှတ်စုများ ပေါင်းခြင်း၊ လျှောက်လွှာ PDF အရွယ်အစား လျှော့ခြင်း၊ ပြေစာပုံများကို PDF တစ်ခုအဖြစ် ပြောင်းခြင်းတို့ ပြုလုပ်နိုင်သည်။ အဓိကကိရိယာများအတွက် အကောင့်မလိုပါ။",
+    "အောက်မှ ကိရိယာကိုရွေးပြီး စက်ထဲမှ ဖိုင်ကို ရွေးပါ။ PDF ပေါင်းရာတွင် အစီအစဉ်ကို စစ်ဆေးပါ။ ခွဲရာတွင် ပထမနှင့် နောက်ဆုံးစာမျက်နှာကို ရွေးပါ။ ရလဒ်ကို စစ်ဆေးပါ။",
+    "ကိရိယာအများစုသည် ဘရောက်ဇာထဲတွင် အလုပ်လုပ်သည်။ Word နှင့် Excel မှ PDF သို့ ပြောင်းရန် 4 MB အထိ ဖိုင်ကို ဝန်ဆောင်မှုသို့ ပို့သည်။ PDF မှ Word သို့ ပြောင်းလျှင် DOCX ထဲတွင် စာမျက်နှာပုံများ ရရှိပြီး ပြင်ဆင်နိုင်သောစာသား မဟုတ်ပါ။ မူရင်းဖိုင်ကို သိမ်းထားပါ။ အဓိကခလုတ်များကို ဘာသာပြန်ထားပြီး အသေးစိတ်ဆက်တင်များမှာ အင်္ဂလိပ်ဘာသာဖြစ်သည်။"
+  ],
+  "km": [
+    "តើ LazyPDF ជាអ្វី? ឧបករណ៍ PDF ឥតគិតថ្លៃជាភាសាខ្មែរ",
+    "LazyPDF ជាគេហទំព័រឥតគិតថ្លៃសម្រាប់ការងារឯកសារប្រចាំថ្ងៃ។ អ្នកអាចបញ្ចូលកំណត់ត្រាសិក្សា បង្រួម PDF សម្រាប់ពាក្យសុំ ឬបម្លែងរូបថតបង្កាន់ដៃទៅជា PDF មួយ។ ឧបករណ៍សំខាន់ៗមិនទាមទារគណនីទេ។",
+    "ជ្រើសរើសឧបករណ៍ និងឯកសារពីឧបករណ៍របស់អ្នក។ ពិនិត្យលំដាប់មុនបញ្ចូល PDF និងជ្រើសទំព័រដំបូងនិងចុងក្រោយពេលបំបែក។ ពិនិត្យលទ្ធផលមុនទាញយក។",
+    "ឧបករណ៍ភាគច្រើនដំណើរការក្នុងកម្មវិធីរុករក។ ការបម្លែង Word និង Excel ទៅ PDF ផ្ញើឯកសាររហូតដល់ 4 MB ទៅសេវាបម្លែង។ PDF ទៅ Word បង្កើតរូបភាពទំព័រក្នុង DOCX មិនមែនអត្ថបទដែលអាចកែបានទេ។ រក្សាឯកសារដើម។ ប៊ូតុងសំខាន់ៗបានបកប្រែ ប៉ុន្តែការកំណត់លម្អិតនៅជាភាសាអង់គ្លេស។"
+  ],
+  "am": [
+    "LazyPDF ምንድን ነው? ነፃ PDF መሣሪያዎች በአማርኛ",
+    "LazyPDF ለዕለታዊ የሰነድ ሥራ የሚያገለግል ነፃ ድረ ገጽ ነው። የትምህርት ማስታወሻዎችን ለማዋሃድ፣ የማመልከቻ PDF መጠን ለመቀነስ ወይም የደረሰኝ ፎቶዎችን ወደ አንድ PDF ለመቀየር ይጠቅማል። ዋና መሣሪያዎች መለያ አይጠይቁም።",
+    "መሣሪያውን እና ከመሣሪያዎ ፋይሉን ይምረጡ። PDF ከማዋሃድዎ በፊት ቅደም ተከተሉን ያረጋግጡ፤ ለመክፈል የመጀመሪያና የመጨረሻ ገጽ ይምረጡ። ውጤቱን ያረጋግጡ።",
+    "አብዛኞቹ መሣሪያዎች በአሳሹ ውስጥ ይሰራሉ። Word እና Excel ወደ PDF ሲቀየሩ እስከ 4 MB ፋይል ወደ አገልግሎቱ ይላካል። PDF ወደ Word መቀየር በDOCX ውስጥ የገጽ ምስሎችን ይፈጥራል፣ ሊታረም የሚችል ጽሑፍ አይደለም። ዋናውን ፋይል ያስቀምጡ። ዋና አዝራሮች ተተርጉመዋል፤ የላቁ ቅንብሮች በእንግሊዝኛ ናቸው።"
   ]
 };
