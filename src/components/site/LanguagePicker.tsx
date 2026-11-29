@@ -20,6 +20,7 @@ export function LanguagePicker() {
     try { localStorage.setItem(LANGUAGE_STORAGE_KEY, code); } catch { /* optional preference */ }
     setPreferred(code); setOpen(false);
     window.dispatchEvent(new Event(LANGUAGE_CHANGE_EVENT));
+    if(getPublishedLanguage(path.split("/")[1]) && path !== "/") window.location.assign(getPublishedLanguage(code) && code!=="en" ? "/"+code : "/");
   }
   const q = query.trim().toLowerCase();
   const matches = LANGUAGE_CATALOG.filter(l => !q || (l.name + " " + l.native + " " + l.code).toLowerCase().includes(q));
@@ -29,7 +30,7 @@ export function LanguagePicker() {
       <label className="block text-sm font-semibold" htmlFor="language-search"><SiteText source={"Choose a language"}/></label>
       <input id="language-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Search languages")} className="my-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"/>
       <p className="mb-2 text-xs text-muted-foreground"><SiteText source="Static translations are available for key interface text. More website text can be translated on-device in supported browsers."/></p><div className="mb-3"><LocalTranslationControl/></div>
-      {(["in","global"] as const).map(group => { const list=matches.filter(l=>l.group===group); return list.length ? <section key={group} className="mb-3"><h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">{group==="in"?"Indian languages":"International languages"}</h3>{list.map(l=>l.title ? <a key={l.code} href={l.code==="en"?"/":"/"+l.code} onClick={()=>remember(l.code)} className="flex min-h-10 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-secondary" aria-current={active.code===l.code?"page":undefined}><span lang={l.code} dir={l.dir}>{l.native}<span lang="en" dir="ltr" className="ml-2 text-xs text-muted-foreground">{l.name!==l.native?l.name:""}</span></span>{active.code===l.code?<span aria-label="Current language">✓</span>:preferred===l.code?<span className="text-xs">Saved</span>:null}</a> : <div key={l.code} className="flex items-center justify-between gap-2 px-2 py-2 text-sm text-muted-foreground"><span lang={l.code} dir={l.dir}>{l.native} <span lang="en" dir="ltr" className="text-xs">{l.name}</span></span><span className="text-xs">Planned</span></div>)}</section>:null;})}
+      {(["in","global"] as const).map(group => { const list=matches.filter(l=>l.group===group); return list.length ? <section key={group} className="mb-3"><h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">{group==="in"?"Indian languages":"International languages"}</h3>{list.map(l=><button type="button" key={l.code} onClick={()=>remember(l.code)} className="flex w-full min-h-10 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-secondary text-start" aria-pressed={active.code===l.code}><span lang={l.code} dir={l.dir}>{l.native}<span lang="en" dir="ltr" className="ms-2 text-xs text-muted-foreground">{l.name!==l.native?l.name:""}</span></span>{!l.title?<span className="text-xs text-muted-foreground">Limited · draft</span>:active.code===l.code?<span aria-label="Current language">✓</span>:null}</button>)}</section>:null;})}
       {!matches.length && <p className="p-2 text-sm"><SiteText source={"No matching languages."}/></p>}
     </div></>}
   </div>;

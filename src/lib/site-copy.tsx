@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePreferredLanguage } from "./use-tool-language";
-import { SHARED_COPY, SHARED_KEYS } from "./shared-language-copy";
+import { SHARED_COPY, SHARED_KEYS, DRAFT_TOOL_COPY } from "./shared-language-copy";
 import { LOCALIZED_TOOL_SLUGS } from "./languages";
 
 type TranslatorInstance = { translate(text: string): Promise<string>; destroy(): void };
@@ -28,7 +28,9 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
     const row=SHARED_COPY[language.code];
     const map:Record<string,string>=Object.create(null);
     if(row) SHARED_KEYS.forEach((key,i)=>{if(row[i])map[key]=row[i]});
-    if(language.tools?.length===LOCALIZED_TOOL_SLUGS.length)englishToolNames.forEach((key,i)=>{map[key]=language.tools![i]});
+    const toolNames=language.tools ?? DRAFT_TOOL_COPY[language.code];
+    if(toolNames && toolNames.length>=LOCALIZED_TOOL_SLUGS.length)englishToolNames.forEach((key,i)=>{map[key]=toolNames[i]});
+    if(language.title)map["Free online PDF tools"]=language.title;
     if(map["FAQ"])map["Frequently asked questions"]=map["FAQ"];
     if(map["All tools"])map["Browse all tools"]=map["All tools"];
     return map;

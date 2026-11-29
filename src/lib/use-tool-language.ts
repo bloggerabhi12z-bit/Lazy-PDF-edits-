@@ -1,3 +1,4 @@
+import { DRAFT_TOOL_COPY } from "./shared-language-copy";
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { getPublishedLanguage, getLanguage, LANGUAGE_STORAGE_KEY, LANGUAGE_CHANGE_EVENT, LOCALIZED_TOOL_SLUGS } from "./languages";
@@ -336,7 +337,8 @@ export function usePreferredLanguage() {
 }
 export function useToolLanguage(seoSlug?: string) {
   const language = usePreferredLanguage();
-  const texts = labels[language.code];
+  const draft = DRAFT_TOOL_COPY[language.code];
+  const texts = labels[language.code] ?? draft?.slice(8);
   const index = seoSlug ? LOCALIZED_TOOL_SLUGS.findIndex(slug=>slug===seoSlug) : -1;
-  return { language, choose: texts?.[0], download: texts?.[1], processing: texts?.[2], action: index >= 0 && language.code !== "en" ? language.tools?.[index] : undefined };
+  return { language, choose: texts?.[0], download: texts?.[1], processing: texts?.[2], action: index >= 0 && language.code !== "en" ? (language.tools ?? draft)?.[index] : undefined };
 }
