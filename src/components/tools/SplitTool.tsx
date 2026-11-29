@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { publishResult } from "@/lib/result-store";
+import { trackToolEvent } from "@/lib/privacy-consent";
 import { PDFDocument } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
@@ -16,21 +18,29 @@ export function SplitTool() {
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const selection = useRef(0);
+  useEffect(() => () => { selection.current++; }, []);
+  function resetFile() { selection.current++; setFile(null); setPageCount(0); setThumbnails([]); setRangeAnchor(null); setReading(false); publishResult(null); }
   const [thumbnails, setThumbnails] = useState<string[]>([]);
   const [rangeAnchor, setRangeAnchor] = useState<number | null>(null);
 
   async function onFiles(files: File[]) {
     const f = files[0];
-    if (!f) return;
+    if (!f || busy || reading) return;
+    const id = ++selection.current;
+    setReading(true); setPageCount(0); setThumbnails([]); setRangeAnchor(null); publishResult(null);
     setFile(f);
     try {
       const doc = await PDFDocument.load(new Uint8Array(await f.arrayBuffer()));
+      if (id !== selection.current) return;
+      if (!doc.getPageCount()) throw new Error("No pages.");
       setPageCount(doc.getPageCount());
       setFrom(1);
       setTo(doc.getPageCount());
     } catch {
-      toast.error("Could not read that PDF.");
-    }
+      if (id === selection.current) { resetFile(); toast.error("Could not read that PDF. Check whether it is locked or damaged."); }
+    } finally { if (id === selection.current) setReading(false); }
   }
 
   // Render a thumbnail per page so the user can see what they're selecting,
@@ -38,6 +48,7 @@ export function SplitTool() {
   useEffect(() => {
     let cancelled = false;
     const urls: string[] = [];
+    setThumbnails([]);
 
     if (!file || !pageCount) {
       setThumbnails([]);
@@ -47,14 +58,18 @@ export function SplitTool() {
     (async () => {
       try {
         const pdf = await loadPdf(file);
-        for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+        try {
+        for (let pageNumber = 1; pageNumber <= Math.min(pageCount, 100); pageNumber += 1) {
           if (cancelled) return;
           const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 0.35);
-          const blob = await canvasToBlob(canvas, "image/jpeg", 0.7);
+          let blob: Blob;
+          try { blob = await canvasToBlob(canvas, "image/jpeg", 0.7); } finally { canvas.width = 0; canvas.height = 0; }
+          if (cancelled) return;
           const url = URL.createObjectURL(blob);
           urls.push(url);
           if (!cancelled) setThumbnails((prev) => [...prev, url]);
         }
+        } finally { await pdf.destroy().catch(() => {}); }
       } catch {
         // Password-protected or malformed — the numeric inputs still work.
       }
@@ -68,6 +83,8 @@ export function SplitTool() {
   }, [file, pageCount]);
 
   function selectPage(pageNumber: number) {
+    if (busy || reading) return;
+    publishResult(null);
     if (rangeAnchor === null) {
       setRangeAnchor(pageNumber);
       setFrom(pageNumber);
@@ -80,23 +97,29 @@ export function SplitTool() {
   }
 
   async function split() {
-    if (!file) return;
-    if (from < 1 || to > pageCount || from > to) {
+    if (!file || busy || reading) return;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > pageCount || from > to) {
       toast.error(`Enter a range between 1 and ${pageCount}.`);
       return;
     }
-    setBusy(true);
+    const id = selection.current;
+    setBusy(true); publishResult(null); trackToolEvent("tool_started", "split");
     try {
       const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
       const out = await PDFDocument.create();
       const indices = Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i);
       const pages = await out.copyPages(src, indices);
       pages.forEach((p) => out.addPage(p));
-      const bytes = await out.save();
+      const bytes = await out.save({ useObjectStreams: true, addDefaultPage: false });
+      const check = await PDFDocument.load(bytes, { updateMetadata: false });
+      if (check.getPageCount() !== indices.length) throw new Error("Page count mismatch.");
+      if (id !== selection.current) return;
       downloadBlob(bytes, `lazy-pdf-split-${from}-${to}.pdf`);
+      trackToolEvent("tool_completed", "split");
       toast.success("Split PDF ready.");
     } catch {
-      toast.error("Split failed.");
+      trackToolEvent("tool_failed", "split");
+      if (id === selection.current) toast.error("Split failed. Check your PDF and selected page range.");
     } finally {
       setBusy(false);
     }
@@ -112,8 +135,8 @@ export function SplitTool() {
           hint="Drop one PDF to split."
         />
       ) : (
-        <SingleFilePicker file={file} onChange={() => setFile(null)}>
-          <div className="text-xs text-muted-foreground mb-4">{pageCount} pages</div>
+        <SingleFilePicker file={file} onChange={() => { if (!busy) resetFile(); }}>
+          <div className="text-xs text-muted-foreground mb-4">{reading ? "Reading PDF…" : `${pageCount} pages`}</div>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
 
@@ -125,11 +148,8 @@ export function SplitTool() {
               <div className="mb-2 text-sm font-medium text-foreground">Range 1</div>
               <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-border p-4">
                 {(() => {
-                  const rangePages = Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
-                  const showAll = rangePages.length <= 5;
-                  const shown = showAll
-                    ? rangePages
-                    : [...rangePages.slice(0, 2), null, ...rangePages.slice(-2)];
+                  const valid = Number.isInteger(from) && Number.isInteger(to) && from >= 1 && to <= pageCount && from <= to;
+                  const shown = !valid ? [] : to - from < 5 ? Array.from({ length: to - from + 1 }, (_, i) => from + i) : [from, from + 1, null, to - 1, to];
                   return shown.map((pageNumber, idx) =>
                     pageNumber === null ? (
                       <span key={`ellipsis-${idx}`} className="text-lg font-semibold text-muted-foreground">
@@ -167,7 +187,9 @@ export function SplitTool() {
                 min={1}
                 max={pageCount}
                 value={from}
+                disabled={busy || reading}
                 onChange={(e) => {
+                  publishResult(null);
                   setRangeAnchor(null);
                   setFrom(+e.target.value);
                 }}
@@ -182,14 +204,16 @@ export function SplitTool() {
                 min={1}
                 max={pageCount}
                 value={to}
+                disabled={busy || reading}
                 onChange={(e) => {
+                  publishResult(null);
                   setRangeAnchor(null);
                   setTo(+e.target.value);
                 }}
                 className="mt-1"
               />
             </div>
-            <Button variant="action" size="xl" onClick={split} disabled={!file || busy} className="mt-2 w-full">
+            <Button variant="action" size="xl" onClick={split} disabled={!file || busy || reading || !pageCount || !Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > pageCount || from > to} className="mt-2 w-full">
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Extract pages
             </Button>
@@ -198,7 +222,7 @@ export function SplitTool() {
           {thumbnails.length > 0 && (
             <>
               <div className="mb-2 mt-6 text-xs text-muted-foreground">
-                All pages · click one to start a range, click another to finish it
+                {pageCount > 100 ? "First 100 page previews · use the range fields for other pages" : "Click one page to start a range, click another to finish it"}
               </div>
               <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8 lg:col-start-1 lg:row-start-2">
                 {thumbnails.map((url, i) => {

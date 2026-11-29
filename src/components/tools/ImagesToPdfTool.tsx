@@ -3,37 +3,43 @@ import { PDFDocument } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { Button } from "@/components/ui/button";
 import { downloadBlob, formatBytes } from "@/lib/download";
+import { publishResult } from "@/lib/result-store";
+import { trackToolEvent } from "@/lib/privacy-consent";
 import { Loader2, X, ChevronUp, ChevronDown, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Reorder, useDragControls } from "framer-motion";
 
-const UNIVERSAL_IMAGE_ACCEPT = {
-  "image/*": [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".heif", ".gif", ".svg", ".tiff", ".tif"]
-};
+const UNIVERSAL_IMAGE_ACCEPT = { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"] };
 
 export function ImagesToPdfTool({
   hint,
-  accept, // We capture this but override it to force all-image support
+  accept,
 }: {
   accept?: Record<string, string[]>;
   hint?: string;
 }) {
   const [items, setItems] = useState<{ id: string; file: File; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
+  const toolSlug = accept?.["image/png"] ? "png-to-pdf" : "jpg-to-pdf";
+  const active = useRef(true);
 
   // Keep URLs valid through reordering and appending. Revoke only the
   // removed image, or all remaining images when the tool unmounts.
   const imageUrls = useRef(new Set<string>());
   useEffect(() => {
+    active.current = true;
     const urls = imageUrls.current;
     return () => {
+      active.current = false;
       urls.forEach(url => URL.revokeObjectURL(url));
       urls.clear();
     };
   }, []);
 
   function addFiles(newFiles: File[]) {
+    if (busy) return;
+    publishResult(null);
     const mapped = newFiles.map(file => {
       const url = URL.createObjectURL(file);
       imageUrls.current.add(url);
@@ -43,28 +49,32 @@ export function ImagesToPdfTool({
   }
 
   function moveUp(index: number) {
-    if (index === 0) return;
+    if (busy || index === 0) return;
+    publishResult(null);
     const next = [...items];
     [next[index - 1], next[index]] = [next[index], next[index - 1]];
     setItems(next);
   }
 
   function moveDown(index: number) {
-    if (index === items.length - 1) return;
+    if (busy || index === items.length - 1) return;
+    publishResult(null);
     const next = [...items];
     [next[index], next[index + 1]] = [next[index + 1], next[index]];
     setItems(next);
   }
 
   function remove(index: number) {
+    if (busy) return;
+    publishResult(null);
     URL.revokeObjectURL(items[index].url);
     imageUrls.current.delete(items[index].url);
     setItems(items.filter((_, i) => i !== index));
   }
 
   async function run() {
-    if (!items.length) return;
-    setBusy(true);
+    if (!items.length || busy) return;
+    setBusy(true); publishResult(null); trackToolEvent("tool_started", toolSlug);
     try {
       const doc = await PDFDocument.create();
       
@@ -114,10 +124,16 @@ export function ImagesToPdfTool({
         }
       }
       
-      downloadBlob(await doc.save(), "lazy-pdf-images.pdf");
+      const bytes = await doc.save({ useObjectStreams: true, addDefaultPage: false });
+      const check = await PDFDocument.load(bytes, { updateMetadata: false });
+      if (check.getPageCount() !== items.length) throw new Error("Image page count mismatch.");
+      if (!active.current) return;
+      downloadBlob(bytes, "lazy-pdf-images.pdf");
+      trackToolEvent("tool_completed", toolSlug);
       toast.success("PDF created successfully.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not build PDF.");
+      trackToolEvent("tool_failed", toolSlug);
+      if (active.current) toast.error(error instanceof Error ? error.message : "Could not build PDF.");
     } finally {
       setBusy(false);
     }
@@ -127,7 +143,7 @@ export function ImagesToPdfTool({
     <div className="space-y-6">
       <DropZone
         onFiles={addFiles}
-        accept={UNIVERSAL_IMAGE_ACCEPT}
+        accept={accept ?? UNIVERSAL_IMAGE_ACCEPT}
         multiple={true}
         hint={hint || "Drop any images here. They'll be added in the order shown."}
       />
@@ -146,7 +162,7 @@ export function ImagesToPdfTool({
           <Reorder.Group
             axis="y"
             values={items}
-            onReorder={setItems}
+            onReorder={next => { if (!busy) { publishResult(null); setItems(next); } }}
             className="max-h-[60vh] overflow-y-auto space-y-3 pr-2 pb-2"
             as="div"
           >
