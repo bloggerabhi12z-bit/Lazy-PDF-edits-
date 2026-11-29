@@ -1,4 +1,4 @@
-import { SiteText } from "@/lib/site-copy";
+import { SiteText, useSiteStrings } from "@/lib/site-copy";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { useRef, useState } from "react";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict, PDFHexString, decodePDFRawStream, pushGraphicsState, popGraphicsState, concatTransformationMatrix, drawObject } from "pdf-lib";
@@ -263,6 +263,7 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
 
 export function CompressTool() {
   const localized = useToolLanguage("compress-pdf");
+  const t=useSiteStrings(["Select a PDF up to 50 MB.","Size unit","e.g. 100","Compression cancelled.","Compression failed.","Advanced PDF optimization…","Preparing stronger compression…","Cancelling after the current page…"]);
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<"high" | "balanced" | "extreme">("balanced");
   const [raster, setRaster] = useState(true);
@@ -318,7 +319,7 @@ export function CompressTool() {
       }
       checkCancelled();
       if (best.byteLength > smartLimit && mode !== "high") {
-        setProgress("Advanced PDF optimization…");
+        setProgress(t("Advanced PDF optimization…"));
         try {
           const candidate = await runQpdf(best, true, () => cancelRequested.current);
           checkCancelled();
@@ -339,7 +340,7 @@ export function CompressTool() {
       }
       checkCancelled();
       if (raster && best.byteLength > smartLimit) {
-        setProgress("Preparing stronger compression…");
+        setProgress(t("Preparing stronger compression…"));
         try {
           const pdf = await loadPdf(file);
           try {
@@ -400,8 +401,8 @@ export function CompressTool() {
       // Completion status is shown inline in the results panel.
     } catch (error) {
       trackToolEvent(cancelRequested.current ? "tool_cancelled" : "tool_failed", "compress");
-      if (cancelRequested.current) toast.info("Compression cancelled.");
-      else toast.error(error instanceof Error ? error.message : "Compression failed.");
+      if (cancelRequested.current) toast.info(t("Compression cancelled."));
+      else toast.error(error instanceof Error ? error.message : t("Compression failed."));
     } finally { running.current = false; setBusy(false); setProgress(""); }
   }
 
@@ -409,15 +410,15 @@ export function CompressTool() {
   const missed = result && result.target > 0 && result.size > result.target;
 
   return <div className="mx-auto max-w-4xl space-y-5">
-    {!file ? <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} maxSize={50 * 1024 * 1024} hint="Select a PDF up to 50 MB." /> : <>
+    {!file ? <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} maxSize={50 * 1024 * 1024} hint={t("Select a PDF up to 50 MB.")} /> : <>
       <SingleFilePicker file={file} onChange={() => select(null)} />
       <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
         <h2 className="font-display text-xl"><SiteText source={"Compression settings"}/></h2>
         <div>
           <label htmlFor="compression-target" className="text-sm font-medium"><SiteText source={"Target file size (optional)"}/></label>
           <div className="mt-2 flex gap-2">
-            <Input id="compression-target" className="min-h-11 min-w-0 flex-1" type="number" inputMode="decimal" min="0.1" step="any" value={target} disabled={busy} onChange={e => { setTarget(e.target.value); clearOutput(); }} placeholder="e.g. 100" />
-            <select aria-label="Size unit" className="min-h-11 rounded-lg border border-border bg-background px-3" value={unit} disabled={busy} onChange={e => { setUnit(e.target.value); clearOutput(); }}><option>KB</option><option>MB</option></select>
+            <Input id="compression-target" className="min-h-11 min-w-0 flex-1" type="number" inputMode="decimal" min="0.1" step="any" value={target} disabled={busy} onChange={e => { setTarget(e.target.value); clearOutput(); }} placeholder={t("e.g. 100")} />
+            <select aria-label={t("Size unit")} className="min-h-11 rounded-lg border border-border bg-background px-3" value={unit} disabled={busy} onChange={e => { setUnit(e.target.value); clearOutput(); }}><option>KB</option><option>MB</option></select>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => kb * 1024 < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === (kb === 1024 ? "MB" : "KB") && Number(target) === (kb === 1024 ? 1 : kb)} className="min-h-10" onClick={() => { setUnit(kb === 1024 ? "MB" : "KB"); setTarget(String(kb === 1024 ? 1 : kb)); clearOutput(); }}>{kb === 1024 ? "1 MB" : kb + " KB"}</Button>)}</div>
           <p className="mt-2 text-xs text-muted-foreground">We aim for a file at or below this limit, not an exact byte count. 1 KB = 1024 bytes.</p>
@@ -441,7 +442,7 @@ export function CompressTool() {
         {progress && <p role="status" className="text-sm">{progress}</p>}
         <div className="flex flex-wrap gap-2">
           <Button variant="action" size="xl" className="w-full sm:w-auto" disabled={busy} onClick={compress}>{busy ? <SiteText source="Compressing…"/> : localized.action ?? <SiteText source="Compress PDF"/>}</Button>
-          {busy && <Button variant="outline" size="lg" onClick={() => { cancelRequested.current = true; setProgress("Cancelling after the current page…"); }}><SiteText source={"Cancel"}/></Button>}
+          {busy && <Button variant="outline" size="lg" onClick={() => { cancelRequested.current = true; setProgress(t("Cancelling after the current page…")); }}><SiteText source={"Cancel"}/></Button>}
         </div>
       </section>
       {result && <section role="status" className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">

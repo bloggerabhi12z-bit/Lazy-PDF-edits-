@@ -1,8 +1,8 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { transformSiteText } from "../build/site-copy-plugin";
-import { LANGUAGE_CATALOG } from "../src/lib/languages";
-import { SHARED_KEYS, SHARED_COPY } from "../src/lib/shared-language-copy";
+import { transformSiteText } from "../build/site-copy-plugin.ts";
+import { LANGUAGE_CATALOG } from "../src/lib/languages.ts";
+import { SHARED_KEYS, SHARED_COPY } from "../src/lib/shared-language-copy.ts";
 async function walk(dir:string):Promise<string[]> {
   const entries=await readdir(dir,{withFileTypes:true});
   return (await Promise.all(entries.map(e=>e.isDirectory()?walk(join(dir,e.name)):Promise.resolve([join(dir,e.name)])))).flat();

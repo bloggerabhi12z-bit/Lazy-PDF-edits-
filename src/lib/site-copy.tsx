@@ -1,3 +1,4 @@
+import { EXTRA_COPY, EXTRA_KEYS } from "./extra-language-copy";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePreferredLanguage } from "./use-tool-language";
 import { SHARED_COPY, SHARED_KEYS, DRAFT_TOOL_COPY } from "./shared-language-copy";
@@ -28,6 +29,7 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
     const row=SHARED_COPY[language.code];
     const map:Record<string,string>=Object.create(null);
     if(row) SHARED_KEYS.forEach((key,i)=>{if(row[i])map[key]=row[i]});
+    const extra=EXTRA_COPY[language.code];if(extra)EXTRA_KEYS.forEach((key,i)=>{if(extra[i])map[key]=extra[i]});
     const toolNames=language.tools ?? DRAFT_TOOL_COPY[language.code];
     if(toolNames && toolNames.length>=LOCALIZED_TOOL_SLUGS.length)englishToolNames.forEach((key,i)=>{map[key]=toolNames[i]});
     if(language.title)map["Free online PDF tools"]=language.title;
@@ -89,7 +91,8 @@ export function useSiteCopy(){return useContext(Context)}
 export function SiteText({source}:{source:string}){
   const {lookup,request,code,status}=useSiteCopy();
   useEffect(()=>{request(source)},[source,code,status]);
-  return <>{lookup(source)}</>;
+  const value=lookup(source);
+  return value===source?<>{source}</>:<span lang={code} dir="auto">{value}</span>;
 }
 /** For string-valued attributes, use a source list known at authoring time. */
 export function useSiteStrings(sources:readonly string[]){
