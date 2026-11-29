@@ -32,3 +32,11 @@ Test the Worker on its assigned workers.dev address: homepage, tool directory, P
 After the domain zone is Active and the Worker passes tests, attach the canonical production host and configure the other hostname to preserve the existing canonical redirect. Record the old Vercel DNS values before replacing conflicting records. Preserve Google verification TXT records. Keep the old Vercel deployment for rollback until production tests pass. Never cache conversion or authentication responses.
 
 Vercel remains the default build target when LAZYPDF_DEPLOY_TARGET is not set. No live domain or hosting setting is changed by this repository commit.
+
+## Authentication checklist
+
+- Build variables must include the existing Supabase project URL and either its public publishable key (VITE_SUPABASE_PUBLISHABLE_KEY) or legacy anon key (VITE_SUPABASE_ANON_KEY). Runtime variables alone do not configure the Vite browser bundle. Redeploy after saving.
+- Supabase Authentication > URL Configuration: set Site URL to https://www.lazypdf.in and allow the exact redirects https://www.lazypdf.in/dashboard and https://lazypdf.in/dashboard. Keep existing valid callbacks during migration.
+- Enable and configure Google/GitHub separately in Supabase Authentication > Providers, with the provider's authorized callback set to the actual Supabase project /auth/v1/callback URL. Email login and signup require email provider configuration; confirmation and recovery require working mail delivery.
+- Never expose service-role, secret keys, or OAuth client secrets in VITE variables or Git. Auth is optional; the site continues to work if configuration is missing.
+- Verify email sign-up, email confirmation, sign-in, password reset, both configured OAuth providers, and sign-out on the actual production deployment. In-app browsers may block Google OAuth; use Safari or Chrome.

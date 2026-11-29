@@ -1,9 +1,9 @@
 import { SiteText, useSiteStrings } from "@/lib/site-copy";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, LogOut, Menu, Moon, Sun, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
-const AuthDialog = lazy(() => import("@/components/site/AuthDialog").then(m => ({ default: m.AuthDialog })));
+import { AuthDialog } from "@/components/site/AuthDialog";
 import { useAuth } from "@/components/site/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { LanguagePicker } from "@/components/site/LanguagePicker";
@@ -44,7 +44,7 @@ export function Header() {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      toast.success("Signed out.");
+      setMenuOpen(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not sign out.");
     }
@@ -90,12 +90,12 @@ export function Header() {
               <a href="/#features" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Features"}/></a>
               <a href="/#pricing" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Pricing"}/></a>
               <a href="/#faq" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"FAQ"}/></a>
-              {user ? <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Dashboard"}/></Link> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary"><SiteText source={"Sign in"}/></button>}
+              {user ? <><Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Dashboard"}/></Link><button type="button" onClick={()=>void signOut()} className="rounded-xl px-3 py-3 text-start hover:bg-secondary"><SiteText source="Sign out"/></button></> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary"><SiteText source={"Sign in"}/></button>}
             </nav>
           </div>
         )}
       </header>
-      {authOpen && <Suspense fallback={null}><AuthDialog open={authOpen} onOpenChange={setAuthOpen} /></Suspense>}
+      {authOpen && <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />}
     </>
   );
 }

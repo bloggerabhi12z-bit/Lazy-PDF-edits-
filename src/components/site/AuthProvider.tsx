@@ -26,18 +26,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
+    let eventReceived = false;
     supabase.auth.getSession().then(({ data }) => {
       if (active) {
-        setUser(data.session?.user ?? null);
+        if (!eventReceived) setUser(data.session?.user ?? null);
         setLoading(false);
       }
-    });
+    }).catch(() => { if (active) setLoading(false); });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      eventReceived = true;
+      setLoading(false);
       setUser(session?.user ?? null);
       if (event === "PASSWORD_RECOVERY") setRecoveryOpen(true);
-      if (event === "SIGNED_IN") toast.success("Signed in successfully.");
       if (event === "SIGNED_OUT") toast.success("Signed out.");
     });
 
