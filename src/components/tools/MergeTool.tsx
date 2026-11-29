@@ -27,6 +27,7 @@ export function MergeTool() {
     if (busy || reading) return;
     setReading(true); publishResult(null);
     const newRichFiles: RichFile[] = [];
+    let invalid = false;
     try {
 
     // Dynamically import your project's PDF canvas renderer utility
@@ -57,10 +58,16 @@ export function MergeTool() {
           thumbnailUrl,
         });
       } catch {
+        invalid = true;
         toast.error(`Could not read ${file.name}.`);
       }
     }
 
+    if (invalid) {
+      for (const item of newRichFiles) if (item.thumbnailUrl) { URL.revokeObjectURL(item.thumbnailUrl); urls.current.delete(item.thumbnailUrl); }
+      if (active.current) toast.error("No files from this selection were added. Remove the unreadable PDF and select the files again.");
+      return;
+    }
     if (active.current) setRichFiles((prev) => [...prev, ...newRichFiles]);
     } catch { if (active.current) toast.error("Could not prepare PDF files."); } finally { if (active.current) setReading(false); }
   };

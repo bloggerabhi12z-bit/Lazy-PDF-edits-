@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, pushGraphicsState, popGraphicsState, concatTransformationMatrix } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { Button } from "@/components/ui/button";
 import { downloadBlob, formatBytes } from "@/lib/download";
@@ -11,6 +11,59 @@ import { cn } from "@/lib/utils";
 import { Reorder, useDragControls } from "framer-motion";
 
 const UNIVERSAL_IMAGE_ACCEPT = { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"] };
+
+// PDF image streams do not reliably honor camera EXIF orientation. Apply it
+// as a page transform without decoding or recompressing the original JPEG.
+function jpegOrientation(bytes: Uint8Array): number {
+  try {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint16(0) !== 0xffd8) return 1;
+    let p = 2;
+    while (p + 4 <= bytes.length) {
+      if (bytes[p++] !== 0xff) break;
+      while (p < bytes.length && bytes[p] === 0xff) p++;
+      const marker = bytes[p++];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      const length = view.getUint16(p);
+      const end = p + length;
+      if (length < 2 || end > bytes.length) break;
+      const start = p + 2;
+      if (marker === 0xe1 && end - start >= 14 && view.getUint32(start) === 0x45786966 && view.getUint16(start + 4) === 0) {
+        const tiff = start + 6;
+        const endian = view.getUint16(tiff);
+        if (endian !== 0x4949 && endian !== 0x4d4d) { p = end; continue; }
+        const little = endian === 0x4949;
+        if (view.getUint16(tiff + 2, little) !== 42) { p = end; continue; }
+        const ifd = tiff + view.getUint32(tiff + 4, little);
+        if (ifd < tiff + 8 || ifd + 2 > end) { p = end; continue; }
+        const count = view.getUint16(ifd, little);
+        for (let n = 0; n < count; n++) {
+          const entry = ifd + 2 + n * 12;
+          if (entry + 12 > end) break;
+          if (view.getUint16(entry, little) === 0x0112 && view.getUint16(entry + 2, little) === 3 && view.getUint32(entry + 4, little) === 1) {
+            const value = view.getUint16(entry + 8, little);
+            return value >= 1 && value <= 8 ? value : 1;
+          }
+        }
+      }
+      p = end;
+    }
+  } catch { /* Malformed EXIF must not prevent reading a valid JPEG. */ }
+  return 1;
+}
+function orientationMatrix(orientation: number, w: number, h: number): [number,number,number,number,number,number] {
+  switch (orientation) {
+    case 2: return [-1,0,0,1,w,0];
+    case 3: return [-1,0,0,-1,w,h];
+    case 4: return [1,0,0,-1,0,h];
+    case 5: return [0,-1,-1,0,h,w];
+    case 6: return [0,-1,1,0,0,w];
+    case 7: return [0,1,1,0,0,0];
+    case 8: return [0,1,-1,0,h,0];
+    default: return [1,0,0,1,0,0];
+  }
+}
 
 export function ImagesToPdfTool({
   hint,
@@ -116,8 +169,12 @@ export function ImagesToPdfTool({
           const image = type === "png" ? await doc.embedPng(imageBytes) : await doc.embedJpg(imageBytes);
           
           // Size the PDF page exactly to the image dimensions to prevent any stretching
-          const page = doc.addPage([image.width, image.height]);
-          page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+          const orientation = type === "jpg" ? jpegOrientation(imageBytes) : 1;
+          const w = image.width, h = image.height;
+          const page = doc.addPage(orientation >= 5 ? [h, w] : [w, h]);
+          page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...orientationMatrix(orientation, w, h)));
+          page.drawImage(image, { x: 0, y: 0, width: w, height: h });
+          page.pushOperators(popGraphicsState());
 
         } catch (imageErr) {
           throw new Error(`Failed to process "${file.name}". The image may be corrupted or unsupported.`);

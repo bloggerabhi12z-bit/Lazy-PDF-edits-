@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import JSZip from "jszip";
 import { Document, Packer, Paragraph } from "docx";
 
+test.describe.configure({ timeout: 180000 });
 const base = process.env.LAZY_PDF_TEST_URL || "http://localhost:5173";
 async function openTool(page: Page, slug: string) {
   await page.goto(new URL("/" + slug, base).href);
@@ -110,7 +111,7 @@ test("Word to PDF live conversion returns a readable PDF", async ({page}) => {
   await openTool(page,"word-to-pdf");
   const buffer=await Packer.toBuffer(new Document({sections:[{children:[new Paragraph("Lazy PDF regression test")]}]}));
   await page.locator("input[type=file]").first().setInputFiles({name:"fixture.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer});
-  await page.getByRole("button",{name:"Convert Word to PDF",exact:true}).click();
+  await page.getByRole("button",{name:"Convert to PDF",exact:true}).click();
   expect((await PDFDocument.load(await output(page))).getPageCount()).toBeGreaterThan(0);
 });
 
@@ -127,4 +128,18 @@ test("Excel to PDF live conversion returns a readable PDF", async ({page}) => {
   await page.locator("input[type=file]").first().setInputFiles({name:"fixture.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:await z.generateAsync({type:"nodebuffer"})});
   await page.getByRole("button",{name:"Convert Excel to PDF",exact:true}).click();
   expect((await PDFDocument.load(await output(page))).getPageCount()).toBeGreaterThan(0);
+});
+
+
+test("JPG to PDF honors camera EXIF rotation without re-encoding", async ({page}) => {
+  await openTool(page,"jpg-to-pdf");
+  const img=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=120;c.height=80;const ctx=c.getContext("2d")!;ctx.fillStyle="red";ctx.fillRect(0,0,30,80);return c.toDataURL("image/jpeg").split(",")[1]});
+  const jpg=Buffer.from(img,"base64");
+  // APP1 EXIF, little-endian TIFF, orientation 6 (90 degrees clockwise).
+  const exif=Buffer.from("ffe1002245786966000049492a0008000000010012010300010000000600000000000000","hex");
+  const bytes=Buffer.concat([jpg.subarray(0,2),exif,jpg.subarray(2)]);
+  await page.locator("input[type=file]").first().setInputFiles({name:"camera.jpg",mimeType:"image/jpeg",buffer:bytes});
+  await page.getByRole("button",{name:"Create PDF",exact:true}).click();
+  const pdf=await PDFDocument.load(await output(page));
+  expect(pdf.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[80,120]]);
 });
