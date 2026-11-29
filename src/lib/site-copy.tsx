@@ -9,7 +9,7 @@ type TranslatorFactory = {
   availability(options: {sourceLanguage:string;targetLanguage:string}): Promise<string>;
   create(options: {sourceLanguage:string;targetLanguage:string}): Promise<TranslatorInstance>;
 };
-type Status = "off"|"checking"|"ready"|"downloadable"|"working"|"unsupported"|"error";
+type Status = "off"|"checking"|"ready"|"downloadable"|"working"|"unsupported"|"error"|"active";
 type CopyContext = { code:string; lookup:(source:string)=>string; request:(source:string)=>void; status:Status; enable:()=>void };
 const Context = createContext<CopyContext>({code:"en",lookup:s=>s,request:()=>{},status:"off",enable:()=>{}});
 function browserTranslator(): TranslatorFactory|undefined {
@@ -58,7 +58,7 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
       // Only created following an explicit click. The browser may download a local model.
       const next=await api.create({sourceLanguage:"en",targetLanguage:language.code});
       if(token!==generation.current){next.destroy();return;}
-      instance.current=next;setStatus("ready");void drain(token);
+      instance.current=next;setStatus("active");void drain(token);
     }catch{if(token===generation.current)setStatus("error");}
   }
   async function drain(token:number){
@@ -78,12 +78,12 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
     }finally{if(token===generation.current)busy.current=false;}
   }
   function request(source:string){
-    if(language.code==="en"||!source.trim()||source.length>5000||staticCopy[source]||cache.current[source])return;
+    if(typeof source!=="string"||language.code==="en"||!source.trim()||source.length>5000||staticCopy[source]||cache.current[source])return;
     // This interface is only for developer-authored copy. Never pass uploaded
     // documents, filenames, passwords, account data, input text or raw errors.
     queue.current.add(source);if(instance.current)void drain(generation.current);
   }
-  const value={code:language.code,status,enable,request,lookup:(source:string)=>staticCopy[source]??(translation.code===language.code?translation.values[source]:undefined)??source};
+  const value={code:language.code,status,enable,request,lookup:(source:string)=>staticCopy[source]??(translation.code===language.code?(Object.hasOwn(translation.values,source)?translation.values[source]:undefined):undefined)??source};
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useSiteCopy(){return useContext(Context)}
@@ -106,6 +106,7 @@ export function LocalTranslationControl(){
   if(code==="en")return null;
   if(status==="unsupported")return <p className="text-xs text-muted-foreground">On-device translation is not supported for this language or browser. Available static translations are still used.</p>;
   if(status==="checking")return <p className="text-xs text-muted-foreground">Checking on-device translation support…</p>;
+  if(status==="active")return <p className="text-xs text-muted-foreground">On-device translation is enabled. Untranslated text falls back to English.</p>;
   if(status==="working")return <p role="status" className="text-xs text-muted-foreground">Preparing the local translation model…</p>;
   return <div className="space-y-1"><button type="button" onClick={enable} className="rounded-md border border-border px-2 py-1.5 text-xs font-semibold hover:bg-secondary">Enable on-device translation of website text</button><p className="text-xs text-muted-foreground">{status==="error"?"Translation could not start. Try again or use English.":"Optional: the browser may download a language model. Document contents are never passed to it."}</p></div>;
 }

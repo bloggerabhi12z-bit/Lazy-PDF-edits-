@@ -18,7 +18,7 @@ export function LanguagePicker() {
   }, [path]);
   function remember(code: string) {
     try { localStorage.setItem(LANGUAGE_STORAGE_KEY, code); } catch { /* optional preference */ }
-    setPreferred(code); setOpen(false);
+    setPreferred(code); setOpen(code!=="en"); setQuery("");
     window.dispatchEvent(new Event(LANGUAGE_CHANGE_EVENT));
     if(getPublishedLanguage(path.split("/")[1]) && path !== "/") window.location.assign(getPublishedLanguage(code) && code!=="en" ? "/"+code : "/");
   }

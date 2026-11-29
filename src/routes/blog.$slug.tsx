@@ -1,3 +1,4 @@
+import { SiteMarkdown } from "@/components/site/SiteMarkdown";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { marked } from "marked";
 import { Header } from "@/components/site/Header";
@@ -110,7 +111,6 @@ function BlogPost() {
   if (!post) return null;
   const author = getAuthor(post.authorSlug);
   const category = CATEGORIES.find((c) => c.slug === post.category);
-  const html = marked.parse(post.content, { async: false }) as string;
   const headings = extractHeadings(post.content);
   const related = getRelatedPosts(post);
   const rt = readingTime(post.content);
@@ -167,9 +167,8 @@ function BlogPost() {
             </nav>
           )}
 
-          <div
+          <SiteMarkdown content={post.content} authorLanguage={post.language ?? "en"}
             className="prose prose-neutral mt-10 max-w-none prose-headings:font-display prose-headings:tracking-tight prose-h2:mt-12 prose-h2:text-3xl prose-h3:mt-8 prose-h3:text-xl prose-a:text-signal prose-a:no-underline hover:prose-a:underline prose-p:leading-relaxed prose-li:leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: html }}
           />
 
           {author && (

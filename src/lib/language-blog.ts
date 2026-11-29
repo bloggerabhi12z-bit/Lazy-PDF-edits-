@@ -20,7 +20,7 @@ export const LANGUAGE_ANNOUNCEMENT: BlogPost = {
   publishedAt: DATE,
   language: "en",
   content: [
-    "A PDF tool is more useful when you can understand its buttons. LazyPDF is a free online toolkit for converting, organizing and reducing the size of everyday documents. Our language catalog contains " + LANGUAGE_CATALOG.length + " entries, including all 22 constitutionally scheduled Indian languages. " + published.length + " language options (including English and two Chinese script variants) have translated directories and key workflow controls. Nine are planned, not yet available in the tool interface.",
+    "A PDF tool is more useful when you can understand its buttons. LazyPDF is a free online toolkit for converting, organizing and reducing the size of everyday documents. Our language catalog contains " + LANGUAGE_CATALOG.length + " entries, including all 22 constitutionally scheduled Indian languages. " + published.length + " language options (including English and two Chinese script variants) have translated directories and key workflow controls. Nine have provisional core labels and are not yet complete language versions.",
     "## What is translated today?",
     "Select the globe in the website header, search for a language by its English or native name, and choose it. The selection is saved in your browser. The eight priority tool names and key buttons are translated for the available languages; advanced settings, errors, navigation and detailed help may still appear in English. Arabic, Urdu, Persian and Hebrew have right-to-left directory layouts. A language choice does not translate the contents of your documents.",
     "## Eight useful PDF tools",
@@ -31,7 +31,7 @@ export const LANGUAGE_ANNOUNCEMENT: BlogPost = {
     "## Available international language options (" + published.filter(l=>l.group==="global").length + ")",
     listLanguages(published.filter(l=>l.group==="global")),
     "## Planned Indian language options (" + pending.length + ")",
-    "These languages are in our catalog but not yet available for tool controls. The linked guides are provisional translations awaiting fluent-speaker review. The existing English tools remain usable.",
+    "These languages are in our catalog with provisional core labels. Complete tool translation is still planned. The linked guides are provisional translations awaiting fluent-speaker review. The existing English tools remain usable.",
     listLanguages(pending),
     "## How to choose the right tool",
     "For an application that limits file size, begin with compression that retains searchable text; check whether the output meets the limit without blurring important information. For a report split across several PDFs, merge the files in reading order. If an application needs only one or two pages of a longer document, split the PDF rather than sharing unnecessary information. For spreadsheet reports, start with fit-to-width or the original workbook print settings and inspect the preview.",
@@ -56,7 +56,7 @@ export const LANGUAGE_GUIDES: BlogPost[] = LANGUAGE_CATALOG.map(language => {
     noindex: !available,
     content: [
       intro, workflow, tools, limits,
-      ...(!available ? ["**Translation draft — review required.** This language is planned in the website catalog; tool controls are not available in it yet. Use the English tools for now. Most tools process files in the browser; Word and Excel to PDF send files up to 4 MB to the conversion service. PDF to Word creates page images, not editable text. Keep your source and review all output pages."] : []),
+      ...(!available ? ["**Translation draft — review required.** This language is planned for complete localization; only provisional core labels are available. Use the English tools for now. Most tools process files in the browser; Word and Excel to PDF send files up to 4 MB to the conversion service. PDF to Word creates page images, not editable text. Keep your source and review all output pages."] : []),
       links
     ].join("\n\n")
   };
