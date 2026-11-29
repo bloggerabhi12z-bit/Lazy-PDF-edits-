@@ -1,3 +1,5 @@
+import JSZip from "jszip";
+import { parsePageRanges } from "@/lib/page-ranges";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useRef, useState } from "react";
 import { publishResult } from "@/lib/result-store";
@@ -21,9 +23,12 @@ export function SplitTool() {
   const [to, setTo] = useState(1);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
+  const [multi,setMulti]=useState(false);
+  const [ranges,setRanges]=useState("");
+  const [separate,setSeparate]=useState(false);
   const selection = useRef(0);
   useEffect(() => () => { selection.current++; }, []);
-  function resetFile() { selection.current++; setFile(null); setPageCount(0); setThumbnails([]); setRangeAnchor(null); setReading(false); publishResult(null); }
+  function resetFile() { selection.current++; setFile(null); setPageCount(0); setThumbnails([]); setRangeAnchor(null); setRanges(""); setReading(false); publishResult(null); }
   const [thumbnails, setThumbnails] = useState<string[]>([]);
   const [rangeAnchor, setRangeAnchor] = useState<number | null>(null);
 
@@ -32,7 +37,7 @@ export function SplitTool() {
     if (!f || busy || reading) return;
     const id = ++selection.current;
     setReading(true); setPageCount(0); setThumbnails([]); setRangeAnchor(null); publishResult(null);
-    setFile(f);
+    setFile(f); setRanges("");
     try {
       const doc = await PDFDocument.load(new Uint8Array(await f.arrayBuffer()));
       if (id !== selection.current) return;
@@ -85,7 +90,7 @@ export function SplitTool() {
   }, [file, pageCount]);
 
   function selectPage(pageNumber: number) {
-    if (busy || reading) return;
+    if (busy || reading || multi) return;
     publishResult(null);
     if (rangeAnchor === null) {
       setRangeAnchor(pageNumber);
@@ -100,23 +105,35 @@ export function SplitTool() {
 
   async function split() {
     if (!file || busy || reading) return;
-    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > pageCount || from > to) {
+    if (!multi && (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > pageCount || from > to)) {
       toast.error(`Enter a range between 1 and ${pageCount}.`);
       return;
     }
+    let groups:number[][];
+    try {groups=parsePageRanges(multi?ranges:from+"-"+to,pageCount);} catch(error){toast.error(error instanceof Error?error.message:"Invalid page range.");return;}
     const id = selection.current;
     setBusy(true); publishResult(null); trackToolEvent("tool_started", "split");
     try {
       const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
-      const out = await PDFDocument.create();
-      const indices = Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i);
-      const pages = await out.copyPages(src, indices);
-      pages.forEach((p) => out.addPage(p));
-      const bytes = await out.save({ useObjectStreams: true, addDefaultPage: false });
-      const check = await PDFDocument.load(bytes, { updateMetadata: false });
-      if (check.getPageCount() !== indices.length) throw new Error("Page count mismatch.");
-      if (id !== selection.current) return;
-      downloadBlob(bytes, `lazy-pdf-split-${from}-${to}.pdf`);
+      async function copy(indices:number[]) {
+        const out=await PDFDocument.create();
+        const pages=await out.copyPages(src,indices);
+        pages.forEach(p=>out.addPage(p));
+        const bytes=await out.save({useObjectStreams:true,addDefaultPage:false});
+        if((await PDFDocument.load(bytes,{updateMetadata:false})).getPageCount()!==indices.length)throw new Error("Page count mismatch.");
+        return bytes;
+      }
+      if(multi&&separate){
+        const zip=new JSZip();
+        for(let k=0;k<groups.length;k++){const indices=groups[k];zip.file("range-"+(k+1)+"-"+(indices[0]+1)+"-"+(indices[indices.length-1]+1)+".pdf",await copy(indices));}
+        const blob=await zip.generateAsync({type:"blob"});
+        if(id!==selection.current)return;
+        downloadBlob(blob,"lazy-pdf-ranges.zip","application/zip");
+      } else {
+        const bytes=await copy(groups.flat());
+        if(id!==selection.current)return;
+        downloadBlob(bytes,multi?"lazy-pdf-selected-pages.pdf":`lazy-pdf-split-${from}-${to}.pdf`);
+      }
       trackToolEvent("tool_completed", "split");
       toast.success("Split PDF ready.");
     } catch {
@@ -145,7 +162,7 @@ export function SplitTool() {
           {/* Range preview — mirrors iLovePDF's dashed "Range" box: shows the
               endpoints of the current selection, collapsing the middle with
               "..." once the range gets long, instead of always showing every page. */}
-          {thumbnails.length > 0 && (
+          {!multi && thumbnails.length > 0 && (
             <div className="mb-6">
               <div className="mb-2 text-sm font-medium text-foreground">Range 1</div>
               <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-border p-4">
@@ -181,6 +198,8 @@ export function SplitTool() {
           )}
 
           <div className="grid gap-4 self-start rounded-2xl border border-border bg-secondary/35 p-4 sm:grid-cols-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-1">
+            <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2 lg:col-span-1"><input type="checkbox" checked={multi} disabled={busy||reading} onChange={e=>{setMulti(e.target.checked);publishResult(null);}}/>Multiple page ranges</label>
+            {multi?<div className="space-y-3 sm:col-span-2 lg:col-span-1"><Label htmlFor="page-ranges">Pages or ranges</Label><Input id="page-ranges" value={ranges} placeholder="1-3, 5, 8-10" disabled={busy||reading} onChange={e=>{setRanges(e.target.value);publishResult(null);}}/><p className="text-xs text-muted-foreground">Enter comma-separated page ranges in the desired order.</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={separate} disabled={busy} onChange={e=>{setSeparate(e.target.checked);publishResult(null);}}/>Save each range as a separate PDF in ZIP</label></div>:<>
             <div>
               <Label htmlFor="from">From page</Label>
               <Input
@@ -215,13 +234,14 @@ export function SplitTool() {
                 className="mt-1"
               />
             </div>
-            <Button variant="action" size="xl" onClick={split} disabled={!file || busy || reading || !pageCount || !Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > pageCount || from > to} className="mt-2 w-full">
+            </>}
+            <Button variant="action" size="xl" onClick={split} disabled={!file || busy || reading || !pageCount || (multi?!ranges.trim():!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > pageCount || from > to)} className="mt-2 w-full">
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {busy && localized.processing ? localized.processing : localized.action ?? "Extract pages"}
             </Button>
           </div>
 
-          {thumbnails.length > 0 && (
+          {!multi && thumbnails.length > 0 && (
             <>
               <div className="mb-2 mt-6 text-xs text-muted-foreground">
                 {pageCount > 100 ? "First 100 page previews · use the range fields for other pages" : "Click one page to start a range, click another to finish it"}

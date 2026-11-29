@@ -37,6 +37,7 @@ export function MergeTool() {
 
     for (const file of droppedFiles) {
       try {
+        if(file.size>200*1024*1024)throw new Error("File exceeds the input limit.");
         const arrayBuffer = await file.arrayBuffer();
         const pdfDoc = await PDFDocument.load(new Uint8Array(arrayBuffer), { updateMetadata: false });
         const pageCount = pdfDoc.getPageCount();
@@ -100,6 +101,7 @@ export function MergeTool() {
 
   async function merge() {
     if (busy || reading) return;
+    if (richFiles.reduce((n,f)=>n+f.file.size,0)>200*1024*1024) {toast.error("Combined input exceeds 200 MB. Merge smaller batches to protect device memory.");return;}
     if (richFiles.length < 2) {
       toast.error("Add at least two PDFs to merge.");
       return;

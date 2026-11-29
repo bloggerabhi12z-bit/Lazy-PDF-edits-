@@ -56,7 +56,7 @@ export const LANGUAGE_GUIDES: BlogPost[] = LANGUAGE_CATALOG.map(language => {
     noindex: !available,
     content: [
       intro, workflow, tools, limits,
-      ...(!available ? ["**Translation draft — review required.** This language is planned for complete localization; only provisional core labels are available. Use the English tools for now. Most tools process files in the browser; Word and Excel to PDF send files up to 4 MB to the conversion service. PDF to Word creates page images, not editable text. Keep your source and review all output pages."] : []),
+      ...(!available ? ["**Translation draft — review required.** This language is planned for complete localization; only provisional core labels are available. Use the English tools for now. Most tools process files in the browser; Word and Excel to PDF send files up to 4 MB to the conversion service. PDF to Word offers editable text export or visual page images; neither guarantees exact layout reconstruction. Keep your source and review all output pages."] : []),
       links
     ].join("\n\n")
   };

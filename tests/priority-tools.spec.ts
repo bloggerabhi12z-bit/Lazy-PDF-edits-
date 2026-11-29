@@ -143,3 +143,36 @@ test("JPG to PDF honors camera EXIF rotation without re-encoding", async ({page}
   const pdf=await PDFDocument.load(await output(page));
   expect(pdf.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[80,120]]);
 });
+
+
+test("editable Word mode exports real text rather than page images", async ({page})=>{
+  await openTool(page,"pdf-to-word");
+  await selectPdf(page,await fixture([[300,400],[500,300]]));
+  await page.locator('input[name="word-mode"][value="editable"]').check();
+  await page.getByRole("button",{name:"Export to Word",exact:true}).click();
+  const zip=await JSZip.loadAsync(await output(page));
+  const xml=await zip.file("word/document.xml")!.async("string");
+  expect(xml).toContain("Regression page 1");
+  expect(xml).toContain("Regression page 2");
+  expect(xml).not.toContain("<w:drawing>");
+});
+test("split multiple ranges returns pages in requested order",async({page})=>{
+  await openTool(page,"split-pdf");
+  await selectPdf(page,await fixture([[300,400],[500,300],[200,600]]));
+  await page.getByLabel("Multiple page ranges").check();
+  await page.locator("#page-ranges").fill("3,1");
+  await page.getByRole("button",{name:"Extract pages",exact:true}).click();
+  const doc=await PDFDocument.load(await output(page));
+  expect(doc.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[200,600],[300,400]]);
+});
+test("JPG to PDF supports A4 paper and margins",async({page})=>{
+  await openTool(page,"jpg-to-pdf");
+  const jpeg=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=60;c.height=100;return c.toDataURL("image/jpeg").split(",")[1]});
+  await page.locator("input[type=file]").first().setInputFiles({name:"photo.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});
+  await page.getByLabel("Page size").selectOption("a4");
+  await page.getByLabel("Page margin").selectOption("18");
+  await page.getByRole("button",{name:"Create PDF",exact:true}).click();
+  const doc=await PDFDocument.load(await output(page));
+  expect(doc.getPage(0).getWidth()).toBeCloseTo(595.28,1);
+  expect(doc.getPage(0).getHeight()).toBeCloseTo(841.89,1);
+});

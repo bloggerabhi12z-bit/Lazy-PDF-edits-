@@ -103,7 +103,7 @@ export function trackToolEvent(
     const params: Record<string, string | number> = {
       tool_name: toolSlug,
       send_to: ANALYTICS_ID,
-      page_location: w.location.origin + "/tools/" + toolSlug,
+      page_location: w.location.origin + "/" + (toolSlug==="compress"?"compress-pdf":toolSlug==="merge"?"merge-pdf":toolSlug==="split"?"split-pdf":toolSlug==="rotate"?"rotate-pdf":toolSlug==="flatten"?"flatten-pdf":toolSlug),
       page_referrer: "",
     };
     if (event === "compression_completed" && compression) {
@@ -113,6 +113,7 @@ export function trackToolEvent(
       params.output_method = compression.output;
       params.compression_mode = compression.mode;
     }
+    try {const language=w.localStorage.getItem("lazy-pdf-language");if(language&&/^[a-z]{2,3}(?:-hans|-hant)?$/.test(language))params.site_language=language;}catch{}
     w.gtag("event", event, params);
   } catch { /* Analytics must never interrupt document processing. */ }
 }
