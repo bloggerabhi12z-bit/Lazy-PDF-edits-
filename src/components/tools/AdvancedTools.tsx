@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { downloadBlob, formatBytes } from "@/lib/download";
+import { publishResult } from "@/lib/result-store";
+import { trackToolEvent } from "@/lib/privacy-consent";
 import { canvasToBlob, extractPdfText, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 import { createTextPdf, stripHtml } from "@/lib/text-pdf";
 import { convertPdfToWord } from "@/lib/pdf-to-word";
@@ -39,6 +41,7 @@ function SinglePdfPicker({
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | undefined;
+    setThumbnailUrl(undefined); setPageCount(undefined);
 
     if (!file) {
       setThumbnailUrl(undefined);
@@ -53,12 +56,16 @@ function SinglePdfPicker({
         if (!cancelled && doc) setPageCount(doc.getPageCount());
 
         const pdf = await loadPdf(file).catch(() => null);
-        if (!pdf || cancelled) return;
-        const canvas = await renderPdfPageToCanvas(pdf, 1, 0.4);
-        const blob = await canvasToBlob(canvas, "image/jpeg", 0.7);
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setThumbnailUrl(objectUrl);
+        if (!pdf) return;
+        try {
+          if (cancelled) return;
+          const canvas = await renderPdfPageToCanvas(pdf, 1, 0.4);
+          let blob: Blob;
+          try { blob = await canvasToBlob(canvas, "image/jpeg", 0.7); } finally { canvas.width = 0; canvas.height = 0; }
+          if (cancelled) return;
+          objectUrl = URL.createObjectURL(blob);
+          setThumbnailUrl(objectUrl);
+        } finally { await pdf.destroy().catch(() => {}); }
       } catch {
         // Password-protected or malformed files simply fall back to the icon.
       }
@@ -274,32 +281,43 @@ async function renderPdfToImageZip(
   const pdf = await loadPdf(file, password);
   const zip = new JSZip();
   const mime = type === "jpg" ? "image/jpeg" : "image/png";
+  try {
+  if (!pdf.numPages) throw new Error("PDF contains no pages.");
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 2);
-    const blob = await canvasToBlob(canvas, mime, type === "jpg" ? 0.92 : undefined);
+    let blob: Blob;
+    try { blob = await canvasToBlob(canvas, mime, type === "jpg" ? 0.98 : undefined); } finally { canvas.width = 0; canvas.height = 0; }
+    if (!blob.size || blob.type !== mime) throw new Error("Image encoding failed on page " + pageNumber);
     zip.file(`page-${String(pageNumber).padStart(3, "0")}.${type}`, blob);
     onProgress?.(pageNumber, pdf.numPages);
   }
-  return zip.generateAsync({ type: "blob" });
+  return await zip.generateAsync({ type: "blob" });
+  } finally { await pdf.destroy().catch(() => {}); }
 }
 
 export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   async function run() {
-    if (!file) return;
-    setBusy(true);
+    if (!file || busy) return;
+    const slug = "pdf-to-" + type;
+    setBusy(true); publishResult(null); trackToolEvent("tool_started", slug);
     setProgress({ current: 0, total: 1 });
     try {
       const zip = await renderPdfToImageZip(file, type, password, (current, total) =>
         setProgress({ current, total }),
       );
+      if (!active.current) return;
       downloadBlob(zip, `lazy-pdf-${type}-pages.zip`, "application/zip");
+      trackToolEvent("tool_completed", slug);
       toast.success(`${type.toUpperCase()} pages ready.`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Conversion failed.");
+      trackToolEvent("tool_failed", slug);
+      if (active.current) toast.error(error instanceof Error ? error.message : "Conversion failed.");
     } finally {
       setBusy(false);
       setProgress(null);
@@ -309,13 +327,14 @@ export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
     <div className="space-y-6">
       <SinglePdfPicker
         file={file}
-        onFile={setFile}
+        onFile={next => { if (!busy) { setFile(next); setPassword(""); publishResult(null); } }}
         hint={`Drop a PDF to render every page as ${type.toUpperCase()}.`}
       />
       {file && (
         <Input
           type="password"
           placeholder="Password if needed"
+          disabled={busy}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
@@ -1303,6 +1322,8 @@ export function PdfToExcelTool() {
 function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [preview, setPreview] = useState<Array<{ page: number; text: string }>>([]);
   const [previewImages, setPreviewImages] = useState<Array<{ page: number; url: string }>>([]);
   const [previewBusy, setPreviewBusy] = useState(false);
@@ -1322,14 +1343,19 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
       (async () => {
         try {
           const pdf = await loadPdf(file);
+          try {
           const previewCount = Math.min(pdf.numPages, 8);
           for (let pageNumber = 1; pageNumber <= previewCount; pageNumber += 1) {
+            if (cancelled) return;
             const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 1.2);
-            const blob = await canvasToBlob(canvas, "image/jpeg", 0.88);
+            let blob: Blob;
+            try { blob = await canvasToBlob(canvas, "image/jpeg", 0.88); } finally { canvas.width = 0; canvas.height = 0; }
+            if (cancelled) return;
             const url = URL.createObjectURL(blob);
             objectUrls.push(url);
             if (!cancelled) setPreviewImages((current) => [...current, { page: pageNumber, url }]);
           }
+          } finally { await pdf.destroy().catch(() => {}); }
         } catch {
           if (!cancelled) toast.error("Could not render this PDF preview.");
         } finally {
@@ -1356,11 +1382,13 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
   }, [file, type]);
 
   async function run() {
-    if (!file) return;
-    setBusy(true);
+    if (!file || busy) return;
+    const slug = type === "word" ? "pdf-to-word" : "pdf-to-excel";
+    setBusy(true); publishResult(null); trackToolEvent("tool_started", slug);
     try {
       if (type === "word") {
         const docxBlob = await convertPdfToWord(file);
+        if (!active.current) return;
         downloadBlob(
           docxBlob,
           file.name.replace(/\.pdf$/i, "") + ".docx",
@@ -1375,15 +1403,18 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
             .map((line) => ({ page: index + 1, text: line })),
         );
         const workbook = await createWorkbook(rows);
+        if (!active.current) return;
         downloadBlob(
           workbook,
           "lazy-pdf-pdf-text.xlsx",
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         );
       }
+      trackToolEvent("tool_completed", slug);
       toast.success("Export ready.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Export failed.");
+      trackToolEvent("tool_failed", slug);
+      if (active.current) toast.error(error instanceof Error ? error.message : "Export failed.");
     } finally {
       setBusy(false);
     }
@@ -1392,9 +1423,10 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
     <div className="space-y-6">
       <SinglePdfPicker
         file={file}
-        onFile={setFile}
-        hint={`Drop a PDF to export text to ${type === "word" ? "Word" : "Excel"}.`}
+        onFile={next => { if (!busy) { publishResult(null); setFile(next); } }}
+        hint={type === "word" ? "Choose a PDF to create a visual Word copy." : "Choose a PDF to export text to Excel."}
       />
+      {type === "word" && <p className="text-sm text-muted-foreground">Visual conversion preserves the page appearance as images. Text, links and form fields are not editable in Word. Use Extract Text if you need editable text.</p>}
       {file && type === "word" && (previewBusy || previewImages.length > 0) && (
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-live="polite">
           <div className="border-b border-border px-5 py-4 sm:px-6">

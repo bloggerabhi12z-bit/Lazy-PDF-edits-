@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { publishResult } from "@/lib/result-store";
+import { trackToolEvent } from "@/lib/privacy-consent";
 import { PDFDocument } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { Button } from "@/components/ui/button";
@@ -16,9 +18,17 @@ interface RichFile {
 export function MergeTool() {
   const [richFiles, setRichFiles] = useState<RichFile[]>([]);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const active = useRef(true);
+  const urls = useRef(new Set<string>());
+  useEffect(() => { active.current = true; const owned = urls.current; return () => { active.current = false; owned.forEach(url => URL.revokeObjectURL(url)); owned.clear(); }; }, []);
 
   const processNewFiles = async (droppedFiles: File[]) => {
+    if (busy || reading) return;
+    setReading(true); publishResult(null);
     const newRichFiles: RichFile[] = [];
+    let invalid = false;
+    try {
 
     // Dynamically import your project's PDF canvas renderer utility
     const { loadPdf, renderPdfPageToCanvas, canvasToBlob } = await import("@/lib/pdf-render");
@@ -28,14 +38,17 @@ export function MergeTool() {
         const arrayBuffer = await file.arrayBuffer();
         const pdfDoc = await PDFDocument.load(new Uint8Array(arrayBuffer), { updateMetadata: false });
         const pageCount = pdfDoc.getPageCount();
+        if (!pageCount || file.size > 200 * 1024 * 1024) throw new Error("Unsupported PDF size or page count.");
 
         // Generate a visual image thumbnail of page 1 using the local canvas renderer
         let thumbnailUrl: string | undefined = undefined;
         try {
           const pdfInstance = await loadPdf(file);
-          const canvas = await renderPdfPageToCanvas(pdfInstance, 1, 0.4); // lower scale for light thumbnail sizing
-          const blob = await canvasToBlob(canvas, "image/jpeg", 0.7);
-          thumbnailUrl = URL.createObjectURL(blob);
+          try {
+            const canvas = await renderPdfPageToCanvas(pdfInstance, 1, 0.4);
+            try { const blob = await canvasToBlob(canvas, "image/jpeg", 0.7); if (active.current) { thumbnailUrl = URL.createObjectURL(blob); urls.current.add(thumbnailUrl); } }
+            finally { canvas.width = 0; canvas.height = 0; }
+          } finally { await pdfInstance.destroy().catch(() => {}); }
         } catch { thumbnailUrl = undefined; }
 
         newRichFiles.push({
@@ -45,22 +58,33 @@ export function MergeTool() {
           thumbnailUrl,
         });
       } catch {
+        invalid = true;
         toast.error(`Could not read ${file.name}.`);
       }
     }
 
-    setRichFiles((prev) => [...prev, ...newRichFiles]);
+    if (invalid) {
+      for (const item of newRichFiles) if (item.thumbnailUrl) { URL.revokeObjectURL(item.thumbnailUrl); urls.current.delete(item.thumbnailUrl); }
+      if (active.current) toast.error("No files from this selection were added. Remove the unreadable PDF and select the files again.");
+      return;
+    }
+    if (active.current) setRichFiles((prev) => [...prev, ...newRichFiles]);
+    } catch { if (active.current) toast.error("Could not prepare PDF files."); } finally { if (active.current) setReading(false); }
   };
 
   const remove = (id: string) => {
+    if (busy || reading) return;
+    publishResult(null);
     setRichFiles((prev) => {
       const target = prev.find((f) => f.id === id);
-      if (target?.thumbnailUrl) URL.revokeObjectURL(target.thumbnailUrl);
+      if (target?.thumbnailUrl) { URL.revokeObjectURL(target.thumbnailUrl); urls.current.delete(target.thumbnailUrl); }
       return prev.filter((f) => f.id !== id);
     });
   };
 
   const move = (index: number, direction: -1 | 1) => {
+    if (busy || reading) return;
+    publishResult(null);
     const nextIndex = index + direction;
     if (nextIndex < 0 || nextIndex >= richFiles.length) return;
     setRichFiles((prev) => {
@@ -73,11 +97,12 @@ export function MergeTool() {
   };
 
   async function merge() {
+    if (busy || reading) return;
     if (richFiles.length < 2) {
       toast.error("Add at least two PDFs to merge.");
       return;
     }
-    setBusy(true);
+    setBusy(true); publishResult(null); trackToolEvent("tool_started", "merge");
     try {
       const out = await PDFDocument.create();
       for (const richFile of richFiles) {
@@ -86,13 +111,18 @@ export function MergeTool() {
         const pages = await out.copyPages(src, src.getPageIndices());
         pages.forEach((p) => out.addPage(p));
       }
-      const merged = await out.save();
+      const merged = await out.save({ useObjectStreams: true, addDefaultPage: false });
+      const check = await PDFDocument.load(merged, { updateMetadata: false });
+      if (check.getPageCount() !== richFiles.reduce((sum, item) => sum + item.pageCount, 0)) throw new Error("Page count mismatch.");
+      if (!active.current) return;
 
       downloadBlob(merged, "lazy-pdf-merged.pdf", "application/pdf");
 
+      trackToolEvent("tool_completed", "merge");
       toast.success("Merged PDF ready.");
     } catch {
-      toast.error("Could not merge these files.");
+      trackToolEvent("tool_failed", "merge");
+      if (active.current) toast.error("Could not merge these files. Check that each PDF opens and is not locked.");
     } finally {
       setBusy(false);
     }
@@ -100,6 +130,7 @@ export function MergeTool() {
 
   return (
     <div className="space-y-8">
+      {reading && <p role="status" className="text-sm text-muted-foreground">Reading PDF files…</p>}
       {richFiles.length === 0 ? (
         <DropZone
           onFiles={processNewFiles}
@@ -114,7 +145,7 @@ export function MergeTool() {
                 key={richFile.id}
                 className="group relative flex flex-col justify-between items-center rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-signal hover:shadow-lg text-center"
               >
-                <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition-opacity duration-200 z-10">
                   <button
                     onClick={() => remove(richFile.id)}
                     className="p-1.5 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground rounded-md transition"
@@ -148,14 +179,14 @@ export function MergeTool() {
 
                 <div className="flex items-center gap-3 mt-3 pt-2 border-t border-border/40 w-full justify-center">
                   <button
-                    disabled={idx === 0}
+                    disabled={busy || reading || idx === 0}
                     onClick={() => move(idx, -1)}
                     className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
                   >
                     <MoveLeft className="h-4 w-4" />
                   </button>
                   <button
-                    disabled={idx === richFiles.length - 1}
+                    disabled={busy || reading || idx === richFiles.length - 1}
                     onClick={() => move(idx, 1)}
                     className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
                   >
@@ -170,6 +201,7 @@ export function MergeTool() {
                 type="file"
                 multiple
                 accept=".pdf"
+                disabled={busy || reading}
                 className="hidden"
                 onChange={(e) => {
                   if (e.target.files) processNewFiles(Array.from(e.target.files));
@@ -187,7 +219,7 @@ export function MergeTool() {
               variant="action"
               size="xl"
               onClick={merge}
-              disabled={busy || richFiles.length < 2}
+              disabled={busy || reading || richFiles.length < 2}
             >
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Merge PDF

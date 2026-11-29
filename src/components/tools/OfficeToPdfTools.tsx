@@ -2,8 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { DropZone } from "@/components/site/DropZone";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/download";
+import { trackToolEvent } from "@/lib/privacy-consent";
 import { FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+
+async function timedFetch(url: string, init: RequestInit, ms: number, parent?: AbortSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort(parent?.reason);
+  if (parent?.aborted) abort();
+  else parent?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), ms);
+  try { return await fetch(url, { ...init, signal: controller.signal }); }
+  finally { clearTimeout(timer); parent?.removeEventListener("abort", abort); }
+}
 
 function useOfficeReadiness(file: File | null, endpoint: string) {
   const [state, setState] = useState<"idle" | "starting" | "ready" | "unavailable">("idle");
@@ -22,7 +33,7 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
       const deadline = Date.now() + 100_000;
       while (!controller.signal.aborted && Date.now() < deadline) {
         try {
-          const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(Math.min(56_000, Math.max(1, deadline - Date.now())))]) });
+          const response = await timedFetch(endpoint, { cache: "no-store" }, Math.min(56_000, Math.max(1, deadline - Date.now())), controller.signal);
           const info = await response.json().catch(() => null);
           if (response.ok && info?.ready === true) return true;
           reasonRef.current = typeof info?.reason === "string" ? info.reason : "HEALTH_HTTP_" + response.status;
@@ -107,6 +118,8 @@ export function WordToPdfTool() {
     }
     setBusy(true); setFailure(""); setResult(null);
     setTiming(null);
+    trackToolEvent("tool_started", "word-to-pdf");
+    let completed = false;
     const started = performance.now();
     // Fetch the validation library concurrently with server startup/conversion.
     const pdfLibrary = import("pdf-lib").catch(() => null);
@@ -136,9 +149,10 @@ export function WordToPdfTool() {
       const finishedAt = performance.now();
       setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, download: downloadedAt - receivedAt, preview: finishedAt - downloadedAt, office: officeMetric ? Number(officeMetric[1]) : null });
       setResult({ url: URL.createObjectURL(blob), name: (file.name.replace(/\.docx$/i, "").trim() || "document") + ".pdf", size: blob.size, pages });
+      completed = true;
     } catch (error) {
       setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t create a valid PDF. Try again or choose another document.");
-    } finally { setBusy(false); }
+    } finally { trackToolEvent(completed ? "tool_completed" : "tool_failed", "word-to-pdf"); setBusy(false); }
   }
 
   return (
@@ -170,7 +184,7 @@ export function WordToPdfTool() {
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0"><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.size)}</p></div>
-          <Button asChild variant="action"><a href={result.url} download={result.name}>Download PDF</a></Button>
+          <Button asChild variant="action"><a href={result.url} download={result.name} onClick={() => trackToolEvent("tool_download_clicked", "word-to-pdf")}>Download PDF</a></Button>
         </div>
         <div className="space-y-3 p-4 sm:p-5">
           <p className="text-sm text-muted-foreground">Review tables, page breaks, images and signature appearance before sharing. Conversion does not preserve the validity of an original digital signature.</p>
@@ -203,6 +217,8 @@ export function ExcelToPdfTool() {
     setResult(null);
     setBusy(true);
     setTiming(null);
+    trackToolEvent("tool_started", "excel-to-pdf");
+    let completed = false;
     const started = performance.now();
     // Fetch the validation library concurrently with server startup/conversion.
     const pdfLibrary = import("pdf-lib").catch(() => null);
@@ -245,10 +261,11 @@ export function ExcelToPdfTool() {
       const finishedAt = performance.now();
       setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, download: downloadedAt - receivedAt, preview: finishedAt - downloadedAt, office: officeMetric ? Number(officeMetric[1]) : null });
       setResult({ pages: pdf.getPageCount(), smallText, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
+      completed = true;
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
       setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t convert your workbook right now. Please try again or choose another file.");
-    } finally { setBusy(false); }
+    } finally { trackToolEvent(completed ? "tool_completed" : "tool_failed", "excel-to-pdf"); setBusy(false); }
   }
   const chooseFile = (next: File | null) => { setFile(next); setResult(null); setFailure(""); };
   const selectClass = "mt-2 block w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-60";
@@ -296,7 +313,7 @@ export function ExcelToPdfTool() {
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.blob.size)}</p></div>
-          <Button asChild variant="action"><a href={result.url} download={result.name}>Download PDF</a></Button>
+          <Button asChild variant="action"><a href={result.url} download={result.name} onClick={() => trackToolEvent("tool_download_clicked", "excel-to-pdf")}>Download PDF</a></Button>
         </div>
         <div className="space-y-3 p-4 sm:p-5">
           {result.smallText && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">Small text detected. Try A2 or A1 for better print readability.</p>}

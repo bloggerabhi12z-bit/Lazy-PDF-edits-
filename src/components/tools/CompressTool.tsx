@@ -380,6 +380,11 @@ export function CompressTool() {
       if (fit) { best = fit.bytes; bestProfile = fit.profile; }
       const finalDoc = await PDFDocument.load(best, { updateMetadata: false });
       if (finalDoc.getPageCount() !== source.getPageCount() || !finalDoc.getPageCount()) throw new Error("Output validation failed: page count changed.");
+      if (best.byteLength > original.byteLength) throw new Error("Output validation failed: file size increased.");
+      if (bestProfile === null && !finalDoc.getPages().every((page, i) => {
+        const before = source.getPage(i);
+        return Math.abs(page.getWidth() - before.getWidth()) < 0.01 && Math.abs(page.getHeight() - before.getHeight()) < 0.01 && page.getRotation().angle === before.getRotation().angle;
+      })) throw new Error("Output validation failed: page geometry changed.");
       checkCancelled();
       setResult({ original: original.byteLength, size: best.byteLength, target: targetBytes, profile: bestProfile, rasterAllowed: raster, rasterFailed });
       downloadBlob(best, (best.byteLength < original.byteLength ? "lazy-pdf-compressed-" : "lazy-pdf-original-") + file.name);
