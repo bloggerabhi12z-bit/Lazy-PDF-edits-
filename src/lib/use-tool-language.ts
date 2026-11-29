@@ -1,4 +1,4 @@
-import { DRAFT_TOOL_COPY } from "./shared-language-copy";
+import { DRAFT_TOOL_COPY } from "./draft-tool-copy";
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { getPublishedLanguage, getLanguage, LANGUAGE_STORAGE_KEY, LANGUAGE_CHANGE_EVENT, LOCALIZED_TOOL_SLUGS } from "./languages";

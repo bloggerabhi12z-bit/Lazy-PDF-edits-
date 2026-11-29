@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useSiteStrings } from "@/lib/site-copy";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { FileCheck2, UploadCloud } from "lucide-react";
@@ -25,6 +26,7 @@ function trackSelection() {
 
 export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
   const localized = useToolLanguage();
+  const t = useSiteStrings(["File upload","Choose files","Choose file"]);
   useEffect(() => {
     const staged = takeStagedFiles();
     if (!staged.length) return;
@@ -43,29 +45,31 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     toast.error(message);
   };
 
-  const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, isDragReject, open } = useDropzone({
     onDropAccepted: (files) => { if (files.length) trackSelection(); onFiles(files); },
     onDropRejected: handleRejected,
     accept,
     multiple,
     maxSize,
     minSize: 1,
+    noClick: true,
+    noKeyboard: true,
   });
 
   return (
     <div
-      {...getRootProps()}
-      className={`group relative cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed bg-card px-4 py-7 text-center outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-8 sm:py-14 ${
+      {...getRootProps({ role: "group", "aria-label": t("File upload") })}
+      className={`group relative overflow-hidden rounded-2xl border-2 border-dashed bg-card px-4 py-7 text-center outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-8 sm:py-14 ${
         isDragReject
           ? "border-destructive bg-destructive/5"
           : isDragActive
           ? "border-signal bg-signal-soft/70"
           : "border-border hover:border-signal/70 hover:bg-signal-soft/20 hover:shadow-sm"
       }`}
-      aria-label="Select files or drag and drop files here"
     >
       <input
         {...getInputProps({
+          "aria-label": localized.choose ?? t(multiple ? "Choose files" : "Choose file"),
           style: {
             border: 0,
             clip: "rect(0px, 0px, 0px, 0px)",
@@ -92,9 +96,9 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
         {isDragActive ? "" : "Choose from your device or drag and drop here"}
       </p>
       {!isDragActive && !isDragReject && (
-        <span className="mt-5 inline-flex min-h-12 items-center rounded-lg bg-signal px-6 text-sm font-semibold text-white shadow-sm transition group-hover:-translate-y-px">
-          {localized.choose ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.choose}</span> : multiple ? "Choose files" : "Choose file"}
-        </span>
+        <button type="button" onClick={open} className="mt-5 inline-flex min-h-12 cursor-pointer items-center rounded-lg bg-signal px-6 text-sm font-semibold text-signal-foreground shadow-sm transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          {localized.choose ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.choose}</span> : t(multiple ? "Choose files" : "Choose file")}
+        </button>
       )}
       <p className="mt-3 text-xs text-muted-foreground">
         {hint ?? `PDF and supported source files up to ${Math.round(maxSize / 1024 / 1024)} MB`}

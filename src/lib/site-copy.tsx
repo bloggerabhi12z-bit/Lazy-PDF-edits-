@@ -1,7 +1,6 @@
-import { EXTRA_COPY, EXTRA_KEYS } from "./extra-language-copy";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePreferredLanguage } from "./use-tool-language";
-import { SHARED_COPY, SHARED_KEYS, DRAFT_TOOL_COPY } from "./shared-language-copy";
+import { DRAFT_TOOL_COPY } from "./draft-tool-copy";
 import { LOCALIZED_TOOL_SLUGS } from "./languages";
 
 type TranslatorInstance = { translate(text: string): Promise<string>; destroy(): void };
@@ -25,18 +24,27 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
   const busy=useRef(false);
   const generation=useRef(0);
   const cache=useRef<Record<string,string>>({});
+  const [dictionaries,setDictionaries]=useState<{shared:typeof import("./shared-language-copy");extra:typeof import("./extra-language-copy")}|null>(null);
+  useEffect(()=>{
+    if(language.code==="en"||dictionaries)return;
+    let active=true;
+    Promise.all([import("./shared-language-copy"),import("./extra-language-copy")]).then(([shared,extra])=>{if(active)setDictionaries({shared,extra});}).catch(()=>{/* Core language labels and English remain available. */});
+    return()=>{active=false;};
+  },[language.code,dictionaries]);
   const staticCopy=useMemo(()=>{
-    const row=SHARED_COPY[language.code];
     const map:Record<string,string>=Object.create(null);
-    if(row) SHARED_KEYS.forEach((key,i)=>{if(row[i])map[key]=row[i]});
-    const extra=EXTRA_COPY[language.code];if(extra)EXTRA_KEYS.forEach((key,i)=>{if(extra[i])map[key]=extra[i]});
+    const shared=dictionaries?.shared, detailed=dictionaries?.extra;
+    const row=shared?.SHARED_COPY[language.code];
+    if(row&&shared)shared.SHARED_KEYS.forEach((key,i)=>{if(row[i])map[key]=row[i]});
+    const extra=detailed?.EXTRA_COPY[language.code];
+    if(extra&&detailed)detailed.EXTRA_KEYS.forEach((key,i)=>{if(extra[i])map[key]=extra[i]});
     const toolNames=language.tools ?? DRAFT_TOOL_COPY[language.code];
     if(toolNames && toolNames.length>=LOCALIZED_TOOL_SLUGS.length)englishToolNames.forEach((key,i)=>{map[key]=toolNames[i]});
     if(language.title)map["Free online PDF tools"]=language.title;
     if(map["FAQ"])map["Frequently asked questions"]=map["FAQ"];
     if(map["All tools"])map["Browse all tools"]=map["All tools"];
     return map;
-  },[language]);
+  },[language,dictionaries]);
   useEffect(()=>{
     const token=++generation.current;
     instance.current?.destroy();instance.current=null;queue.current.clear();cache.current=Object.create(null);busy.current=false;setTranslation({code:language.code,values:{}});

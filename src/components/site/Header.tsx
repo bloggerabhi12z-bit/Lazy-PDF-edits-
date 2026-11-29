@@ -12,7 +12,7 @@ import { applyTheme, readTheme, saveTheme, resolveTheme, THEME_STORAGE_KEY } fro
 
 export function Header() {
   const t=useSiteStrings(["Use light theme","Use dark theme","Sign out","Toggle navigation"]);
-  const { user } = useAuth();
+  const { user, startAuth } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(false);
@@ -56,7 +56,7 @@ export function Header() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="group flex items-center gap-2.5" aria-label="Lazy PDF home">
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-signal/25 bg-signal-soft p-0.5 shadow-[0_4px_12px_-6px_var(--signal)] transition-transform group-hover:-rotate-2 dark:border-white/20 dark:bg-white dark:shadow-[0_4px_14px_-8px_black]">
-              <img src="/lazy-pdf-favicon.svg" alt="" className="h-full w-full object-cover" />
+              <img src="/lazy-pdf-favicon.svg" alt="" width={44} height={44} className="h-full w-full object-cover" />
             </span>
             <span className="font-display text-xl font-semibold tracking-tight text-foreground">
               Lazy <span className="text-signal">PDF</span>
@@ -76,11 +76,11 @@ export function Header() {
                 <Button asChild variant="outline"><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /><SiteText source={"Dashboard"}/></Link></Button>
                 <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label={t("Sign out")}><LogOut className="h-4 w-4" /></Button>
               </>
-            ) : <Button variant="action" onClick={() => setAuthOpen(true)}><UserRound className="mr-2 h-4 w-4" /><SiteText source={"Sign in"}/></Button>}
+            ) : <Button variant="action" onClick={() => { startAuth(); setAuthOpen(true); }}><UserRound className="mr-2 h-4 w-4" /><SiteText source={"Sign in"}/></Button>}
           </div>
           <div className="flex shrink-0 items-center gap-1 md:hidden">
             <Button className="h-11 w-11" variant="ghost" size="icon" onClick={toggleTheme} aria-label={t(dark ? "Use light theme" : "Use dark theme")} title={t(dark ? "Use light theme" : "Use dark theme")}>{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</Button>
-            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label={t("Toggle navigation")} aria-expanded={menuOpen} aria-controls="mobile-navigation">{menuOpen ? <X /> : <Menu />}</Button>
+            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label={t("Toggle navigation")} aria-expanded={menuOpen} aria-controls={menuOpen ? "mobile-navigation" : undefined}>{menuOpen ? <X /> : <Menu />}</Button>
           </div>
         </div>
         {menuOpen && (
@@ -90,7 +90,7 @@ export function Header() {
               <a href="/#features" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Features"}/></a>
               <a href="/#pricing" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Pricing"}/></a>
               <a href="/#faq" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"FAQ"}/></a>
-              {user ? <><Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Dashboard"}/></Link><button type="button" onClick={()=>void signOut()} className="rounded-xl px-3 py-3 text-start hover:bg-secondary"><SiteText source="Sign out"/></button></> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary"><SiteText source={"Sign in"}/></button>}
+              {user ? <><Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Dashboard"}/></Link><button type="button" onClick={()=>void signOut()} className="rounded-xl px-3 py-3 text-start hover:bg-secondary"><SiteText source="Sign out"/></button></> : <button onClick={() => { setMenuOpen(false); startAuth(); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary"><SiteText source={"Sign in"}/></button>}
             </nav>
           </div>
         )}
