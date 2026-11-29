@@ -1,4 +1,4 @@
-import { Document, ImageRun, Packer, Paragraph } from "docx";
+import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import { canvasToBlob, extractPdfText as extractPdfTextFromRender, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 
 /**
@@ -101,4 +101,36 @@ export async function convertPdfToWord(file: File): Promise<Blob> {
 // in pdf-render.ts rather than duplicating pdf.js text-content logic.
 export async function extractPdfText(file: File): Promise<string[]> {
   return extractPdfTextFromRender(file);
+}
+
+/** Editable-text export: preserve page sequence and line breaks, not exact layout.
+ * Reject image-only pages instead of silently returning incomplete content. */
+export async function convertPdfToEditableWord(file: File): Promise<Blob> {
+  const pdf = await loadPdf(file);
+  try {
+    if (!pdf.numPages) throw new Error("PDF contains no pages.");
+    const sections = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      const { items } = await page.getTextContent();
+      const lines: string[] = [];
+      let line = "", previousY: number | undefined;
+      for (const item of items) {
+        if (typeof item.str !== "string") continue;
+        const y = item.transform?.[5];
+        const threshold = Math.max(2, (item.height || 10) * 0.45);
+        if (line && previousY !== undefined && y !== undefined && Math.abs(y-previousY)>threshold) { lines.push(line.trimEnd()); line=""; }
+        if (item.str) {
+          if (line && !/\s$/.test(line) && !/^\s/.test(item.str)) line += " ";
+          line += item.str;
+        }
+        if (item.hasEOL) { if(line.trim()) lines.push(line.trimEnd()); line=""; previousY=undefined; }
+        else if (y!==undefined) previousY=y;
+      }
+      if (line.trim()) lines.push(line.trimEnd());
+      if (!lines.some(value=>value.trim())) throw new Error("Page " + n + " has no extractable text. Use visual mode or OCR first to avoid losing content.");
+      sections.push({ children: lines.map(value=>new Paragraph({ spacing:{after:60}, children:[new TextRun({text:value})] })) });
+    }
+    return await Packer.toBlob(new Document({sections}));
+  } finally { await pdf.destroy().catch(()=>{}); }
 }

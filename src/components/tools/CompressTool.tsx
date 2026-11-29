@@ -435,7 +435,7 @@ export function CompressTool() {
           </label>)}
           <p className="text-xs text-muted-foreground"><SiteText source={"We first optimize the original PDF. Recommended and Extreme may create an image-only copy when more savings are needed. Rewriting signed PDFs may invalidate signatures."}/></p>
           <label className="flex items-start gap-3 rounded-xl border border-border p-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={raster} onChange={e => { setRaster(e.target.checked); clearOutput(); }} />
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={raster} disabled={busy} onChange={e => { setRaster(e.target.checked); clearOutput(); }} />
             <span className="text-sm"><strong className="block"><SiteText source={"Allow image-only output for additional savings"}/></strong><SiteText source={"On by default in Recommended and Extreme. If the size goal is missed, the tool may remove searchable text, links, form fields and signatures by converting pages into images. Uncheck to keep the original text and interactive features instead."}/></span>
           </label>
         </fieldset>

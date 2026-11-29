@@ -75,6 +75,8 @@ export function ImagesToPdfTool({
 }) {
   const [items, setItems] = useState<{ id: string; file: File; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
+  const [paper,setPaper]=useState<"image"|"a4"|"letter">("image");
+  const [margin,setMargin]=useState(0);
   const toolSlug = accept?.["image/png"] ? "png-to-pdf" : "jpg-to-pdf";
   const active = useRef(true);
   const localized = useToolLanguage(toolSlug);
@@ -173,8 +175,14 @@ export function ImagesToPdfTool({
           // Size the PDF page exactly to the image dimensions to prevent any stretching
           const orientation = type === "jpg" ? jpegOrientation(imageBytes) : 1;
           const w = image.width, h = image.height;
-          const page = doc.addPage(orientation >= 5 ? [h, w] : [w, h]);
-          page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...orientationMatrix(orientation, w, h)));
+          const ow=orientation>=5?h:w, oh=orientation>=5?w:h;
+          const base=paper==="a4"?[595.28,841.89]:[612,792];
+          const pw=paper==="image"?ow:(ow>oh?base[1]:base[0]);
+          const ph=paper==="image"?oh:(ow>oh?base[0]:base[1]);
+          const inset=paper==="image"?0:margin;
+          const scale=Math.min((pw-2*inset)/ow,(ph-2*inset)/oh);
+          const page=doc.addPage([pw,ph]);
+          page.pushOperators(pushGraphicsState(), concatTransformationMatrix(scale,0,0,scale,(pw-ow*scale)/2,(ph-oh*scale)/2), concatTransformationMatrix(...orientationMatrix(orientation, w, h)));
           page.drawImage(image, { x: 0, y: 0, width: w, height: h });
           page.pushOperators(popGraphicsState());
 
@@ -240,8 +248,9 @@ export function ImagesToPdfTool({
         </div>
       )}
       
-      <div className="flex justify-end">
-        <Button variant="action" size="xl" onClick={run} disabled={!items.length || busy}>
+      <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Page size<select value={paper} disabled={busy} onChange={e=>{setPaper(e.target.value as typeof paper);publishResult(null);}} className="mt-1 block w-full rounded-lg border border-border bg-background p-2"><option value="image">Original image size</option><option value="a4">A4 — automatic orientation</option><option value="letter">US Letter — automatic orientation</option></select></label><label className="text-sm font-medium">Page margin<select value={margin} disabled={busy||paper==="image"} onChange={e=>{setMargin(Number(e.target.value));publishResult(null);}} className="mt-1 block w-full rounded-lg border border-border bg-background p-2"><option value={0}>No margin</option><option value={18}>6.35 mm</option><option value={36}>12.7 mm</option></select></label></div>
+      <div className="flex justify-stretch sm:justify-end">
+        <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!items.length || busy}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy && localized.processing ? localized.processing : localized.action ?? "Create PDF"}
         </Button>
       </div>

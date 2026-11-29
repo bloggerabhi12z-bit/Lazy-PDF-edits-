@@ -17,7 +17,7 @@ import { publishResult } from "@/lib/result-store";
 import { trackToolEvent } from "@/lib/privacy-consent";
 import { canvasToBlob, extractPdfText, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 import { createTextPdf, stripHtml } from "@/lib/text-pdf";
-import { convertPdfToWord } from "@/lib/pdf-to-word";
+import { convertPdfToWord, convertPdfToEditableWord } from "@/lib/pdf-to-word";
 import { FileText, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -278,17 +278,21 @@ async function renderPdfToImageZip(
   type: "jpg" | "png",
   password?: string,
   onProgress?: (current: number, total: number) => void,
+  dpi = 144,
+  single = false,
 ) {
   const pdf = await loadPdf(file, password);
   const zip = new JSZip();
   const mime = type === "jpg" ? "image/jpeg" : "image/png";
   try {
   if (!pdf.numPages) throw new Error("PDF contains no pages.");
+  if(single && pdf.numPages !== 1) throw new Error("Single image output requires a one-page PDF. Choose ZIP for multiple pages.");
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-    const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 2);
+    const canvas = await renderPdfPageToCanvas(pdf, pageNumber, dpi / 72);
     let blob: Blob;
     try { blob = await canvasToBlob(canvas, mime, type === "jpg" ? 0.98 : undefined); } finally { canvas.width = 0; canvas.height = 0; }
     if (!blob.size || blob.type !== mime) throw new Error("Image encoding failed on page " + pageNumber);
+    if(single) return blob;
     zip.file(`page-${String(pageNumber).padStart(3, "0")}.${type}`, blob);
     onProgress?.(pageNumber, pdf.numPages);
   }
@@ -301,6 +305,8 @@ export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dpi,setDpi] = useState(144);
+  const [single,setSingle] = useState(false);
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
@@ -312,9 +318,10 @@ export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
     try {
       const zip = await renderPdfToImageZip(file, type, password, (current, total) =>
         setProgress({ current, total }),
+        dpi, single,
       );
       if (!active.current) return;
-      downloadBlob(zip, `lazy-pdf-${type}-pages.zip`, "application/zip");
+      downloadBlob(zip, single ? `lazy-pdf-page.${type}` : `lazy-pdf-${type}-pages.zip`, single ? (type==="jpg"?"image/jpeg":"image/png") : "application/zip");
       trackToolEvent("tool_completed", slug);
       toast.success(`${type.toUpperCase()} pages ready.`);
     } catch (error) {
@@ -341,11 +348,12 @@ export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
           onChange={(event) => setPassword(event.target.value)}
         />
       )}
+      <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Target resolution<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={dpi} disabled={busy} onChange={e=>{setDpi(Number(e.target.value));publishResult(null);}}><option value={96}>96 DPI — smaller files</option><option value={144}>144 DPI — standard</option><option value={216}>216 DPI — high detail</option><option value={300}>300 DPI — print quality</option></select></label><label className="text-sm font-medium">Download format<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={single?"single":"zip"} disabled={busy} onChange={e=>{setSingle(e.target.value==="single");publishResult(null);}}><option value="zip">ZIP — every page</option><option value="single">Single image — one-page PDF</option></select></label><p className="text-xs text-muted-foreground sm:col-span-2">Large pages may be rendered below the requested resolution to protect device memory. JPEG uses lossy encoding.</p></div>
       {progress && (
         <ToolProgressBar current={progress.current} total={progress.total} label="Rendering pages" />
       )}
-      <div className="flex justify-end">
-        <Button variant="action" size="xl" onClick={run} disabled={!file || busy}>
+      <div className="flex justify-stretch sm:justify-end">
+        <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy && localized.processing ? localized.processing : localized.action ?? ("Convert to " + type.toUpperCase())}
         </Button>
       </div>
@@ -1325,6 +1333,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
   const localized = useToolLanguage(type === "word" ? "pdf-to-word" : "pdf-to-excel");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wordMode, setWordMode] = useState<"visual"|"editable">("visual");
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [preview, setPreview] = useState<Array<{ page: number; text: string }>>([]);
@@ -1390,7 +1399,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
     setBusy(true); publishResult(null); trackToolEvent("tool_started", slug);
     try {
       if (type === "word") {
-        const docxBlob = await convertPdfToWord(file);
+        const docxBlob = await (wordMode === "editable" ? convertPdfToEditableWord(file) : convertPdfToWord(file));
         if (!active.current) return;
         downloadBlob(
           docxBlob,
@@ -1427,9 +1436,9 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
       <SinglePdfPicker
         file={file}
         onFile={next => { if (!busy) { publishResult(null); setFile(next); } }}
-        hint={type === "word" ? "Choose a PDF to create a visual Word copy." : "Choose a PDF to export text to Excel."}
+        hint={type === "word" ? "Choose a PDF to convert to Word." : "Choose a PDF to export text to Excel."}
       />
-      {type === "word" && <p className="text-sm text-muted-foreground">Visual conversion preserves the page appearance as images. Text, links and form fields are not editable in Word. Use Extract Text if you need editable text.</p>}
+      {type === "word" && <fieldset className="grid gap-3 rounded-2xl border border-border p-4"><legend className="px-2 text-sm font-semibold">Word conversion mode</legend><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="visual" checked={wordMode==="visual"} disabled={busy} onChange={()=>{setWordMode("visual");publishResult(null);}}/><span><strong>Preserve appearance</strong><span className="mt-1 block text-sm text-muted-foreground">Keeps page images, but text is not editable.</span></span></label><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="editable" checked={wordMode==="editable"} disabled={busy} onChange={()=>{setWordMode("editable");publishResult(null);}}/><span><strong>Editable text</strong><span className="mt-1 block text-sm text-muted-foreground">Exports selectable text as Word paragraphs. Images, tables, fonts and complex layouts are not reconstructed. Scanned pages need OCR first.</span></span></label></fieldset>}
       {file && type === "word" && (previewBusy || previewImages.length > 0) && (
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-live="polite">
           <div className="border-b border-border px-5 py-4 sm:px-6">

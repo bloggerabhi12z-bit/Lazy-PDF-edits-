@@ -9,7 +9,7 @@ type PdfDocumentProxy = {
 type PdfPageProxy = {
   getViewport: (options: { scale: number }) => { width: number; height: number };
   render: (options: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void> };
-  getTextContent: () => Promise<{ items: Array<{ str?: string }> }>;
+  getTextContent: () => Promise<{ items: Array<{ str?: string; hasEOL?: boolean; transform?: number[]; height?: number; width?: number }> }>;
 };
 
 export async function loadPdf(file: File, password?: string): Promise<PdfDocumentProxy> {
@@ -30,8 +30,8 @@ export async function renderPdfPageToCanvas(pdf: PdfDocumentProxy, pageNumber: n
   canvas.height = Math.ceil(viewport.height);
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas is not available in this browser.");
-  await page.render({ canvas, canvasContext: context, viewport }).promise;
-  return canvas;
+  try { await page.render({ canvas, canvasContext: context, viewport }).promise; return canvas; }
+  catch (error) { canvas.width=0; canvas.height=0; throw error; }
 }
 
 export async function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality = 0.92) {

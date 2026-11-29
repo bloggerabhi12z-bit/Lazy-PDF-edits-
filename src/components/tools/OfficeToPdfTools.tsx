@@ -82,7 +82,15 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
 async function submitOfficeConversion(endpoint: string, form: FormData): Promise<Response> {
   const retryUntil = Date.now() + 30_000;
   for (;;) {
-    const response = await fetch(endpoint, { method: "POST", body: form, signal: AbortSignal.timeout(65_000) });
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),65_000);
+    let response: Response;
+    try {
+      const incoming=await fetch(endpoint,{method:"POST",body:form,signal:controller.signal});
+      // Include response-body download in the timeout, including older Safari.
+      const bytes=await incoming.arrayBuffer();
+      response=new Response(bytes.byteLength?bytes:null,{status:incoming.status,statusText:incoming.statusText,headers:incoming.headers});
+    } finally {clearTimeout(timer);}
     if (response.status !== 503 || Date.now() >= retryUntil) return response;
     const info = await response.clone().json().catch(() => null);
     // Only retry when the worker explicitly confirms it could not start.
