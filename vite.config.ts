@@ -2,17 +2,14 @@
 // path aliases and Nitro. Do not register those plugins a second time.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-// Keep existing Vercel builds working until the Cloudflare cutover is verified.
-const cloudflare = process.env.LAZYPDF_DEPLOY_TARGET === "cloudflare";
-
+// LazyPDF production hosting is Cloudflare Workers.
 export default defineConfig({
   tanstackStart: {
     server: {
       entry: "server",
     },
   },
-  nitro: cloudflare
-    ? {
+  nitro: {
         preset: "cloudflare_module",
         plugins: ["./server-runtime/cloudflare-office-bindings.mjs"],
         compatibilityDate: "2026-06-03",
@@ -28,6 +25,5 @@ export default defineConfig({
             secrets: { required: ["DOCX_CONVERTER_SECRET"] },
           },
         },
-      }
-    : { preset: "vercel" },
+      },
 });
