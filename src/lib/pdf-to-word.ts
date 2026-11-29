@@ -53,8 +53,9 @@ export async function convertPdfToWord(file: File): Promise<Blob> {
     const pageHeightPt = baseViewport.height;
 
     const canvas = await renderPdfPageToCanvas(pdf, pageNumber, RENDER_SCALE);
-    const pngBlob = await canvasToBlob(canvas, "image/png");
-    canvas.width = 0; canvas.height = 0;
+    let pngBlob: Blob;
+    try { pngBlob = await canvasToBlob(canvas, "image/png"); } finally { canvas.width = 0; canvas.height = 0; }
+    if (!pngBlob.size || pngBlob.type !== "image/png") throw new Error("Could not encode Word page " + pageNumber);
     const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
 
     const imageWidthPx = Math.round(pageWidthPt * PIXELS_PER_POINT_AT_96DPI);
@@ -88,21 +89,11 @@ export async function convertPdfToWord(file: File): Promise<Blob> {
     });
   }
 
-  if (sections.length === 0) {
-    sections.push({
-      properties: {
-        page: {
-          margin: { top: 720, right: 720, bottom: 720, left: 720 },
-          size: { width: 12240, height: 15840 },
-        },
-      },
-      children: [new Paragraph({ children: [] })],
-    });
-  }
+  if (sections.length === 0) throw new Error("PDF contains no pages.");
 
   const doc = new Document({ sections });
   return await Packer.toBlob(doc);
-  } finally { await pdf.destroy(); }
+  } finally { await pdf.destroy().catch(() => {}); }
 }
 
 // Kept for backward compatibility with any existing callers that import
