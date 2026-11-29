@@ -1,0 +1,29 @@
+name: Verify Firebase migration
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  firebase-build:
+    if: github.event.pull_request.head.ref == 'feat/firebase-auth' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firebase-package-lock
+          path: package-lock.json
+          retention-days: 7
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright test tests/auth-config.spec.ts --grep "only browser public keys accepted"

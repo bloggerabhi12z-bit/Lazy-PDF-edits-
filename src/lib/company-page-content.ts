@@ -122,7 +122,7 @@ Standard local tool operations happen on your device. Server-assisted Office con
 
 ### b) Account information (optional)
 
-If you create an account, we process the information needed to authenticate it, such as your email address and authentication information, using Supabase. Synced history and favorites are currently unavailable on Cloudflare hosting.
+If you create an account, we process the information needed to authenticate it, such as your email address and authentication information, using Google Firebase Authentication. Synced history and favorites are currently unavailable on Cloudflare hosting.
 
 ### c) Files imported from third-party services
 
@@ -155,7 +155,7 @@ Lazy PDF intends to use Google AdSense to help fund its free tools. Advertising 
 
 ## 4. How we share information
 
-We may share information with service providers that help operate the Service (including Cloudflare, Render for Office conversion, Supabase for accounts and Google for analytics), third-party integrations you choose to use, legal authorities when required by law, or a successor entity in the event of a merger, acquisition, or sale of assets. If advertising is enabled, Google and advertising partners may receive the technical information described above for ad delivery and measurement. Privacy choices and applicable rights may vary by jurisdiction.
+We may share information with service providers that help operate the Service (including Cloudflare, Render for Office conversion, Google Firebase Authentication for accounts and Google for analytics), third-party integrations you choose to use, legal authorities when required by law, or a successor entity in the event of a merger, acquisition, or sale of assets. If advertising is enabled, Google and advertising partners may receive the technical information described above for ad delivery and measurement. Privacy choices and applicable rights may vary by jurisdiction.
 
 ## 5. Data retention
 
