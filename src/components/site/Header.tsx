@@ -7,7 +7,7 @@ import { AuthDialog } from "@/components/site/AuthDialog";
 import { useAuth } from "@/components/site/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { LanguagePicker } from "@/components/site/LanguagePicker";
-import { supabase } from "@/lib/supabase";
+import { signOutAccount } from "@/lib/firebase-auth";
 import { applyTheme, readTheme, saveTheme, resolveTheme, THEME_STORAGE_KEY } from "@/lib/site-theme";
 
 export function Header() {
@@ -42,8 +42,8 @@ export function Header() {
 
   const signOut = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      await signOutAccount();
+      toast.success("Signed out.");
       setMenuOpen(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not sign out.");
