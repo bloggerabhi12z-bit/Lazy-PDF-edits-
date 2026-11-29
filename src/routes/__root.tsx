@@ -16,7 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/site/AuthProvider";
 import { PrivacyConsent } from "@/components/site/PrivacyConsent";
 import { THEME_BOOTSTRAP } from "@/lib/site-theme";
-import { getPublishedLanguage } from "@/lib/languages";
+import { getPublishedLanguage, getLanguage } from "@/lib/languages";
 
 function NotFoundComponent() {
   return (
@@ -151,7 +151,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: s => s.location.pathname });
-  const language = getPublishedLanguage(path.split("/")[1]);
+  const parts = path.split("/");
+  const guideCode = parts[1] === "blog" && parts[2]?.startsWith("lazy-pdf-guide-") ? parts[2].slice("lazy-pdf-guide-".length) : undefined;
+  const language = guideCode ? getLanguage(guideCode) : getPublishedLanguage(parts[1]);
   return (
     <html lang={language?.code ?? "en"} suppressHydrationWarning>
       <head>
