@@ -1,3 +1,4 @@
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useRef, useState } from "react";
 import { publishResult } from "@/lib/result-store";
 import { trackToolEvent } from "@/lib/privacy-consent";
@@ -13,6 +14,7 @@ import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function SplitTool() {
+  const localized = useToolLanguage("split-pdf");
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number>(0);
   const [from, setFrom] = useState(1);
@@ -215,7 +217,7 @@ export function SplitTool() {
             </div>
             <Button variant="action" size="xl" onClick={split} disabled={!file || busy || reading || !pageCount || !Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > pageCount || from > to} className="mt-2 w-full">
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Extract pages
+              {busy && localized.processing ? localized.processing : localized.action ?? "Extract pages"}
             </Button>
           </div>
 

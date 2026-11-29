@@ -1,3 +1,4 @@
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import JSZip from "jszip";
@@ -296,6 +297,7 @@ async function renderPdfToImageZip(
 }
 
 export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
+  const localized = useToolLanguage("pdf-to-" + type);
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -344,7 +346,7 @@ export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
       )}
       <div className="flex justify-end">
         <Button variant="action" size="xl" onClick={run} disabled={!file || busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Convert to {type.toUpperCase()}
+          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy && localized.processing ? localized.processing : localized.action ?? ("Convert to " + type.toUpperCase())}
         </Button>
       </div>
     </div>
@@ -1320,6 +1322,7 @@ export function PdfToExcelTool() {
 }
 
 function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
+  const localized = useToolLanguage(type === "word" ? "pdf-to-word" : "pdf-to-excel");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const active = useRef(true);
@@ -1474,8 +1477,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
       )}
       <div className="flex w-full justify-stretch sm:justify-end">
         <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Export to{" "}
-          {type === "word" ? "Word" : "Excel"}
+          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy && localized.processing ? localized.processing : localized.action ?? (type === "word" ? "Export to Word" : "Export to Excel")}
         </Button>
       </div>
     </div>

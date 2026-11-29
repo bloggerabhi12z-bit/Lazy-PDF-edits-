@@ -1,3 +1,4 @@
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useRef, useState } from "react";
 import { publishResult } from "@/lib/result-store";
 import { trackToolEvent } from "@/lib/privacy-consent";
@@ -16,6 +17,7 @@ interface RichFile {
 }
 
 export function MergeTool() {
+  const localized = useToolLanguage("merge-pdf");
   const [richFiles, setRichFiles] = useState<RichFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
@@ -222,7 +224,7 @@ export function MergeTool() {
               disabled={busy || reading || richFiles.length < 2}
             >
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Merge PDF
+              {busy && localized.processing ? localized.processing : localized.action ?? "Merge PDF"}
             </Button>
           </div>
         </div>

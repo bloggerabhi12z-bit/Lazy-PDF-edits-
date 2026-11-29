@@ -1,3 +1,4 @@
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useRef, useState } from "react";
 import { DropZone } from "@/components/site/DropZone";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ async function officeErrorMessage(response: Response): Promise<string> {
 }
 
 export function WordToPdfTool() {
+  const localized = useToolLanguage("word-to-pdf");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -176,7 +178,7 @@ export function WordToPdfTool() {
             </div>
             {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="text-sm font-semibold">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
             <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Preparing the conversion service… The first request after inactivity may take about a minute. No document is uploaded until you convert." : busy ? "Converting your document…" : result ? "Your PDF is ready to review." : "Preview your PDF before downloading."}</p>
-            <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert to PDF"}</Button>
+            <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? localized.processing ?? "Converting…" : failure ? "Try again" : localized.action ?? "Convert to PDF"}</Button>
           </aside>
         </div>
       </div>
@@ -184,7 +186,7 @@ export function WordToPdfTool() {
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0"><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.size)}</p></div>
-          <Button asChild variant="action"><a href={result.url} download={result.name} onClick={() => trackToolEvent("tool_download_clicked", "word-to-pdf")}>Download PDF</a></Button>
+          <Button asChild variant="action"><a href={result.url} download={result.name} onClick={() => trackToolEvent("tool_download_clicked", "word-to-pdf")}>{localized.download ?? "Download PDF"}</a></Button>
         </div>
         <div className="space-y-3 p-4 sm:p-5">
           <p className="text-sm text-muted-foreground">Review tables, page breaks, images and signature appearance before sharing. Conversion does not preserve the validity of an original digital signature.</p>
@@ -197,6 +199,7 @@ export function WordToPdfTool() {
 }
 
 export function ExcelToPdfTool() {
+  const localized = useToolLanguage("excel-to-pdf");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -304,7 +307,7 @@ export function ExcelToPdfTool() {
           {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="font-semibold text-sm">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
           <div className="flex flex-col gap-3 border-t border-border pt-5">
             <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service… Your file has not been uploaded yet." : busy ? "Converting your workbook…" : readiness.state === "unavailable" ? "The conversion service is not ready. Try again to reconnect." : "Review the output before sharing."}</p>
-            <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Converting…" : failure ? "Try again" : "Convert Excel to PDF"}</Button>
+            <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? localized.processing ?? "Converting…" : failure ? "Try again" : localized.action ?? "Convert Excel to PDF"}</Button>
           </div>
           </div>
         </div>
@@ -313,7 +316,7 @@ export function ExcelToPdfTool() {
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.blob.size)}</p></div>
-          <Button asChild variant="action"><a href={result.url} download={result.name} onClick={() => trackToolEvent("tool_download_clicked", "excel-to-pdf")}>Download PDF</a></Button>
+          <Button asChild variant="action"><a href={result.url} download={result.name} onClick={() => trackToolEvent("tool_download_clicked", "excel-to-pdf")}>{localized.download ?? "Download PDF"}</a></Button>
         </div>
         <div className="space-y-3 p-4 sm:p-5">
           {result.smallText && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">Small text detected. Try A2 or A1 for better print readability.</p>}

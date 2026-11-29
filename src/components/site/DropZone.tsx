@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { FileCheck2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ function trackSelection() {
 }
 
 export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
+  const localized = useToolLanguage();
   useEffect(() => {
     const staged = takeStagedFiles();
     if (!staged.length) return;
@@ -91,7 +93,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
       </p>
       {!isDragActive && !isDragReject && (
         <span className="mt-5 inline-flex min-h-12 items-center rounded-lg bg-signal px-6 text-sm font-semibold text-white shadow-sm transition group-hover:-translate-y-px">
-          {multiple ? "Choose files" : "Choose file"}
+          {localized.choose ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.choose}</span> : multiple ? "Choose files" : "Choose file"}
         </span>
       )}
       <p className="mt-3 text-xs text-muted-foreground">

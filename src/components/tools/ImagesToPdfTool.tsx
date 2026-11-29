@@ -1,3 +1,4 @@
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useRef, useState } from "react";
 import { PDFDocument, pushGraphicsState, popGraphicsState, concatTransformationMatrix } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
@@ -76,6 +77,7 @@ export function ImagesToPdfTool({
   const [busy, setBusy] = useState(false);
   const toolSlug = accept?.["image/png"] ? "png-to-pdf" : "jpg-to-pdf";
   const active = useRef(true);
+  const localized = useToolLanguage(toolSlug);
 
   // Keep URLs valid through reordering and appending. Revoke only the
   // removed image, or all remaining images when the tool unmounts.
@@ -240,7 +242,7 @@ export function ImagesToPdfTool({
       
       <div className="flex justify-end">
         <Button variant="action" size="xl" onClick={run} disabled={!items.length || busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create PDF
+          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy && localized.processing ? localized.processing : localized.action ?? "Create PDF"}
         </Button>
       </div>
     </div>

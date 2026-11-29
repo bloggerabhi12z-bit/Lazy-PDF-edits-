@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useToolLanguage } from "@/lib/use-tool-language";
 import { Download, X, FileCheck2, FileText, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLastResult } from "@/lib/result-store";
@@ -6,6 +7,7 @@ import { publishResult } from "@/lib/result-store";
 import { formatBytes } from "@/lib/download";
 
 export function ResultPreview() {
+  const localized = useToolLanguage();
   const result = useLastResult();
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export function ResultPreview() {
           </div>
 
           <div className="border-b border-border px-4 py-3 sm:hidden">
-            <Button asChild size="lg" className="w-full"><a href={result.url} download={result.name}><Download className="mr-2 h-5 w-5" />Download file</a></Button>
+            <Button asChild size="lg" className="w-full"><a href={result.url} download={result.name}><Download className="mr-2 h-5 w-5" />{localized.download ?? "Download file"}</a></Button>
           </div>
           {/* Body */}
           <div className="grid w-full max-w-full grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -98,7 +100,7 @@ export function ResultPreview() {
               <Button asChild size="lg" className="hidden w-full sm:flex">
                 <a href={result.url} download={result.name}>
                   <Download className="mr-2 h-5 w-5" />
-                  Download file
+                  {localized.download ?? "Download file"}
                 </a>
               </Button>
             </aside>
@@ -114,7 +116,7 @@ export function ResultPreview() {
             <Button asChild size="lg" className="w-full">
               <a href={result.url} download={result.name}>
                 <Download className="mr-2 h-5 w-5" />
-                Download file
+                {localized.download ?? "Download file"}
               </a>
             </Button>
           </div>
