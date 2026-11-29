@@ -94,7 +94,7 @@ async function addCompactPage(output: PDFDocument, canvas: HTMLCanvasElement,
 
 // The package manages its own worker. Load it from the browser rather than
 // bundling it inside a second worker.
-async function runQpdf(input: Uint8Array, images: boolean, cancelled: () => <SiteText source={"boolean): Promise"}/><Uint8Array> {
+async function runQpdf(input: Uint8Array, images: boolean, cancelled: () => boolean): Promise<Uint8Array> {
   let engine: Awaited<ReturnType<typeof import("@wasm-zoo/qpdf")["load"]>> | undefined;
   let stopped = false;
   let timeout: number | undefined;
@@ -419,7 +419,7 @@ export function CompressTool() {
             <Input id="compression-target" className="min-h-11 min-w-0 flex-1" type="number" inputMode="decimal" min="0.1" step="any" value={target} disabled={busy} onChange={e => { setTarget(e.target.value); clearOutput(); }} placeholder="e.g. 100" />
             <select aria-label="Size unit" className="min-h-11 rounded-lg border border-border bg-background px-3" value={unit} disabled={busy} onChange={e => { setUnit(e.target.value); clearOutput(); }}><option>KB</option><option>MB</option></select>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => <SiteText source={"kb * 1024"}/> < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === (kb === 1024 ? "MB" : "KB") && Number(target) === (kb === 1024 ? 1 : kb)} className="min-h-10" onClick={() => { setUnit(kb === 1024 ? "MB" : "KB"); setTarget(String(kb === 1024 ? 1 : kb)); clearOutput(); }}>{kb === 1024 ? "1 MB" : kb + " KB"}</Button>)}</div>
+          <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => kb * 1024 < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === (kb === 1024 ? "MB" : "KB") && Number(target) === (kb === 1024 ? 1 : kb)} className="min-h-10" onClick={() => { setUnit(kb === 1024 ? "MB" : "KB"); setTarget(String(kb === 1024 ? 1 : kb)); clearOutput(); }}>{kb === 1024 ? "1 MB" : kb + " KB"}</Button>)}</div>
           <p className="mt-2 text-xs text-muted-foreground">We aim for a file at or below this limit, not an exact byte count. 1 KB = 1024 bytes.</p>
         </div>
         <fieldset className="space-y-2" disabled={busy}>
@@ -456,7 +456,7 @@ export function CompressTool() {
         {result.size === result.original && <p className="text-sm text-muted-foreground"><SiteText source={"No smaller output was found. The original file is available to download."}/></p>}
         {result.rasterFailed && <p className="text-sm text-muted-foreground"><SiteText source={"Image-based compression could not finish. The best available result is shown."}/></p>}
         {result.profile !== null && <p className="text-sm text-muted-foreground"><SiteText source={"Image-only output: searchable text, links, forms and signatures are not retained. Review readability before downloading."}/></p>}
-        {result.target === 0 && result.size > <SiteText source={"result.original * 0.5 &&"}/> <p className="text-sm text-muted-foreground"><SiteText source={"Further reduction may affect readability. The smallest result found with the selected settings is shown."}/></p>}
+        {result.target === 0 && result.size > result.original * 0.5 && <p className="text-sm text-muted-foreground"><SiteText source={"Further reduction may affect readability. The smallest result found with the selected settings is shown."}/></p>}
       </section>}
     </>}
   </div>;

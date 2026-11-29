@@ -19,7 +19,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Introduction */}
       <section aria-labelledby="about-heading">
         <h2 id="about-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          About {tool.name}
+          <SiteText source={"About "+tool.name}/>
         </h2>
         <div className="mt-4 space-y-4 text-base leading-relaxed text-muted-foreground">
           {seo.intro.split("\n\n").map((para, i) => (
@@ -52,7 +52,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Benefits */}
       <section aria-labelledby="benefits-heading">
         <h2 id="benefits-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          Why choose {tool.name}
+          <SiteText source={"Why choose "+tool.name}/>
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {seo.benefits.map((b) => (
@@ -70,7 +70,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Features */}
       <section aria-labelledby="features-heading">
         <h2 id="features-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          Features
+          <SiteText source="Features"/>
         </h2>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {seo.features.map((f) => (
@@ -85,7 +85,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* How to */}
       <section aria-labelledby="howto-heading">
         <h2 id="howto-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          How to {tool.name.toLowerCase()} in {seo.howTo.length} steps
+          <SiteText source={"How to "+tool.name.toLowerCase()+" in "+seo.howTo.length+" steps"}/>
         </h2>
         <ol className="mt-6 space-y-4">
           {seo.howTo.map((step, i) => (
@@ -105,7 +105,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Use cases */}
       {seo.useCases.length > 0 && <section aria-labelledby="usecases-heading">
         <h2 id="usecases-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          Who uses {tool.name}
+          <SiteText source={"Who uses "+tool.name}/>
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {seo.useCases.map((u) => (
@@ -120,7 +120,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Tips */}
       <section aria-labelledby="tips-heading">
         <h2 id="tips-heading" className="font-display text-3xl tracking-tight">
-          Pro tips
+          <SiteText source="Pro tips"/>
         </h2>
         <ul className="mt-6 space-y-3">
           {seo.tips.map((t) => (
@@ -135,14 +135,14 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Common problems */}
       <section aria-labelledby="problems-heading">
         <h2 id="problems-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          Common problems and fixes
+          <SiteText source="Common problems and fixes"/>
         </h2>
         <div className="mt-6 space-y-3">
           {seo.problems.map((p) => (
             <details key={p.problem} className="group rounded-2xl border border-border bg-card p-4 sm:p-5 open:shadow-sm">
               <summary className="cursor-pointer list-none font-medium">
                 <span className="mr-2 text-signal">▸</span>
-                {p.problem}
+                <SiteText source={p.problem}/>
               </summary>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground"><SiteText source={p.solution}/></p>
             </details>
@@ -155,7 +155,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
         <div className="flex items-center gap-2">
           <HelpCircle className="h-5 w-5 sm:h-6 sm:w-6 text-signal" />
           <h2 id="faq-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-            Frequently asked questions
+            <SiteText source="Frequently asked questions"/>
           </h2>
         </div>
         <div className="mt-6 divide-y divide-border rounded-2xl border border-border bg-card">
@@ -163,7 +163,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
             <details key={f.q} className="group p-4 sm:p-5 open:bg-muted/20">
               <summary className="cursor-pointer list-none font-medium leading-snug">
                 <span className="mr-2 text-signal">▸</span>
-                {f.q}
+                <SiteText source={f.q}/>
               </summary>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground"><SiteText source={f.a}/></p>
             </details>
@@ -174,7 +174,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Related tools */}
       <section aria-labelledby="related-heading">
         <h2 id="related-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          Related PDF tools
+          <SiteText source="Related PDF tools"/>
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {related.map((r) => (
@@ -200,7 +200,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       {/* Popular tools strip */}
       <section aria-labelledby="popular-heading">
         <h2 id="popular-heading" className="font-display text-xl tracking-tight sm:text-2xl">
-          Popular on Lazy PDF
+          <SiteText source="Popular on Lazy PDF"/>
         </h2>
         <div className="mt-4 flex flex-wrap gap-2">
           {popular.map((p) => (
@@ -210,7 +210,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
               params={{ slug: p.seoSlug }}
               className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm hover:border-signal hover:text-signal"
             >
-              {p.name}
+              <SiteText source={p.name}/>
             </Link>
           ))}
         </div>
@@ -218,14 +218,14 @@ export function ToolSeoContent({ tool, seo }: Props) {
 
       {/* Conclusion + CTA */}
       <section className="rounded-3xl border border-border bg-gradient-to-br from-signal-soft/40 to-transparent p-6 text-center sm:p-8">
-        <h2 className="font-display text-2xl tracking-tight sm:text-3xl">Ready to {tool.name.toLowerCase()}?</h2>
+        <h2 className="font-display text-2xl tracking-tight sm:text-3xl"><SiteText source={"Ready to "+tool.name.toLowerCase()+"?"}/></h2>
         <p className="mx-auto mt-3 max-w-2xl text-muted-foreground"><SiteText source={seo.conclusion}/></p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <a href="#top" className="inline-flex items-center rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-ink hover:opacity-90">
-            Start using {tool.name}
+            <SiteText source={"Start using "+tool.name}/>
           </a>
           <Link to="/tools" className="inline-flex items-center rounded-full border border-border bg-card px-5 py-2.5 text-sm hover:border-signal">
-            Browse all tools
+            <SiteText source="Browse all tools"/>
           </Link>
         </div>
       </section>

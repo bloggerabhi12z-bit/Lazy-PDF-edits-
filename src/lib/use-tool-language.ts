@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { getPublishedLanguage, LANGUAGE_STORAGE_KEY, LOCALIZED_TOOL_SLUGS } from "./languages";
+import { getPublishedLanguage, getLanguage, LANGUAGE_STORAGE_KEY, LANGUAGE_CHANGE_EVENT, LOCALIZED_TOOL_SLUGS } from "./languages";
 
 const labels: Record<string, string[]> = {
   "hi": [
@@ -326,9 +326,13 @@ export function usePreferredLanguage() {
   const path = useRouterState({ select: s => s.location.pathname });
   const [stored, setStored] = useState("en");
   useEffect(() => {
-    try { setStored(localStorage.getItem(LANGUAGE_STORAGE_KEY) || "en"); } catch { setStored("en"); }
+    const sync = () => { try { setStored(localStorage.getItem(LANGUAGE_STORAGE_KEY) || "en"); } catch { setStored("en"); } };
+    sync();
+    window.addEventListener(LANGUAGE_CHANGE_EVENT,sync);
+    window.addEventListener("storage",sync);
+    return ()=>{window.removeEventListener(LANGUAGE_CHANGE_EVENT,sync);window.removeEventListener("storage",sync);};
   }, [path]);
-  return getPublishedLanguage(path.split("/")[1]) ?? getPublishedLanguage(stored) ?? getPublishedLanguage("en")!;
+  return getPublishedLanguage(path.split("/")[1]) ?? getLanguage(stored) ?? getPublishedLanguage("en")!;
 }
 export function useToolLanguage(seoSlug?: string) {
   const language = usePreferredLanguage();

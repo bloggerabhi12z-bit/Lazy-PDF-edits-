@@ -1,4 +1,4 @@
-import { SiteText } from "@/lib/site-copy";
+import { SiteText, useSiteCopy, useSiteStrings } from "@/lib/site-copy";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/site/Header";
@@ -23,6 +23,8 @@ export const Route = createFileRoute("/tools")({
 });
 
 export function ToolsIndex() {
+  const {lookup}=useSiteCopy();
+  const t=useSiteStrings(["Search for a PDF tool","Search PDF tools","Tool categories"]);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
@@ -44,7 +46,7 @@ export function ToolsIndex() {
 
   const normalizedQuery = query.trim().toLowerCase();
   const matches = (tool: (typeof TOOLS)[number]) =>
-    !normalizedQuery || `${tool.name} ${tool.tagline} ${tool.keywords.join(" ")}`.toLowerCase().includes(normalizedQuery);
+    !normalizedQuery || `${tool.name} ${lookup(tool.name)} ${tool.tagline} ${lookup(tool.tagline)} ${tool.keywords.join(" ")}`.toLowerCase().includes(normalizedQuery);
   const recentTools = recentSlugs.map((slug) => TOOLS.find((tool) => tool.slug === slug)).filter(Boolean) as typeof TOOLS;
   const rank = (slug: string) => { const i = PRIORITY_TOOL_SLUGS.indexOf(slug); return i < 0 ? PRIORITY_TOOL_SLUGS.length : i; };
   const allTools = TOOLS.filter((tool) => tool.status === "ready").sort((a, b) => rank(a.slug) - rank(b.slug));
@@ -65,7 +67,7 @@ export function ToolsIndex() {
 
         <div className="relative mx-auto mt-8 max-w-2xl">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search for a PDF tool" aria-label="Search PDF tools" className="h-12 rounded-full bg-card pl-11 shadow-sm" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search for a PDF tool")} aria-label={t("Search PDF tools")} className="h-12 rounded-full bg-card pl-11 shadow-sm" />
         </div>
 
         <div className="mt-8 flex gap-2 overflow-x-auto pb-2 lg:flex-wrap lg:justify-center" role="tablist" aria-label="Tool categories">
@@ -82,7 +84,7 @@ export function ToolsIndex() {
         )}
 
         <section className="mt-10">
-          <div className="mb-5 flex items-center justify-between gap-4"><h2 className="font-display text-2xl">{activeCategory === "All" ? "All available tools" : activeCategory}</h2><span className="text-sm text-muted-foreground">{visibleTools.length} tools</span></div>
+          <div className="mb-5 flex items-center justify-between gap-4"><h2 className="font-display text-2xl"><SiteText source={activeCategory === "All" ? "All available tools" : activeCategory}/></h2><span className="text-sm text-muted-foreground">{visibleTools.length} tools</span></div>
           {visibleTools.length ? <ToolGrid items={visibleTools} rememberTool={rememberTool} /> : <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center text-muted-foreground"><SiteText source={"No tools match that search."}/></div>}
         </section>
 

@@ -62,7 +62,7 @@ export function ToolShell({
 
             {localized.action && <p className="mt-1 text-sm text-muted-foreground">{tool.name} · Language preview</p>}
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {tool.description}
+              <SiteText source={tool.description}/>
             </p>
           </div>
         </header>

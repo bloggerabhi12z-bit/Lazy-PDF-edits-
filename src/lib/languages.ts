@@ -1223,3 +1223,5 @@ export const LOCALIZED_TOOL_SLUGS = ["jpg-to-pdf","pdf-to-word","pdf-to-jpg","me
 export function getLanguage(code: string) { return LANGUAGE_CATALOG.find(language => language.code === code); }
 export function getPublishedLanguage(code: string) { const language = getLanguage(code); return language?.title && language.tools?.length === LOCALIZED_TOOL_SLUGS.length ? language : undefined; }
 export const LANGUAGE_STORAGE_KEY = "lazy-pdf-language";
+
+export const LANGUAGE_CHANGE_EVENT = "lazy-pdf-language-change";

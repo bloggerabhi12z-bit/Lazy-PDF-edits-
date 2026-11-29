@@ -18,7 +18,7 @@ const englishToolNames = ["JPG to PDF","PDF to Word","PDF to JPG","Merge PDF","W
 export function SiteCopyProvider({children}:{children:ReactNode}) {
   const language=usePreferredLanguage();
   const [status,setStatus]=useState<Status>("off");
-  const [translated,setTranslated]=useState<Record<string,string>>({});
+  const [translation,setTranslation]=useState<{code:string;values:Record<string,string>}>({code:"en",values:{}});
   const instance=useRef<TranslatorInstance|null>(null);
   const queue=useRef(new Set<string>());
   const busy=useRef(false);
@@ -35,7 +35,7 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
   },[language]);
   useEffect(()=>{
     const token=++generation.current;
-    instance.current?.destroy();instance.current=null;queue.current.clear();cache.current=Object.create(null);busy.current=false;setTranslated({});
+    instance.current?.destroy();instance.current=null;queue.current.clear();cache.current=Object.create(null);busy.current=false;setTranslation({code:language.code,values:{}});
     const api=browserTranslator();
     if(language.code==="en"){setStatus("off");return;}
     if(!api){setStatus("unsupported");return;}
@@ -68,7 +68,7 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
           const value=await instance.current.translate(source);
           if(token!==generation.current)return;
           // Render as plain text only; never insert model-produced HTML.
-          if(value?.trim()){cache.current[source]=value;setTranslated(old=>({...old,[source]:value}));}
+          if(value?.trim()){cache.current[source]=value;setTranslation(old=>({code:language.code,values:{...(old.code===language.code?old.values:{}),[source]:value}}));}
         }catch{/* keep English on failure */}
       }
     }finally{if(token===generation.current)busy.current=false;}
@@ -79,7 +79,7 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
     // documents, filenames, passwords, account data, input text or raw errors.
     queue.current.add(source);if(instance.current)void drain(generation.current);
   }
-  const value={code:language.code,status,enable,request,lookup:(source:string)=>staticCopy[source]??translated[source]??source};
+  const value={code:language.code,status,enable,request,lookup:(source:string)=>staticCopy[source]??(translation.code===language.code?translation.values[source]:undefined)??source};
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useSiteCopy(){return useContext(Context)}
