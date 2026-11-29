@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
-import { TOOLS } from "@/lib/tools-registry";
+import { TOOLS, PRIORITY_TOOL_SLUGS } from "@/lib/tools-registry";
 import { ArrowRight, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
@@ -45,7 +45,8 @@ export function ToolsIndex() {
   const matches = (tool: (typeof TOOLS)[number]) =>
     !normalizedQuery || `${tool.name} ${tool.tagline} ${tool.keywords.join(" ")}`.toLowerCase().includes(normalizedQuery);
   const recentTools = recentSlugs.map((slug) => TOOLS.find((tool) => tool.slug === slug)).filter(Boolean) as typeof TOOLS;
-  const allTools = TOOLS.filter((tool) => tool.status === "ready");
+  const rank = (slug: string) => { const i = PRIORITY_TOOL_SLUGS.indexOf(slug); return i < 0 ? PRIORITY_TOOL_SLUGS.length : i; };
+  const allTools = TOOLS.filter((tool) => tool.status === "ready").sort((a, b) => rank(a.slug) - rank(b.slug));
   const visibleTools = allTools.filter((tool) => {
     const group = primaryGroups.find((item) => item.label === activeCategory);
     return (!group || group.slugs.includes(tool.slug as never)) && matches(tool);

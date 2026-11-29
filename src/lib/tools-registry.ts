@@ -159,14 +159,10 @@ export function getRelatedTools(tool: ToolMeta, count = 6): ToolMeta[] {
 }
 
 /** Popular tools used in footer / cross-links */
+export const PRIORITY_TOOL_SLUGS = ["jpg-to-pdf", "pdf-to-word", "pdf-to-jpg", "merge", "word-to-pdf", "excel-to-pdf", "compress", "split"];
+
 export const POPULAR_TOOL_SLUGS = [
-  "merge",
-  "split",
-  "compress",
-  "pdf-to-word",
-  "word-to-pdf",
-  "pdf-to-jpg",
-  "jpg-to-pdf",
+  ...PRIORITY_TOOL_SLUGS,
   "rotate",
   "unlock",
   "edit",
@@ -179,9 +175,8 @@ export function getPopularTools() {
 /** Homepage grid order: 6 rows of 6 tools each, ranked by popularity (matches iLovePDF ordering) */
 export const HOMEPAGE_TOOL_SLUGS = [
   // Row 1 — most popular
-  "merge", "split", "compress", "pdf-to-word", "pdf-to-powerpoint", "pdf-to-excel",
-  // Row 2
-  "word-to-pdf", "powerpoint-to-pdf", "excel-to-pdf", "edit", "pdf-to-jpg", "jpg-to-pdf",
+  ...PRIORITY_TOOL_SLUGS,
+  "pdf-to-powerpoint", "pdf-to-excel", "powerpoint-to-pdf", "edit",
   // Row 3
   "sign", "watermark", "rotate", "html-to-pdf", "unlock", "protect",
   // Row 4
