@@ -1,15 +1,31 @@
 import type { Auth, User } from "firebase/auth";
 
-const config = {
+// Firebase's public web-app configuration identifies the project; it is not
+// an administrative credential. Never add service-account keys here.
+// This default keeps the Cloudflare production build independent of missing
+// Vite build variables. A complete valid alternate configuration may override it.
+const productionConfig = {
+  apiKey: "AIzaSyC8t57fNKseSlKMpnBk17AAZHzprfDgfHY",
+  authDomain: "lazypdf-41871.firebaseapp.com",
+  projectId: "lazypdf-41871",
+  appId: "1:887823177978:web:0b0f32bc64db241cac9143",
+};
+const override = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim(),
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim(),
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim(),
   appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim(),
 };
-export const isFirebaseConfigured = Boolean(
-  config.apiKey && config.authDomain && config.projectId && config.appId &&
-  /^[a-z0-9.-]+$/i.test(config.authDomain) && !/placeholder|your-project/i.test(config.authDomain)
-);
+function validConfig(value: typeof override): value is typeof productionConfig {
+  return Boolean(value.apiKey && /^AIza[\w-]{35}$/.test(value.apiKey) &&
+    value.authDomain && /^[a-z0-9.-]+$/i.test(value.authDomain) &&
+    !/placeholder|your-project/i.test(value.authDomain) &&
+    value.projectId && /^[a-z0-9-]+$/.test(value.projectId) &&
+    value.appId && /^1:\d+:web:[a-f0-9]+$/i.test(value.appId));
+}
+// Do not combine pieces from different Firebase projects.
+const config = validConfig(override) ? override : productionConfig;
+export const isFirebaseConfigured = validConfig(config);
 export const githubEnabled = import.meta.env.VITE_FIREBASE_GITHUB_ENABLED === "true";
 type Client = { auth: Auth; sdk: typeof import("firebase/auth") };
 let clientPromise: Promise<Client> | undefined;
