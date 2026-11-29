@@ -1,9 +1,11 @@
 // The Lovable wrapper already supplies TanStack Start, React, Tailwind,
 // path aliases and Nitro. Do not register those plugins a second time.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { siteCopyPlugin } from "./build/site-copy-plugin";
 
 // LazyPDF production hosting is Cloudflare Workers.
 export default defineConfig({
+  vite: { plugins: [siteCopyPlugin()] },
   tanstackStart: {
     server: {
       entry: "server",

@@ -1,3 +1,4 @@
+import { SiteCopyProvider } from "@/lib/site-copy";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -174,9 +175,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <SiteCopyProvider>
         <Outlet />
         <PrivacyConsent />
         <Toaster richColors position="top-right" />
+        </SiteCopyProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

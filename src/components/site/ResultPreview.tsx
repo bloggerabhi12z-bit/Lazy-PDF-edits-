@@ -1,3 +1,4 @@
+import { SiteText } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { Download, X, FileCheck2, FileText, RotateCcw, ShieldCheck } from "lucide-react";
@@ -33,8 +34,8 @@ export function ResultPreview() {
                 <FileCheck2 className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <div className="font-display text-xl leading-tight sm:text-2xl">Your file is ready</div>
-                <div className="mt-0.5 text-sm text-muted-foreground">Review the result before downloading.</div>
+                <div className="font-display text-xl leading-tight sm:text-2xl"><SiteText source="Your file is ready"/></div>
+                <div className="mt-0.5 text-sm text-muted-foreground"><SiteText source="Review the result before downloading."/></div>
               </div>
             </div>
             <div className="flex items-center justify-end gap-2">

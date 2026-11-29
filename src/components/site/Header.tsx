@@ -1,3 +1,4 @@
+import { SiteText, useSiteStrings } from "@/lib/site-copy";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, LogOut, Menu, Moon, Sun, UserRound, X } from "lucide-react";
@@ -10,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { applyTheme, readTheme, saveTheme, resolveTheme, THEME_STORAGE_KEY } from "@/lib/site-theme";
 
 export function Header() {
+  const t=useSiteStrings(["Use light theme","Use dark theme","Sign out","Toggle navigation"]);
   const { user } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,34 +63,34 @@ export function Header() {
             </span>
           </Link>
           <nav className="hidden items-center gap-6 text-sm md:flex" aria-label="Primary navigation">
-            <Link to="/tools" className="text-muted-foreground transition hover:text-foreground">All tools</Link>
-            <a href="/#features" className="text-muted-foreground transition hover:text-foreground">Features</a>
-            <a href="/#pricing" className="text-muted-foreground transition hover:text-foreground">Pricing</a>
-            <a href="/#faq" className="text-muted-foreground transition hover:text-foreground">FAQ</a>
+            <Link to="/tools" className="text-muted-foreground transition hover:text-foreground"><SiteText source={"All tools"}/></Link>
+            <a href="/#features" className="text-muted-foreground transition hover:text-foreground"><SiteText source={"Features"}/></a>
+            <a href="/#pricing" className="text-muted-foreground transition hover:text-foreground"><SiteText source={"Pricing"}/></a>
+            <a href="/#faq" className="text-muted-foreground transition hover:text-foreground"><SiteText source={"FAQ"}/></a>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-3"><LanguagePicker /></div>
           <div className="hidden items-center gap-2 md:flex">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"} title={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={t(dark ? "Use light theme" : "Use dark theme")} title={t(dark ? "Use light theme" : "Use dark theme")}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
             {user ? (
               <>
-                <Button asChild variant="outline"><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link></Button>
-                <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out"><LogOut className="h-4 w-4" /></Button>
+                <Button asChild variant="outline"><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /><SiteText source={"Dashboard"}/></Link></Button>
+                <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label={t("Sign out")}><LogOut className="h-4 w-4" /></Button>
               </>
-            ) : <Button variant="action" onClick={() => setAuthOpen(true)}><UserRound className="mr-2 h-4 w-4" />Sign in</Button>}
+            ) : <Button variant="action" onClick={() => setAuthOpen(true)}><UserRound className="mr-2 h-4 w-4" /><SiteText source={"Sign in"}/></Button>}
           </div>
           <div className="flex shrink-0 items-center gap-1 md:hidden">
-            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"} title={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</Button>
-            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen} aria-controls="mobile-navigation">{menuOpen ? <X /> : <Menu />}</Button>
+            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={toggleTheme} aria-label={t(dark ? "Use light theme" : "Use dark theme")} title={t(dark ? "Use light theme" : "Use dark theme")}>{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</Button>
+            <Button className="h-11 w-11" variant="ghost" size="icon" onClick={() => setMenuOpen(!menuOpen)} aria-label={t("Toggle navigation")} aria-expanded={menuOpen} aria-controls="mobile-navigation">{menuOpen ? <X /> : <Menu />}</Button>
           </div>
         </div>
         {menuOpen && (
           <div id="mobile-navigation" className="max-h-[70dvh] overflow-y-auto border-t border-border bg-background px-4 py-3 md:hidden">
             <nav className="grid gap-2 text-sm" aria-label="Mobile navigation">
-              <Link to="/tools" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">All tools</Link>
-              <a href="/#features" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Features</a>
-              <a href="/#pricing" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Pricing</a>
-              <a href="/#faq" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">FAQ</a>
-              {user ? <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary">Dashboard</Link> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary">Sign in</button>}
+              <Link to="/tools" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"All tools"}/></Link>
+              <a href="/#features" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Features"}/></a>
+              <a href="/#pricing" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Pricing"}/></a>
+              <a href="/#faq" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"FAQ"}/></a>
+              {user ? <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 hover:bg-secondary"><SiteText source={"Dashboard"}/></Link> : <button onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="rounded-xl px-3 py-3 text-left hover:bg-secondary"><SiteText source={"Sign in"}/></button>}
             </nav>
           </div>
         )}

@@ -1,6 +1,7 @@
+import { DRAFT_TOOL_COPY } from "./shared-language-copy";
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { getPublishedLanguage, LANGUAGE_STORAGE_KEY, LOCALIZED_TOOL_SLUGS } from "./languages";
+import { getPublishedLanguage, getLanguage, LANGUAGE_STORAGE_KEY, LANGUAGE_CHANGE_EVENT, LOCALIZED_TOOL_SLUGS } from "./languages";
 
 const labels: Record<string, string[]> = {
   "hi": [
@@ -326,13 +327,18 @@ export function usePreferredLanguage() {
   const path = useRouterState({ select: s => s.location.pathname });
   const [stored, setStored] = useState("en");
   useEffect(() => {
-    try { setStored(localStorage.getItem(LANGUAGE_STORAGE_KEY) || "en"); } catch { setStored("en"); }
+    const sync = () => { try { setStored(localStorage.getItem(LANGUAGE_STORAGE_KEY) || "en"); } catch { setStored("en"); } };
+    sync();
+    window.addEventListener(LANGUAGE_CHANGE_EVENT,sync);
+    window.addEventListener("storage",sync);
+    return ()=>{window.removeEventListener(LANGUAGE_CHANGE_EVENT,sync);window.removeEventListener("storage",sync);};
   }, [path]);
-  return getPublishedLanguage(path.split("/")[1]) ?? getPublishedLanguage(stored) ?? getPublishedLanguage("en")!;
+  return getPublishedLanguage(path.split("/")[1]) ?? getLanguage(stored) ?? getPublishedLanguage("en")!;
 }
 export function useToolLanguage(seoSlug?: string) {
   const language = usePreferredLanguage();
-  const texts = labels[language.code];
+  const draft = DRAFT_TOOL_COPY[language.code];
+  const texts = labels[language.code] ?? draft?.slice(8);
   const index = seoSlug ? LOCALIZED_TOOL_SLUGS.findIndex(slug=>slug===seoSlug) : -1;
-  return { language, choose: texts?.[0], download: texts?.[1], processing: texts?.[2], action: index >= 0 && language.code !== "en" ? language.tools?.[index] : undefined };
+  return { language, choose: texts?.[0], download: texts?.[1], processing: texts?.[2], action: index >= 0 && language.code !== "en" ? (language.tools ?? draft)?.[index] : undefined };
 }
