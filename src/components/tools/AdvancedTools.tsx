@@ -984,54 +984,7 @@ export function OcrPdfTool() {
 
 
 // Warm only on real file selection; no periodic keep-alive requests or file uploads.
-export function PowerPointToPdfTool() {
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function run() {
-    if (!file) return;
-    setBusy(true);
-    try {
-      const zip = await JSZip.loadAsync(await file.arrayBuffer());
-      const slideNames = Object.keys(zip.files)
-        .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-      if (!slideNames.length) throw new Error("No readable slides found in this PPTX file.");
-      const sections = await Promise.all(
-        slideNames.map(async (name, index) => ({
-          heading: `Slide ${index + 1}`,
-          body: xmlText(await zip.file(name)!.async("text")),
-        })),
-      );
-      downloadBlob(
-        await createTextPdf(file.name, sections),
-        `lazy-pdf-${file.name.replace(/\.pptx?$/i, "")}.pdf`,
-      );
-      toast.success("PowerPoint converted.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "PowerPoint conversion failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
-        This extracts each slide's text only — layout, images, and slide design aren't preserved yet.
-        Full visual slide rendering isn't implemented in this tool.
-      </div>
-      <FileToPdf
-        accept={{
-          "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
-        }}
-        file={file}
-        setFile={setFile}
-        busy={busy}
-        run={run}
-        label="Convert PowerPoint to PDF"
-      />
-    </div>
-  );
-}
+export { PowerPointToPdfTool } from "./OfficeToPdfTools";
 
 export function HtmlToPdfTool() {
   const [html, setHtml] = useState("<h1>Document</h1><p>Paste HTML here.</p>");

@@ -121,13 +121,13 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
   );
 
   const profile = join(root, "profile");
-  const extension = kind === "excel" ? (/\.xlsx$/i.test(originalName) ? ".xlsx" : ".xls") : ".docx";
+  const extension = kind === "excel" ? (/\.xlsx$/i.test(originalName) ? ".xlsx" : ".xls") : kind === "powerpoint" ? ".pptx" : ".docx";
   const input = join(root, "document" + extension);
   const output = join(root, "document.pdf");
 
   try {
   const prepareProfile = async () => {
-    if (kind === "word" && existsSync("/opt/lazypdf-profile/user")) {
+    if (kind !== "excel" && existsSync("/opt/lazypdf-profile/user")) {
       try {
         await cp("/opt/lazypdf-profile", profile, { recursive: true });
         return;
@@ -168,7 +168,7 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
         "--nofirststartwizard",
         `-env:UserInstallation=file://${profile}`,
         "--convert-to",
-        "pdf:writer_pdf_Export",
+        kind === "powerpoint" ? "pdf:impress_pdf_Export" : "pdf:writer_pdf_Export",
         "--outdir",
         root,
         input,
@@ -259,7 +259,7 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
 
     const baseName =
       originalName
-        .replace(/\.(docx|xlsx|xls)$/i, "")
+        .replace(/\.(docx|xlsx|xls|pptx)$/i, "")
         .trim() || "document";
 
     return {
@@ -337,9 +337,9 @@ async function parseUpload(req, kind = "word") {
 
   const name = value.name || "document.docx";
 
-  if (!(kind === "excel" ? /\.xlsx?$/i : /\.docx$/i).test(name)) {
+  if (!(kind === "excel" ? /\.xlsx?$/i : kind === "powerpoint" ? /\.pptx$/i : /\.docx$/i).test(name)) {
     const error = new Error(
-      kind === "excel" ? "Only XLS and XLSX files are supported." : "Only DOCX files are supported.",
+      kind === "excel" ? "Only XLS and XLSX files are supported." : kind === "powerpoint" ? "Only PPTX files are supported." : "Only DOCX files are supported.",
     );
 
     error.code = "INVALID_FILE_TYPE";
@@ -441,7 +441,7 @@ const server = createServer(async (req, res) => {
 
   if (
     req.method !== "POST" ||
-    !["/convert", "/convert-excel"].includes(pathname)
+    !["/convert", "/convert-excel", "/convert-powerpoint"].includes(pathname)
   ) {
     sendJson(
       res,
@@ -477,7 +477,7 @@ const server = createServer(async (req, res) => {
       buffer,
       name,
       layout, paper, orientation,
-    } = await parseUpload(req, pathname === "/convert-excel" ? "excel" : "word");
+    } = await parseUpload(req, pathname === "/convert-excel" ? "excel" : pathname === "/convert-powerpoint" ? "powerpoint" : "word");
 
     if (activeConversion) {
       res.setHeader("Retry-After", "2");
@@ -492,12 +492,12 @@ const server = createServer(async (req, res) => {
       await convertDocxToPdf(
         buffer,
         name,
-        pathname === "/convert-excel" ? "excel" : "word",
+        pathname === "/convert-excel" ? "excel" : pathname === "/convert-powerpoint" ? "powerpoint" : "word",
         layout, paper, orientation,
       );
 
     const timing = { office: Math.round(performance.now() - conversionStarted), upload: Math.round(conversionStarted - started) };
-    console.info("Office conversion completed", { kind: pathname === "/convert-excel" ? "excel" : "word", elapsedMs: Math.round(performance.now() - started), officeMs: timing.office, uploadMs: timing.upload });
+    console.info("Office conversion completed", { kind: pathname === "/convert-excel" ? "excel" : pathname === "/convert-powerpoint" ? "powerpoint" : "word", elapsedMs: Math.round(performance.now() - started), officeMs: timing.office, uploadMs: timing.upload });
     sendPdf(
       res,
       result.pdf,
@@ -513,7 +513,7 @@ const server = createServer(async (req, res) => {
       "Office conversion failed",
       {
         requestId,
-        kind: pathname === "/convert-excel" ? "excel" : "word",
+        kind: pathname === "/convert-excel" ? "excel" : pathname === "/convert-powerpoint" ? "powerpoint" : "word",
         elapsedMs: Math.round(performance.now() - started),
         code: error?.code,
         message:

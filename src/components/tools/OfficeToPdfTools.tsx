@@ -1,3 +1,5 @@
+import { publishResult } from "@/lib/result-store";
+import { downloadBlob } from "@/lib/download";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useRef, useState } from "react";
 import { DropZone } from "@/components/site/DropZone";
@@ -66,7 +68,7 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
     return () => { controllerRef.current?.abort(); pending.current = null; readyAt.current = 0; };
   }, [endpoint]);
   useEffect(() => {
-    if (!file || !file.size || file.size > 4 * 1024 * 1024 || !/\.(docx|xlsx|xls)$/i.test(file.name)) return;
+    if (!file || !file.size || file.size > 4 * 1024 * 1024 || !/\.(docx|xlsx|xls|pptx)$/i.test(file.name)) return;
     void start();
   }, [file, endpoint]);
   return { state, wait: start, warm: () => { void start(); }, failureMessage: () => {
@@ -336,3 +338,37 @@ export function ExcelToPdfTool() {
   );
 }
 
+
+export function PowerPointToPdfTool(){
+  const [file,setFile]=useState<File|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [failure,setFailure]=useState("");
+  const readiness=useOfficeReadiness(file,"/api/powerpoint-to-pdf");
+  async function run(){
+    if(!file||busy)return;
+    if(!/\.pptx$/i.test(file.name)||!file.size||file.size>4*1024*1024){setFailure("Choose a non-empty PPTX up to 4 MB.");return;}
+    setBusy(true);setFailure("");publishResult(null);
+    trackToolEvent("tool_started","powerpoint-to-pdf");
+    let completed=false;
+    try{
+      if(!(await readiness.wait()))throw new Error(readiness.failureMessage());
+      const form=new FormData();form.append("file",file);
+      const response=await submitOfficeConversion("/api/powerpoint-to-pdf",form);
+      if(!response.ok)throw new Error(await officeErrorMessage(response));
+      const blob=await response.blob();
+      const {PDFDocument}=await import("pdf-lib");
+      const pdf=await PDFDocument.load(await blob.arrayBuffer(),{updateMetadata:false});
+      if(!pdf.getPageCount())throw new Error("The presentation produced no pages.");
+      downloadBlob(blob,file.name.replace(/\.pptx$/i,"")+".pdf","application/pdf");
+      completed=true;
+    }catch(error){setFailure(error instanceof Error?error.message:"Conversion failed.");}
+    finally{setBusy(false);trackToolEvent(completed?"tool_completed":"tool_failed","powerpoint-to-pdf");}
+  }
+  return <section className="space-y-4">
+    <p className="rounded-xl border border-border bg-card p-3 text-sm">Uses LibreOffice Impress to render slides, images, text and charts. Missing fonts, animations and some PowerPoint effects may differ. Your PPTX is sent to our conversion server only when you click Convert; temporary files are removed after conversion.</p>
+    {!file?<DropZone multiple={false} maxSize={4*1024*1024} accept={{"application/vnd.openxmlformats-officedocument.presentationml.presentation":[".pptx"]}} onFiles={files=>{setFile(files[0]??null);setFailure("");publishResult(null);}} hint="PPTX · Up to 4 MB"/>:<div className="flex items-center gap-3 rounded-xl border border-border p-4"><FileText className="h-8 w-8 shrink-0"/><div className="min-w-0 flex-1"><p className="break-all font-medium">{file.name}</p><p className="text-sm text-muted-foreground">{formatBytes(file.size)}</p></div><Button variant="outline" disabled={busy} onClick={()=>{setFile(null);setFailure("");publishResult(null);}}>Replace</Button></div>}
+    {failure&&<p role="alert" className="rounded-xl border border-red-500/30 p-3 text-sm text-destructive">{failure}</p>}
+    {readiness.state==="starting"&&<p role="status" className="text-sm text-muted-foreground">Preparing the conversion server. The first request may take longer.</p>}
+    <Button variant="action" size="xl" className="w-full" disabled={!file||busy} onClick={()=>void run()}>{busy&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy?"Converting presentation…":"Convert PowerPoint to PDF"}</Button>
+  </section>;
+}

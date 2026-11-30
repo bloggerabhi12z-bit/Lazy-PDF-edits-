@@ -4,6 +4,7 @@ FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libreoffice-writer \
     libreoffice-calc \
+    libreoffice-impress \
     python3-uno \
     poppler-utils \
     fontconfig \
