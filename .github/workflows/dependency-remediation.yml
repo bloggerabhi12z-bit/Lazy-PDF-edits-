@@ -23,10 +23,20 @@ jobs:
       - name: Resolve security updates without forced downgrades
         shell: bash
         run: |
-          npm install --package-lock-only --ignore-scripts --no-fund '@capacitor/android@^8.5.1' '@capacitor/core@^8.5.1' '@capacitor/cli@^8.5.1' 'pdfjs-dist@^6.2.108'
-          if ! git grep -n -E "['\"]zod(/[^'\"]*)?['\"]" -- src; then
-            npm install --package-lock-only --ignore-scripts --no-fund 'zod@^4.6.7'
-          fi
+          # Scope overrides to their affected parents; avoid a global dependency rewrite.
+          node --input-type=commonjs <<'NODE'
+          const fs = require('fs');
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          p.overrides = {
+            ...p.overrides,
+            '@firebase/firestore': { '@grpc/grpc-js': '^1.13.6' },
+            '@tailwindcss/typography': { 'postcss-selector-parser': '^6.1.5' },
+            'glob@13.0.7': { minimatch: '^11.0.1' }
+          };
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          NODE
+          # npm's audit identifies this specific patch-release downgrade for the image-size chain.
+          npm install --package-lock-only --ignore-scripts --no-fund --save-exact 'pptxgenjs@4.0.0'
           npm audit fix --package-lock-only --ignore-scripts --no-fund || true
           npm audit --json > candidate-audit.json || true
           node -e "const a=require('./candidate-audit.json');if(!a.metadata||!a.vulnerabilities)process.exit(1);console.log(JSON.stringify(a.metadata.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities))console.log(n,v.severity,JSON.stringify(v.fixAvailable))"
@@ -43,5 +53,9 @@ jobs:
             candidate-audit.json
           retention-days: 7
       - run: npm ci --no-audit --no-fund
+      - name: Smoke-test upgraded dependency chains
+        run: |
+          node --input-type=module -e "import {globSync} from 'glob'; if(!globSync('src/**/*.ts').length) process.exit(1)"
+          node --input-type=module -e "import pptxgen from 'pptxgenjs'; const p = new pptxgen(); p.addSlide().addText('Smoke test',{x:1,y:1,w:3,h:1}); await p.write({outputType:'nodebuffer'})"
       - run: npm run build
       - run: npm run typecheck
