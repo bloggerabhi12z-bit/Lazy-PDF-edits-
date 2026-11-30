@@ -21,6 +21,7 @@ import { createTextPdf, stripHtml } from "@/lib/text-pdf";
 import { convertPdfToWord, convertPdfToEditableWord } from "@/lib/pdf-to-word";
 import { readPdfLayout,inferGrid,type LayoutPage } from "@/lib/pdf-layout";
 import { convertPdfToExcel } from "@/lib/pdf-to-excel";
+import { extractEmbeddedImages } from "@/lib/pdf-embedded-images";
 import { FileText, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -307,8 +308,23 @@ export function ExtractTextTool() {
   );
 }
 
-export function ExtractImagesTool() {
-  return <PdfToImagesTool type="png" />;
+export function ExtractImagesTool(){
+  const [file,setFile]=useState<File|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [progress,setProgress]=useState<{current:number;total:number}|null>(null);
+  const [summary,setSummary]=useState("");
+  async function run(){
+    if(!file||busy)return;setBusy(true);publishResult(null);setSummary("");
+    trackToolEvent("tool_started","extract-images");
+    try{
+      const result=await extractEmbeddedImages(file,(current,total)=>setProgress({current,total}));
+      downloadBlob(result.blob,"lazy-pdf-embedded-images.zip","application/zip");
+      setSummary(result.count+" embedded images extracted."+ (result.skipped?" "+result.skipped+" unsupported image operations were skipped.":""));
+      trackToolEvent("tool_completed","extract-images");
+    }catch(error){toast.error(error instanceof Error?error.message:"Extraction failed.");trackToolEvent("tool_failed","extract-images");}
+    finally{setBusy(false);setProgress(null);}
+  }
+  return <div className="space-y-4"><SinglePdfPicker file={file} onFile={next=>{if(!busy){setFile(next);setSummary("");publishResult(null);}}} hint="Extract embedded raster pictures, not full-page screenshots."/><p className="text-sm text-muted-foreground">Images are decoded to PNG at their available pixel dimensions. Vector art, masks and some grouped images are not supported; original compressed bytes and color profiles may differ.</p>{progress&&<ToolProgressBar {...progress} label="Extracting embedded images"/>}{summary&&<p role="status" className="rounded-xl border border-border p-3 text-sm">{summary}</p>}<Button variant="action" size="xl" className="w-full" disabled={!file||busy} onClick={()=>void run()}>{busy&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}Extract images</Button></div>;
 }
 
 export function ScanToPdfTool() {
@@ -929,59 +945,59 @@ export function ComparePdfsTool() {
   );
 }
 
+const OCR_LANGUAGES=[["eng","English"],["hin","Hindi"],["mar","Marathi"],["ben","Bengali"],["tam","Tamil"],["tel","Telugu"],["guj","Gujarati"],["kan","Kannada"],["mal","Malayalam"],["pan","Punjabi"],["urd","Urdu"],["ori","Odia"],["asm","Assamese"],["nep","Nepali"],["san","Sanskrit"]] as const;
 export function OcrPdfTool() {
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
-  async function run() {
-    if (!file) return;
-    setBusy(true);
+  const [file,setFile]=useState<File|null>(null);
+  const [language,setLanguage]=useState("eng");
+  const [mixed,setMixed]=useState(true);
+  const [format,setFormat]=useState<"pdf"|"text">("pdf");
+  const [busy,setBusy]=useState(false);
+  const [progress,setProgress]=useState<{current:number;total:number}|null>(null);
+  const [status,setStatus]=useState("");
+  async function run(){
+    if(!file||busy)return;setBusy(true);publishResult(null);setStatus("Loading recognition language…");
     let pdf:Awaited<ReturnType<typeof loadPdf>>|undefined;
     let worker:Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>>|undefined;
-    try {
-      publishResult(null);
-      pdf = await loadPdf(file);
-      setProgress({ current: 0, total: pdf.numPages });
-      const {createWorker}=await import("tesseract.js");
-      worker = await createWorker("eng");
-      const out: string[] = [];
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 3);
-        try {const result=await worker.recognize(canvas);out.push(`Page ${pageNumber}\n${result.data.text}`);}
-        finally{canvas.width=0;canvas.height=0;}
-        setProgress({ current: pageNumber, total: pdf.numPages });
+    trackToolEvent("tool_started","ocr");
+    try{
+      pdf=await loadPdf(file);
+      const {createWorker,PSM}=await import("tesseract.js");
+      worker=await createWorker(language==="eng"||!mixed?[language]:[language,"eng"]);
+      await worker.setParameters({tessedit_pageseg_mode:PSM.AUTO,preserve_interword_spaces:"1"});
+      const output= format==="pdf"?await PDFDocument.create():null;
+      const text:string[]=[];
+      for(let n=1;n<=pdf.numPages;n++){
+        setStatus("Recognizing page "+n+" of "+pdf.numPages);
+        setProgress({current:n-1,total:pdf.numPages});
+        const size=(await pdf.getPage(n)).getViewport({scale:1});
+        const canvas=await renderPdfPageToCanvas(pdf,n,3);
+        try{
+          await worker.setParameters({user_defined_dpi:String(Math.max(70,Math.round(canvas.width/size.width*72)))});
+          const result=await worker.recognize(canvas,{}, {text:true,pdf:format==="pdf"});
+          text.push("Page "+n+"\n"+result.data.text);
+          if(output){
+            if(!result.data.pdf?.length)throw new Error("OCR could not generate searchable PDF page "+n+".");
+            const recognized=await PDFDocument.load(new Uint8Array(result.data.pdf),{updateMetadata:false});
+            if(recognized.getPageCount()!==1)throw new Error("Unexpected OCR page count.");
+            // Embed the generated image+text PDF, fitting to original visible dimensions.
+            const [embedded]=await output.embedPdf(recognized,[0]);
+            const page=output.addPage([size.width,size.height]);
+            page.drawPage(embedded,{x:0,y:0,width:size.width,height:size.height});
+          }
+        }finally{canvas.width=0;canvas.height=0;}
+        setProgress({current:n,total:pdf.numPages});
       }
-      const text = out.join("\n\n");
-      downloadBlob(new Blob([text], { type: "text/plain" }), "lazy-pdf-ocr.txt", "text/plain");
-      toast.success("OCR text ready.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "OCR failed.");
-    } finally {
-      try{await worker?.terminate();}catch{/* best effort */}
-      await pdf?.destroy();
-      setBusy(false);
-      setProgress(null);
-    }
+      if(output){const bytes=await output.save();if((await PDFDocument.load(bytes)).getPageCount()!==pdf.numPages)throw new Error("OCR page count mismatch.");downloadBlob(bytes,file.name.replace(/\.pdf$/i,"")+"-searchable.pdf");}
+      else downloadBlob(new Blob([text.join("\n\n")],{type:"text/plain"}),file.name.replace(/\.pdf$/i,"")+"-ocr.txt","text/plain");
+      setStatus("OCR complete. Review the recognized text before using the result.");
+      trackToolEvent("tool_completed","ocr");
+    }catch(error){setStatus("");toast.error(error instanceof Error?error.message:"OCR failed.");trackToolEvent("tool_failed","ocr");}
+    finally{try{await worker?.terminate();}catch{}await pdf?.destroy();setBusy(false);setProgress(null);}
   }
-  return (
-    <div className="space-y-6">
-      <SinglePdfPicker
-        file={file}
-        onFile={setFile}
-        hint="Drop a scanned PDF to OCR in your browser."
-      />
-      {progress && (
-        <ToolProgressBar current={progress.current} total={progress.total} label="Reading text from pages" />
-      )}
-      <div className="flex justify-end">
-        <Button variant="action" size="xl" onClick={run} disabled={!file || busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Run OCR
-        </Button>
-      </div>
-    </div>
-  );
+  return <div className="space-y-4"><SinglePdfPicker file={file} onFile={next=>{if(!busy){setFile(next);setStatus("");publishResult(null);}}} hint="Choose a scanned PDF to recognize in your browser."/>
+  <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Document language<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={language} disabled={busy} onChange={e=>{setLanguage(e.target.value);publishResult(null);}}>{OCR_LANGUAGES.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><label className="text-sm font-medium">Output format<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={format} disabled={busy} onChange={e=>{setFormat(e.target.value as "pdf"|"text");publishResult(null);}}><option value="pdf">Searchable PDF</option><option value="text">Plain text (.txt)</option></select></label>{language!=="eng"&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mixed} disabled={busy} onChange={e=>{setMixed(e.target.checked);publishResult(null);}}/>Also recognize English</label>}</div>
+  <p className="text-xs text-muted-foreground">Language models download on first use; document images stay on your device. Searchable PDF recreates each page as an image with OCR text, so original links, forms, signatures and vector content are not retained. OCR may misread text.</p>{status&&<p role="status" className="text-sm">{status}</p>}{progress&&<ToolProgressBar {...progress} label="Recognizing pages"/>}<Button variant="action" size="xl" className="w-full" disabled={!file||busy} onClick={()=>void run()}>{busy&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy?"Recognizing…":"Run OCR"}</Button></div>;
 }
-
 
 // Warm only on real file selection; no periodic keep-alive requests or file uploads.
 export { PowerPointToPdfTool } from "./OfficeToPdfTools";

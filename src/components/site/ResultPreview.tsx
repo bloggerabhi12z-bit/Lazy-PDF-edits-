@@ -62,7 +62,7 @@ export function ResultPreview() {
                 <div className="grid min-h-[220px] w-full max-w-full place-items-center rounded-xl bg-white p-4 shadow-inner sm:min-h-[300px] sm:p-5">
                   <img src={result.url} alt={result.name} className="max-h-[60vh] w-full max-w-full object-contain sm:max-h-[420px]" />
                 </div>
-              ) : result.mime === "application/zip" && /^lazy-pdf-(jpg|png)-pages\.zip$/.test(result.name) ? (
+              ) : result.mime === "application/zip" && /^lazy-pdf-((jpg|png)-pages|embedded-images)\.zip$/.test(result.name) ? (
                 <ImageArchivePreview key={result.url} url={result.url} />
               ) : result.mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? (
                 <DocxPreview url={result.url} />
@@ -144,7 +144,7 @@ function ImageArchivePreview({url}:{url:string}) {
         const response=await fetch(url);
         if(!response.ok)throw new Error("Archive unavailable");
         const zip=await JSZip.loadAsync(await response.arrayBuffer());
-        const files=Object.keys(zip.files).filter(name=>/^page-\d+\.(jpg|png)$/.test(name)&&!zip.files[name].dir).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+        const files=Object.keys(zip.files).filter(name=>/^page-\d+(?:-image-\d+)?\.(jpg|png)$/.test(name)&&!zip.files[name].dir).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
         if(!files.length)throw new Error("No page images");
         if(active){setNames(files);setArchive(zip);}
       }catch{if(active){setFailed(true);setLoading(false);}}
@@ -172,7 +172,7 @@ function ImageArchivePreview({url}:{url:string}) {
   return <div className="space-y-3 rounded-xl bg-card p-3">
     <p className="font-semibold">Converted images {names.length>0&&"("+names.length+")"}</p>
     <p className="text-xs text-muted-foreground">Preview and download each converted page separately, or download the ZIP to save all converted images at once.</p>
-    {names.length>0&&<div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous</Button><label className="min-w-0 flex-1"><span className="sr-only">Preview page</span><select className="w-full rounded-lg border border-border bg-background p-2 text-sm" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{names.map((name,i)=><option key={name} value={i}>Page {sourcePage(name)} ({i+1} of {names.length})</option>)}</select></label><Button type="button" variant="outline" size="sm" disabled={selected===names.length-1} onClick={()=>setSelected(i=>i+1)}>Next</Button></div>}
+    {names.length>0&&<div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous</Button><label className="min-w-0 flex-1"><span className="sr-only">Preview page</span><select className="w-full rounded-lg border border-border bg-background p-2 text-sm" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{names.map((name,i)=><option key={name} value={i}>{name.includes("-image-")?name.replace(/\.png$/,""): "Page "+sourcePage(name)} ({i+1} of {names.length})</option>)}</select></label><Button type="button" variant="outline" size="sm" disabled={selected===names.length-1} onClick={()=>setSelected(i=>i+1)}>Next</Button></div>}
     {loading&&<p role="status" className="py-8 text-center text-sm text-muted-foreground">Preparing image preview…</p>}
     {failed&&<p role="status" className="text-sm text-muted-foreground">Image preview is unavailable. You can still download the converted images in the ZIP.</p>}
     {!loading&&!failed&&image&&<><div className="grid min-h-[160px] place-items-center rounded-lg bg-white p-2"><img src={image.url} alt={"Converted page "+sourcePage(image.name)} className="max-h-[55vh] w-full object-contain"/></div><p className="break-all text-xs text-muted-foreground">{image.name} · {formatBytes(image.size)}</p><Button asChild variant="outline" className="w-full"><a href={image.url} download={image.name}><Download className="mr-2 h-4 w-4"/>Download this image</a></Button></>}
