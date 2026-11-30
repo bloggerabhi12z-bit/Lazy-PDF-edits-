@@ -1,0 +1,43 @@
+name: Dependency remediation candidate
+on:
+  push:
+    branches: [fix/verified-runtime-and-security]
+    paths: ['.github/workflows/dependency-remediation.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve security updates without forced downgrades
+        shell: bash
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-fund '@capacitor/android@^8.5.1' '@capacitor/core@^8.5.1' '@capacitor/cli@^8.5.1' 'pdfjs-dist@^6.2.108'
+          if ! git grep -n -E "['\"]zod(/[^'\"]*)?['\"]" -- src; then
+            npm install --package-lock-only --ignore-scripts --no-fund 'zod@^4.6.7'
+          fi
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          npm audit --json > candidate-audit.json || true
+          node -e "const a=require('./candidate-audit.json');if(!a.metadata||!a.vulnerabilities)process.exit(1);console.log(JSON.stringify(a.metadata.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities))console.log(n,v.severity,JSON.stringify(v.fixAvailable))"
+          git diff --stat -- package.json package-lock.json
+      - name: Export exact candidate package files
+        run: |
+          node --input-type=commonjs -e 'const fs=require("fs");for(const name of ["package.json","package-lock.json"]){const s=fs.readFileSync(name,"utf8");let i=0;for(let at=0;at<s.length;at+=4000)console.log("CANDIDATE "+name+" "+(i++)+" "+JSON.stringify(s.slice(at,at+4000)));console.log("CANDIDATE_END "+name+" "+i)}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: security-candidate
+          path: |
+            package.json
+            package-lock.json
+            candidate-audit.json
+          retention-days: 7
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run typecheck
