@@ -377,3 +377,54 @@ test("PDF to PowerPoint preserves image proportions for mixed pages",async({page
     expect(Number(match![1])/Number(match![2])).toBeCloseTo(ratio,2);
   }
 });
+
+
+for (const width of [320,390,768,1280]) {
+  test("editor tools remain accessible at "+width+"px",async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await openTool(page,"edit-pdf");
+    await selectPdf(page,await fixture([[300,400]]));
+    const tools=page.getByRole("navigation",{name:"PDF editor tools"});
+    await expect(tools).toBeVisible();
+    const canvas=page.locator("[data-annotation-layer='true']").first();
+    await expect(canvas).toBeVisible({timeout:30000});
+    for(const name of ["Select","Hand","Text","Image","Draw","Highlight","Markup","Shapes","Sticky note","Signature","Eraser","Whiteout","Form fields","Pages"]){
+      const control=tools.getByRole("button",{name,exact:true});
+      await expect(control).toBeVisible();
+      const rect=await control.boundingBox();
+      expect(rect!.x).toBeGreaterThanOrEqual(0);
+      expect(rect!.x+rect!.width).toBeLessThanOrEqual(width+1);
+    }
+    await tools.getByRole("button",{name:"Shapes",exact:true}).click();
+    await tools.getByRole("button",{name:"Rectangle",exact:true}).click();
+    await expect(page.getByLabel("Stroke",{exact:true})).toBeVisible();
+    await expect(canvas).toBeVisible();
+    await tools.getByRole("button",{name:"Form fields",exact:true}).click();
+    await expect(tools.getByRole("button",{name:"Checkbox",exact:true})).toBeVisible();
+  });
+}
+for(const width of [390,1280]){
+  test("typed sticky note can be moved and retains its text at "+width+"px",async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await openTool(page,"edit-pdf");
+    await selectPdf(page,await fixture([[400,500]]));
+    const layer=page.locator("[data-annotation-layer='true']").first();
+    await expect(layer).toBeVisible({timeout:30000});
+    await page.getByRole("navigation",{name:"PDF editor tools"}).getByRole("button",{name:"Sticky note",exact:true}).click();
+    await layer.click({position:{x:30,y:30}});
+    const note=page.locator("[data-element-id]").filter({has:page.getByRole("textbox",{name:"Sticky note text"})}).first();
+    await expect(note).toBeVisible();
+    await note.getByRole("textbox",{name:"Sticky note text"}).fill("Keep this note");
+    const before=await note.evaluate(el=>({left:parseFloat((el as HTMLElement).style.left),top:parseFloat((el as HTMLElement).style.top)}));
+    const handle=note.getByRole("button",{name:"Move sticky note"});
+    const box=await handle.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.move(box!.x+box!.width/2,box!.y+box!.height/2);
+    await page.mouse.down();
+    await page.mouse.move(box!.x+box!.width/2+40,box!.y+box!.height/2+40,{steps:8});
+    await page.mouse.up();
+    await expect.poll(()=>note.evaluate(el=>parseFloat((el as HTMLElement).style.left))).toBeGreaterThan(before.left+5);
+    await expect(note.getByRole("textbox",{name:"Sticky note text"})).toHaveValue("Keep this note");
+    await expect(page.getByRole("button",{name:"Duplicate annotation"})).toBeVisible();
+  });
+}

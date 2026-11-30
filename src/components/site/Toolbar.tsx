@@ -20,7 +20,6 @@ import {
   Loader2,
   MessageSquare,
   Minus,
-  MoreHorizontal,
   StickyNote,
   Strikethrough,
   CheckSquare,
@@ -252,6 +251,7 @@ function ToolButton({
       onClick={onClick}
       className={cn(
         "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-2",
+        !compact && "flex-col whitespace-normal sm:flex-row",
         "text-xs font-medium transition-all duration-150",
         "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
         "dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
