@@ -36,7 +36,7 @@ async function renderImage(pdf:Awaited<ReturnType<typeof loadPdf>>,page:number,t
   } finally {canvas.width=0;canvas.height=0;}
 }
 
-function QualityPreview({file,password,type,dpi,page,onClose}:{file:File;password:string;type:ImageType;dpi:number;page:number;onClose:()=>void}) {
+function QualityPreviewImage({file,password,type,dpi,page}:{file:File;password:string;type:ImageType;dpi:number;page:number}) {
   const [image,setImage]=useState<{url:string;size:number;width:number;height:number}|null>(null);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -56,11 +56,56 @@ function QualityPreview({file,password,type,dpi,page,onClose}:{file:File;passwor
     })();
     return()=>{active=false;if(url)URL.revokeObjectURL(url);void pdf?.destroy();};
   },[file,password,type,dpi,page]);
-  return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-auto rounded-xl">
-    <DialogHeader><DialogTitle><SiteText source="Output preview"/> · <SiteText source="Page"/> {page}</DialogTitle><DialogDescription><SiteText source="Preview this page at your selected image quality before converting."/></DialogDescription></DialogHeader>
-    {failed?<p role="alert"><SiteText source="Could not preview this page. Check the PDF and its password."/></p>:image?<><div className="overflow-auto rounded-lg bg-white p-2"><img src={image.url} alt={"Output preview page "+page} className="mx-auto max-h-[60dvh] max-w-full object-contain"/></div><p className="text-sm text-muted-foreground">{image.width} × {image.height} px · {formatBytes(image.size)} · {type.toUpperCase()}</p></>:<p role="status" className="py-10 text-center text-sm text-muted-foreground"><SiteText source="Preparing image preview…"/></p>}
-    <Button variant="outline" onClick={onClose}><SiteText source="Back to page selection"/></Button>
-  </DialogContent></Dialog>;
+  return failed?<p role="alert" className="p-4 text-center"><SiteText source="Could not preview this page. Check the PDF and its password."/></p>:image?<><div className="rounded-lg bg-white p-2"><img src={image.url} alt={"Output preview page "+page} draggable={false} className="mx-auto max-h-[50dvh] max-w-full select-none object-contain"/></div><p className="text-center text-sm text-muted-foreground">{image.width} × {image.height} px · {formatBytes(image.size)} · {type.toUpperCase()}</p></>:<p role="status" className="py-10 text-center text-sm text-muted-foreground"><SiteText source="Preparing image preview…"/></p>;
+}
+
+type PreviewSelection = {pages:number[];startIndex:number};
+function QualityPreview({file,password,type,dpi,selection,onClose}:{file:File;password:string;type:ImageType;dpi:number;selection:PreviewSelection;onClose:()=>void}) {
+  const {pages,startIndex}=selection;
+  const [index,setIndex]=useState(startIndex);
+  const touch=useRef<{x:number;y:number}|null>(null);
+  const page=pages[index];
+  const t=useSiteStrings(["Previous image","Next image","Preview page","Swipe left or right to see more images."]);
+  const move=(delta:number)=>setIndex(i=>Math.min(pages.length-1,Math.max(0,i+delta)));
+  const quality=QUALITY.find(q=>q.dpi===dpi)??QUALITY[1];
+  return <Dialog open onOpenChange={open=>{if(!open)onClose();}}>
+    <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-auto rounded-xl" onKeyDown={event=>{
+      if(event.target instanceof HTMLElement&&event.target.closest("select,input,textarea,[contenteditable=true]"))return;
+      if(event.key==="ArrowLeft"){event.preventDefault();move(-1);}
+      if(event.key==="ArrowRight"){event.preventDefault();move(1);}
+    }}>
+      <DialogHeader>
+        <DialogTitle><SiteText source="Output preview"/> · <SiteText source="Page"/> {page}</DialogTitle>
+        <DialogDescription><SiteText source={quality.label}/> · {type.toUpperCase()}. <SiteText source="Review your images at the selected quality before converting."/></DialogDescription>
+      </DialogHeader>
+      {pages.length>1&&<div className="flex items-center justify-between gap-2">
+        <Button type="button" variant="outline" size="sm" aria-label={t("Previous image")} disabled={index===0} onClick={()=>move(-1)}><ChevronLeft className="h-5 w-5"/><span className="hidden sm:inline"><SiteText source="Previous"/></span></Button>
+        <div className="min-w-0 flex-1 text-center" aria-live="polite" aria-atomic="true">
+          <p className="text-sm font-semibold"><SiteText source="Image"/> {index+1} / {pages.length}</p>
+          <p className="text-xs text-muted-foreground"><SiteText source="PDF page"/> {page}</p>
+        </div>
+        <Button type="button" variant="outline" size="sm" aria-label={t("Next image")} disabled={index===pages.length-1} onClick={()=>move(1)}><span className="hidden sm:inline"><SiteText source="Next"/></span><ChevronRight className="h-5 w-5"/></Button>
+      </div>}
+      <div data-testid="quality-preview-swipe" className="min-h-[180px] space-y-2 rounded-lg bg-secondary/40 p-2" style={{touchAction:"pan-y pinch-zoom"}}
+        onTouchStart={event=>{touch.current=event.touches.length===1?{x:event.touches[0].clientX,y:event.touches[0].clientY}:null;}}
+        onTouchMove={event=>{if(event.touches.length!==1)touch.current=null;}}
+        onTouchCancel={()=>{touch.current=null;}}
+        onTouchEnd={event=>{
+          const start=touch.current;touch.current=null;
+          if(!start||event.changedTouches.length!==1||event.touches.length!==0)return;
+          const dx=event.changedTouches[0].clientX-start.x,dy=event.changedTouches[0].clientY-start.y;
+          if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.3)move(dx<0?1:-1);
+        }}>
+        <QualityPreviewImage key={page+":"+dpi+":"+type} file={file} password={password} type={type} dpi={dpi} page={page}/>
+      </div>
+      {pages.length>1&&<>
+        <p className="text-center text-xs text-muted-foreground"><SiteText source="Swipe left or right to see more images."/></p>
+        {pages.length<=500?<label className="flex items-center gap-2 text-sm"><span className="shrink-0">{t("Preview page")}</span><select className="min-w-0 flex-1 rounded-lg border border-border bg-background p-2" value={index} onChange={event=>setIndex(Number(event.target.value))}>{pages.map((p,i)=><option key={p} value={i}>PDF page {p} ({i+1}/{pages.length})</option>)}</select></label>:null}
+        {pages.length<=12&&<div className="flex flex-wrap justify-center gap-1" aria-label="Preview image position">{pages.map((p,i)=><button type="button" key={p} aria-label={"Go to PDF page "+p} aria-current={i===index?"true":undefined} onClick={()=>setIndex(i)} className={"min-h-9 min-w-9 rounded-md border text-xs font-medium "+(i===index?"border-signal bg-signal text-signal-foreground":"border-border bg-card hover:bg-secondary")}>{p}</button>)}</div>}
+      </>}
+      <Button type="button" variant="outline" onClick={onClose}><SiteText source="Back to page selection"/></Button>
+    </DialogContent>
+  </Dialog>;
 }
 
 export function PdfToImagesTool({type}:{type:ImageType}) {
@@ -80,7 +125,7 @@ export function PdfToImagesTool({type}:{type:ImageType}) {
   const [singlePage,setSinglePage]=useState("1");
   const [range,setRange]=useState("");
   const [rangeError,setRangeError]=useState("");
-  const [zoom,setZoom]=useState<number|null>(null);
+  const [zoom,setZoom]=useState<PreviewSelection|null>(null);
   const [busy,setBusy]=useState(false);
   const [progress,setProgress]=useState<{current:number;total:number}|null>(null);
   const active=useRef(true), lock=useRef(false);
@@ -132,6 +177,13 @@ export function PdfToImagesTool({type}:{type:ImageType}) {
   const quality=QUALITY.find(q=>q.dpi===dpi)??QUALITY[1];
   const canConvert=!!file&&!!count&&!previewError&&!busy&&totalSelected>0;
   const batchPages=count?Array.from({length:Math.max(0,Math.min(BATCH,count-batch*BATCH))},(_,i)=>batch*BATCH+i+1):[];
+  function openQualityPreview(page?:number){
+    const pages=mode==="zip"?Array.from({length:count??0},(_,i)=>i+1):mode==="single"?(invalidSingle?[]:[one]):chosen;
+    // A thumbnail outside the current selection can still be inspected on its own.
+    // Review selected quality always contains exactly the pages to be exported.
+    if(page!==undefined&&!pages.includes(page)){setZoom({pages:[page],startIndex:0});return;}
+    if(pages.length)setZoom({pages,startIndex:page===undefined?0:pages.indexOf(page)});
+  }
   function changeFile(next:File|null){
     if(lock.current)return;
     publishResult(null);setFile(next);setPassword("");setMode("zip");setCount(undefined);setBatch(0);setThumbs({});setSelected(new Set());setSinglePage("1");setRange("");setRangeError("");setZoom(null);setPreviewError("");
@@ -201,16 +253,16 @@ export function PdfToImagesTool({type}:{type:ImageType}) {
           const checked=mode==="single"?one===p:mode==="selected"&&selected.has(p);
           return <div key={p} className={"min-w-0 overflow-hidden rounded-xl border "+(checked?"border-signal":"border-border")}>
             <button type="button" disabled={busy} aria-label={"Select page "+p} aria-pressed={checked} onClick={()=>toggle(p)} className="relative flex w-full flex-col items-center gap-2 bg-secondary/40 p-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"><div className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-md bg-white">{thumbs[p]?<img src={thumbs[p]} alt={"PDF page "+p} className="h-full w-full object-contain"/>:<FileText className="h-8 w-8 text-slate-400"/>}</div>{checked&&<span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-signal text-signal-foreground"><Check className="h-4 w-4"/></span>}<span className="font-medium">{t("Page")} {p}</span>{failedPages.includes(p)&&<span className="text-xs text-muted-foreground"><SiteText source="Thumbnail unavailable"/></span>}</button>
-            <Button type="button" variant="ghost" size="sm" className="w-full rounded-none border-t border-border" disabled={busy} aria-label={"Preview page "+p} onClick={()=>setZoom(p)}><Eye className="mr-1 h-4 w-4"/><SiteText source="Preview"/></Button>
+            <Button type="button" variant="ghost" size="sm" className="w-full rounded-none border-t border-border" disabled={busy} aria-label={"Preview page "+p} onClick={()=>openQualityPreview(p)}><Eye className="mr-1 h-4 w-4"/><SiteText source="Preview"/></Button>
           </div>;
         })}</div>}
         {count!==undefined&&count>BATCH&&<div className="flex items-center justify-between gap-2"><Button type="button" size="sm" variant="outline" disabled={busy||batch===0} onClick={()=>setBatch(b=>b-1)}><ChevronLeft className="h-4 w-4"/><SiteText source="Previous"/></Button><span className="text-xs text-muted-foreground">{batch*BATCH+1}–{Math.min((batch+1)*BATCH,count)} / {count}</span><Button type="button" size="sm" variant="outline" disabled={busy||(batch+1)*BATCH>=count} onClick={()=>setBatch(b=>b+1)}><SiteText source="Next"/><ChevronRight className="h-4 w-4"/></Button></div>}
       </section>
       <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Conversion summary"><h3 className="font-display text-xl"><SiteText source="3. Review and convert"/></h3><div className="flex flex-wrap items-center gap-2 text-sm"><span className="rounded-full bg-secondary px-3 py-1">{totalSelected} <SiteText source="Pages selected"/></span><span className="rounded-full bg-secondary px-3 py-1"><SiteText source={quality.label}/></span><span className="rounded-full bg-secondary px-3 py-1">{type.toUpperCase()} {mode==="zip"||totalSelected>1?"· ZIP":""}</span></div>
-      <Button type="button" variant="outline" className="w-full" disabled={!canConvert} onClick={()=>setZoom(mode==="single"?one:mode==="selected"?chosen[0]:1)}><Eye className="mr-2 h-4 w-4"/><SiteText source="Preview selected quality"/></Button>
+      <Button type="button" variant="outline" className="w-full" disabled={!canConvert} onClick={()=>openQualityPreview()}><Eye className="mr-2 h-4 w-4"/><SiteText source="Preview selected quality"/></Button>
       {progress&&<ToolProgressBar current={progress.current} total={progress.total} label="Rendering pages"/>}
       <Button variant="action" size="xl" className="w-full" onClick={()=>void run()} disabled={!canConvert}>{busy&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy&&localized.processing?localized.processing:localized.action??("Convert to "+type.toUpperCase())}</Button><p className="text-xs text-muted-foreground"><SiteText source="Review each converted image before downloading it individually or as a ZIP."/></p></section>
-      {zoom!==null&&<QualityPreview key={zoom+":"+dpi} file={file} password={password} type={type} dpi={dpi} page={zoom} onClose={()=>setZoom(null)}/>}
+      {zoom!==null&&<QualityPreview file={file} password={password} type={type} dpi={dpi} selection={zoom} onClose={()=>setZoom(null)}/>}
     </>}
   </div>;
 }

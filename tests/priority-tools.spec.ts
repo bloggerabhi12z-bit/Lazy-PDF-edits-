@@ -269,3 +269,35 @@ test("selected PDF page ranges support non-consecutive pages",async({page})=>{
   await page.getByRole("button",{name:"Convert to JPG",exact:true}).click();
   expect(Object.keys((await JSZip.loadAsync(await output(page))).files).sort()).toEqual(["page-003.jpg","page-007.jpg","page-008.jpg"]);
 });
+
+
+for(const type of ["jpg","png"] as const){
+  test("quality preview navigates exactly the selected pages for "+type,async({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await openTool(page,"pdf-to-"+type);
+    await selectPdf(page,await fixture(Array.from({length:7},()=>[300,400] as [number,number])));
+    await page.getByLabel("Download format").selectOption("selected");
+    await page.getByRole("button",{name:"Select page 3",exact:true}).click();
+    await page.getByRole("button",{name:"Select page 7",exact:true}).click();
+    await page.getByRole("button",{name:"Preview selected quality"}).click();
+    const dialog=page.getByRole("dialog");
+    await expect(dialog.getByAltText("Output preview page 3")).toBeVisible({timeout:120000});
+    await expect(dialog.getByRole("button",{name:"Previous image"})).toBeDisabled();
+    await expect(dialog.getByLabel("Preview page").locator("option")).toHaveCount(2);
+    await dialog.getByRole("button",{name:"Next image"}).click();
+    await expect(dialog.getByAltText("Output preview page 7")).toBeVisible({timeout:120000});
+    await expect(dialog.getByRole("button",{name:"Next image"})).toBeDisabled();
+    await dialog.getByRole("button",{name:"Previous image"}).click();
+    await expect(dialog.getByAltText("Output preview page 3")).toBeVisible({timeout:120000});
+    await dialog.getByTestId("quality-preview-swipe").evaluate(el=>{
+      const start=new Touch({identifier:1,target:el,clientX:250,clientY:200});
+      const end=new Touch({identifier:1,target:el,clientX:80,clientY:205});
+      el.dispatchEvent(new TouchEvent("touchstart",{touches:[start],changedTouches:[start],bubbles:true}));
+      el.dispatchEvent(new TouchEvent("touchend",{touches:[],changedTouches:[end],bubbles:true}));
+    });
+    await expect(dialog.getByAltText("Output preview page 7")).toBeVisible({timeout:120000});
+    await dialog.getByRole("button",{name:"Back to page selection"}).click();
+    await expect(page.getByRole("button",{name:"Select page 3",exact:true})).toHaveAttribute("aria-pressed","true");
+    await expect(page.getByRole("button",{name:"Select page 7",exact:true})).toHaveAttribute("aria-pressed","true");
+  });
+}
