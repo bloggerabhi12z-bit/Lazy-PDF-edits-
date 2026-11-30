@@ -297,7 +297,7 @@ export function CompressTool() {
     setBusy(true); clearOutput(); setProgress("Optimizing document…");
     try {
       const original = new Uint8Array(await file.arrayBuffer());
-      let best = original;
+      let best: Uint8Array = original;
       let bestProfile: number | null = null;
       let rasterFailed = false;
       let fitted: { bytes: Uint8Array; profile: number } | null = null;
