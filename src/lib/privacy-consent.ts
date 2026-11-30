@@ -32,7 +32,7 @@ let lastPage = "";
 const deniedAds = { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" } as const;
 
 export function applyAnalyticsChoice(choice: AnalyticsChoice | null): void {
-  const w = window as GoogleWindow;
+  const w = window as unknown as GoogleWindow;
   if (!mayLoadAnalytics(choice)) {
     w[`ga-disable-${ANALYTICS_ID}`] = true;
     if (initialized) w.gtag?.("consent", "update", { ...deniedAds, analytics_storage: "denied" });
@@ -72,7 +72,7 @@ export function applyAnalyticsChoice(choice: AnalyticsChoice | null): void {
 }
 
 export function trackConsentedPage(pathname: string): void {
-  const w = window as GoogleWindow;
+  const w = window as unknown as GoogleWindow;
   if (!initialized || w[`ga-disable-${ANALYTICS_ID}`] || lastPage === pathname) return;
   // No query strings, hashes, file names or document contents in manual page views.
   if (/^\/(?:dashboard|auth|account|login|sign-in|api)(?:\/|$)/i.test(pathname)) return;
@@ -96,7 +96,7 @@ export function trackToolEvent(
 ): void {
   try {
     if (typeof window === "undefined" || !initialized) return;
-    const w = window as GoogleWindow;
+    const w = window as unknown as GoogleWindow;
     if (w.location.hostname !== "lazypdf.in" && w.location.hostname !== "www.lazypdf.in") return;
     if (w[`ga-disable-${ANALYTICS_ID}`] || !w.gtag) return;
     if (!/^[a-z0-9-]{1,60}$/.test(toolSlug)) return;
