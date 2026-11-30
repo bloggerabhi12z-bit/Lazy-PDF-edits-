@@ -33,7 +33,7 @@ export function ToolShell({
 
   const localized = useToolLanguage(tool.seoSlug);
   const seo = getToolSeo(tool);
-  const serverAssisted = ["word-to-pdf", "excel-to-pdf"].includes(tool.slug);
+  const serverAssisted = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug);
 
   return (
     <div className="min-h-screen">

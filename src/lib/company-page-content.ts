@@ -79,7 +79,7 @@ Lazy PDF is built around a simple idea: your documents are yours, and they shoul
 
 ## Local-first processing
 
-Most PDF tools process files locally. Word to PDF and Excel to PDF send Office files to a conversion service; cloud-link imports, where available, also use our server.
+Most PDF tools process files locally. Word to PDF, Excel to PDF and PowerPoint to PDF send Office files to a conversion service; cloud-link imports, where available, also use our server.
 
 ## What this means in practice
 
@@ -112,7 +112,7 @@ This Privacy Policy explains how Lazy PDF ("Lazy PDF," "we," "us," or "our") han
 
 ## 1. The short version
 
-Most PDF tools process selected files locally. Word to PDF and Excel to PDF send selected Office files to a conversion service, which uses temporary files and attempts cleanup after conversion. Cloud-link imports, where available, also pass through our server. Editor drafts may be saved in local browser storage.
+Most PDF tools process selected files locally. Word to PDF, Excel to PDF and PowerPoint to PDF send selected Office files to a conversion service, which uses temporary files and attempts cleanup after conversion. Cloud-link imports, where available, also pass through our server. Editor drafts may be saved in local browser storage.
 
 ## 2. Information we collect
 
@@ -240,7 +240,7 @@ export const PRESS = `# Press
 
 ## About Lazy PDF
 
-Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressing, converting, signing, and protecting documents. Most tools process files locally; Word and Excel conversion use a server. Available tools are free and do not add Lazy PDF branding to exports.
+Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressing, converting, signing, and protecting documents. Most tools process files locally; Word, Excel and PowerPoint to PDF conversion use a server. Available tools are free and do not add Lazy PDF branding to exports.
 
 **Website:** [www.lazypdf.in](https://www.lazypdf.in)  
 **Twitter/X:** [@lazypdf](https://twitter.com/lazypdf)

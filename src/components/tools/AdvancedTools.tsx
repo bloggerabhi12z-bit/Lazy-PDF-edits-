@@ -1115,7 +1115,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         );
       } else {
-        const workbook = await convertPdfToExcel(file,preview.length?preview:undefined);
+        const workbook = await convertPdfToExcel(file);
         if (!active.current) return;
         downloadBlob(
           workbook,
@@ -1174,7 +1174,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
           </div>
           <div className="max-h-[28rem] space-y-5 overflow-auto bg-secondary/35 p-4 sm:p-6">
             {previewBusy && <div className="rounded-xl bg-white p-5 text-sm text-slate-500">Reading PDF text...</div>}
-            {!previewBusy && preview.map((p,index)=>{const grid=inferGrid(p.rows);return <article key={index} className="rounded-xl bg-white p-3 text-slate-900 shadow-sm"><h3 className="mb-2 text-xs font-semibold">Page {index+1}</h3>{grid.rows.length?<div className="overflow-x-auto"><table className="min-w-full border-collapse text-xs"><tbody>{grid.rows.slice(0,50).map((row,n)=><tr key={n}>{row.map((value,j)=><td key={j} className="min-w-16 border border-slate-200 p-2 whitespace-pre-wrap">{value}</td>)}</tr>)}</tbody></table></div>:<p>No selectable text; OCR required.</p>}{grid.rows.length>50&&<p className="mt-2 text-xs">Preview shows 50 rows; export includes all rows.</p>}</article>;})}
+            {!previewBusy && preview.map((p,index)=>{let grid;try{grid=inferGrid(p.rows);}catch{return <p key={index} role="alert">Page {index+1} has too many inferred columns. Split the PDF into simpler sections.</p>;}return <article key={index} className="rounded-xl bg-white p-3 text-slate-900 shadow-sm"><h3 className="mb-2 text-xs font-semibold">Page {index+1}</h3>{grid.rows.length?<div className="overflow-x-auto"><table className="min-w-full border-collapse text-xs"><tbody>{grid.rows.slice(0,50).map((row,n)=><tr key={n}>{row.map((value,j)=><td key={j} className="min-w-16 border border-slate-200 p-2 whitespace-pre-wrap">{value}</td>)}</tr>)}</tbody></table></div>:<p>No selectable text; OCR required.</p>}{grid.rows.length>50&&<p className="mt-2 text-xs">Preview shows 50 rows; export includes all rows.</p>}</article>;})}
           </div>
         </section>
       )}

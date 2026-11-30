@@ -24,6 +24,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsAndConditionsRouteImport } from './routes/terms-and-conditions'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as ApiWordToPdfRouteImport } from './routes/api.word-to-pdf'
+import { Route as ApiPowerpointToPdfRouteImport } from './routes/api.powerpoint-to-pdf'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
@@ -104,6 +105,11 @@ const ApiWordToPdfRoute = ApiWordToPdfRouteImport.update({
   path: '/api/word-to-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPowerpointToPdfRoute = ApiPowerpointToPdfRouteImport.update({
+  id: '/api/powerpoint-to-pdf',
+  path: '/api/powerpoint-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/tools': typeof ToolsRouteWithChildren
   '/api/word-to-pdf': typeof ApiWordToPdfRoute
+  '/api/powerpoint-to-pdf': typeof ApiPowerpointToPdfRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/blog/': typeof BlogIndexRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/api/word-to-pdf': typeof ApiWordToPdfRoute
+  '/api/powerpoint-to-pdf': typeof ApiPowerpointToPdfRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/blog': typeof BlogIndexRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/tools': typeof ToolsRouteWithChildren
   '/api/word-to-pdf': typeof ApiWordToPdfRoute
+  '/api/powerpoint-to-pdf': typeof ApiPowerpointToPdfRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/blog/': typeof BlogIndexRoute
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
     | '/terms-and-conditions'
     | '/tools'
     | '/api/word-to-pdf'
+    | '/api/powerpoint-to-pdf'
     | '/blog/$slug'
     | '/tools/$slug'
     | '/blog/'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms-and-conditions'
     | '/api/word-to-pdf'
+    | '/api/powerpoint-to-pdf'
     | '/blog/$slug'
     | '/tools/$slug'
     | '/blog'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/terms-and-conditions'
     | '/tools'
     | '/api/word-to-pdf'
+    | '/api/powerpoint-to-pdf'
     | '/blog/$slug'
     | '/tools/$slug'
     | '/blog/'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   TermsAndConditionsRoute: typeof TermsAndConditionsRoute
   ToolsRoute: typeof ToolsRouteWithChildren
   ApiWordToPdfRoute: typeof ApiWordToPdfRoute
+  ApiPowerpointToPdfRoute: typeof ApiPowerpointToPdfRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -376,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWordToPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/powerpoint-to-pdf': {
+      id: '/api/powerpoint-to-pdf'
+      path: '/api/powerpoint-to-pdf'
+      fullPath: '/api/powerpoint-to-pdf'
+      preLoaderRoute: typeof ApiPowerpointToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/': {
       id: '/blog/'
       path: '/'
@@ -447,6 +467,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsAndConditionsRoute: TermsAndConditionsRoute,
   ToolsRoute: ToolsRouteWithChildren,
   ApiWordToPdfRoute: ApiWordToPdfRoute,
+  ApiPowerpointToPdfRoute: ApiPowerpointToPdfRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

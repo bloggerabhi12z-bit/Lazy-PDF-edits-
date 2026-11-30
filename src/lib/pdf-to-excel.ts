@@ -16,7 +16,7 @@ export async function convertPdfToExcel(file:File,layout?:LayoutPage[]):Promise<
   zip.file("xl/_rels/workbook.xml.rels",start+'<Relationships xmlns="'+rel+'">'+pages.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+docRel+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'</Relationships>');
   for(let i=0;i<pages.length;i++){
     const grid=inferGrid(pages[i].rows);
-    const widths=grid.columns.map((_,j)=>Math.max(10,Math.min(60,Math.max(...grid.rows.map(row=>row[j].length))+2)));
+    const widths=grid.columns.map((_,j)=>Math.max(10,Math.min(60,grid.rows.reduce((max,row)=>Math.max(max,row[j].length),0)+2)));
     const rows=grid.rows.map((row,n)=>'<row r="'+(n+1)+'">'+row.map((v,j)=>{
       if(!v)return "";
       const address=col(j)+(n+1);

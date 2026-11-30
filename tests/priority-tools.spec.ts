@@ -428,3 +428,67 @@ for(const width of [390,1280]){
     await expect(page.getByRole("button",{name:"Duplicate annotation"})).toBeVisible();
   });
 }
+
+
+async function tableFixture(){
+  const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Helvetica),p=pdf.addPage([400,500]);
+  [["Item","Qty","Price"],["Pen","2","12.50"],["Book","3","45"]].forEach((row,i)=>row.forEach((v,j)=>p.drawText(v,{x:[40,170,280][j],y:440-i*24,size:12,font})));
+  return Buffer.from(await pdf.save());
+}
+test("PDF to Excel reconstructs rows and columns",async({page})=>{
+  await openTool(page,"pdf-to-excel");
+  await selectPdf(page,await tableFixture());
+  await expect(page.getByRole("heading",{name:"Table preview"})).toBeVisible();
+  await page.getByRole("button",{name:"Export to Excel",exact:true}).click();
+  const zip=await JSZip.loadAsync(await output(page));
+  const sheet=await zip.file("xl/worksheets/sheet1.xml")!.async("string");
+  expect(sheet).toContain('r="A2"');expect(sheet).toContain('r="B2"><v>2</v>');expect(sheet).toContain('r="C2"><v>12.50</v>');
+});
+test("PDF to Word creates editable tables",async({page})=>{
+  await openTool(page,"pdf-to-word");
+  await selectPdf(page,await tableFixture());
+  await page.locator('input[name="word-mode"][value="editable"]').check();
+  await page.getByRole("button",{name:"Export to Word",exact:true}).click();
+  const zip=await JSZip.loadAsync(await output(page));
+  const xml=await zip.file("word/document.xml")!.async("string");
+  expect(xml).toContain("<w:tbl>");expect(xml).toContain("Pen");expect(xml).toContain("Book");
+});
+test("image extraction returns embedded pixel dimensions not full page",async({page})=>{
+  await openTool(page,"extract-images-from-pdf");
+  const png=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=32;c.height=24;const ctx=c.getContext("2d")!;ctx.fillStyle="red";ctx.fillRect(0,0,32,24);return c.toDataURL("image/png").split(",")[1];});
+  const doc=await PDFDocument.create(),p=doc.addPage([400,500]),image=await doc.embedPng(Buffer.from(png,"base64"));p.drawImage(image,{x:20,y:20,width:100,height:75});
+  await selectPdf(page,Buffer.from(await doc.save()));
+  await page.getByRole("button",{name:"Extract images",exact:true}).click();
+  const zip=await JSZip.loadAsync(await output(page));
+  const img=await zip.file("page-001-image-001.png")!.async("nodebuffer");
+  expect(img.readUInt32BE(16)).toBe(32);expect(img.readUInt32BE(20)).toBe(24);
+});
+test("HTML preview blocks scripts and preserves document text",async({page})=>{
+  await openTool(page,"html-to-pdf");
+  await page.getByLabel("HTML source").fill("<h1>Local preview</h1><script>document.body.textContent='Injected'</script>");
+  await page.getByRole("button",{name:"Update preview"}).click();
+  const preview=page.frameLocator('iframe[title="Printable document preview"]');
+  await expect(preview.getByRole("heading",{name:"Local preview"})).toBeVisible();
+  await expect(preview.getByText("Injected",{exact:true})).toHaveCount(0);
+});
+test("EPUB preview follows package spine rather than filename ordering",async({page})=>{
+  await openTool(page,"epub-to-pdf");
+  const z=new JSZip();
+  z.file("META-INF/container.xml",'<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>');
+  z.file("book.opf",'<package xmlns="http://www.idpf.org/2007/opf"><manifest><item id="z" href="z.xhtml"/><item id="a" href="a.xhtml"/></manifest><spine><itemref idref="z"/><itemref idref="a"/></spine></package>');
+  z.file("z.xhtml","<h1>First chapter</h1>");z.file("a.xhtml","<h1>Second chapter</h1>");
+  await page.locator("input[type=file]").first().setInputFiles({name:"book.epub",mimeType:"application/epub+zip",buffer:await z.generateAsync({type:"nodebuffer"})});
+  const frame=page.frameLocator('iframe[title="Printable document preview"]');
+  await expect(frame.getByRole("heading").first()).toHaveText("First chapter");
+  await expect(frame.getByRole("heading").last()).toHaveText("Second chapter");
+});
+test("PowerPoint visual export returns real slide PDF",async({page})=>{
+  test.skip(process.env.LAZY_PDF_TEST_OFFICE!=="1","Requires deployed Office backend with Impress");
+  const {default:PptxGenJS}=await import("pptxgenjs");
+  const ppt=new PptxGenJS();ppt.addSlide().addText("Slide fidelity",{x:1,y:1,w:6,h:1,color:"113355",fontSize:32});
+  const bytes=await ppt.write({outputType:"nodebuffer"});
+  await openTool(page,"powerpoint-to-pdf");
+  await page.locator("input[type=file]").first().setInputFiles({name:"fixture.pptx",mimeType:"application/vnd.openxmlformats-officedocument.presentationml.presentation",buffer:Buffer.from(bytes as Uint8Array)});
+  await page.getByRole("button",{name:"Convert PowerPoint to PDF"}).click();
+  expect((await PDFDocument.load(await output(page))).getPageCount()).toBe(1);
+});

@@ -35,7 +35,7 @@ const PdfToHtmlTool = lazy(() => import("@/components/tools/AdvancedTools").then
 const PdfToImagesTool = lazy(() => import("@/components/tools/PdfToImagesTool").then(m => ({ default: m.PdfToImagesTool })));
 const PdfToPowerPointTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToPowerPointTool })));
 const PdfToWordTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToWordTool })));
-const PowerPointToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PowerPointToPdfTool })));
+const PowerPointToPdfTool = lazy(() => import("@/components/tools/OfficeToPdfTools").then(m => ({ default: m.PowerPointToPdfTool })));
 const ProtectPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.ProtectPdfTool })));
 const RedactPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.RedactPdfTool })));
 const RemoveWatermarkTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.RemoveWatermarkTool })));

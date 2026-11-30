@@ -66,3 +66,7 @@ Source-level review of the 46 ready tool routes and their shared implementations
 ## Release gates
 
 Build and run browser regression tests using representative generated documents, encrypted samples, mixed orientation, Unicode, image-heavy/scanned, forms and damaged files. Compare page counts, boxes, text content, actual image dimensions, rendered pixel differences with tolerance, export validity and wall-clock timings on mobile and desktop. Office fidelity needs source-application reference exports. Never claim exact output for cross-format transformations; do not silently discard content or publish partial output. Actual production deployment and benchmark results are pending.
+
+## 30 November — second engine pass
+
+Seven targeted upgrades: coordinate-based Word tables and Excel grids; Impress backend for PPTX; embedded raster image decoding; multilingual Tesseract searchable PDF; sandboxed HTML print and bounded raster fallback; EPUB spine and embedded resource handling. These are approximate transformations, not exact reproduction. The PowerPoint feature needs both the Render Docker image and Cloudflare route deployed. Verify generated output, OCR language availability, browser print support, and conversion latency before marking production quality as passed.
