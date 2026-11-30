@@ -19,6 +19,8 @@ import { trackToolEvent } from "@/lib/privacy-consent";
 import { canvasToBlob, extractPdfText, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 import { createTextPdf, stripHtml } from "@/lib/text-pdf";
 import { convertPdfToWord, convertPdfToEditableWord } from "@/lib/pdf-to-word";
+import { readPdfLayout,inferGrid,type LayoutPage } from "@/lib/pdf-layout";
+import { convertPdfToExcel } from "@/lib/pdf-to-excel";
 import { FileText, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -266,18 +268,6 @@ async function renderHtmlToPdfBlob(html: string) {
   }
 }
 
-
-async function createWorkbook(rows: Array<{ page: number; text: string }>) {
-  const zip = new JSZip();
-  zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`);
-  zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
-  zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="PDF Text" sheetId="1" r:id="rId1"/></sheets></workbook>`);
-  zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`);
-  const allRows = [{ page: "Page", text: "Text" }, ...rows.map((row) => ({ page: String(row.page), text: row.text }))];
-  const sheetRows = allRows.map((row, index) => `<row r="${index + 1}"><c r="A${index + 1}" t="inlineStr"><is><t>${escapeSpreadsheetXml(row.page)}</t></is></c><c r="B${index + 1}" t="inlineStr"><is><t>${escapeSpreadsheetXml(row.text)}</t></is></c></row>`).join("");
-  zip.file("xl/worksheets/sheet1.xml", `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`);
-  return zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-}
 
 export { PdfToImagesTool };
 
@@ -1209,7 +1199,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
   const [wordMode, setWordMode] = useState<"visual"|"editable">("visual");
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const [preview, setPreview] = useState<Array<{ page: number; text: string }>>([]);
+  const [preview, setPreview] = useState<LayoutPage[]>([]);
   const [previewImages, setPreviewImages] = useState<Array<{ page: number; url: string }>>([]);
   const [previewBusy, setPreviewBusy] = useState(false);
 
@@ -1248,9 +1238,9 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
         }
       })();
     } else {
-      extractPdfText(file)
+      readPdfLayout(file)
         .then((pages) => {
-          if (!cancelled) setPreview(pages.map((text, index) => ({ page: index + 1, text })));
+          if (!cancelled) setPreview(pages);
         })
         .catch(() => {
           if (!cancelled) toast.error("Could not read text from this PDF.");
@@ -1280,18 +1270,11 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         );
       } else {
-        const pages = await extractPdfText(file);
-        const rows = pages.flatMap((page, index) =>
-          page
-            .split(/\s{2,}|(?<=[.!?])\s+/)
-            .filter(Boolean)
-            .map((line) => ({ page: index + 1, text: line })),
-        );
-        const workbook = await createWorkbook(rows);
+        const workbook = await convertPdfToExcel(file,preview.length?preview:undefined);
         if (!active.current) return;
         downloadBlob(
           workbook,
-          "lazy-pdf-pdf-text.xlsx",
+          file.name.replace(/\.pdf$/i, "") + ".xlsx",
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         );
       }
@@ -1309,9 +1292,9 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
       <SinglePdfPicker
         file={file}
         onFile={next => { if (!busy) { publishResult(null); setFile(next); } }}
-        hint={type === "word" ? "Choose a PDF to convert to Word." : "Choose a PDF to export text to Excel."}
+        hint={type === "word" ? "Choose a PDF to convert to Word." : "Choose a PDF with selectable text or tables."}
       />
-      {type === "word" && <fieldset className="grid gap-3 rounded-2xl border border-border p-4"><legend className="px-2 text-sm font-semibold">Word conversion mode</legend><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="visual" checked={wordMode==="visual"} disabled={busy} onChange={()=>{setWordMode("visual");publishResult(null);}}/><span><strong>Preserve appearance</strong><span className="mt-1 block text-sm text-muted-foreground">Keeps page images, but text is not editable.</span></span></label><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="editable" checked={wordMode==="editable"} disabled={busy} onChange={()=>{setWordMode("editable");publishResult(null);}}/><span><strong>Editable text</strong><span className="mt-1 block text-sm text-muted-foreground">Exports selectable text as Word paragraphs. Images, tables, fonts and complex layouts are not reconstructed. Scanned pages need OCR first.</span></span></label></fieldset>}
+      {type === "word" && <fieldset className="grid gap-3 rounded-2xl border border-border p-4"><legend className="px-2 text-sm font-semibold">Word conversion mode</legend><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="visual" checked={wordMode==="visual"} disabled={busy} onChange={()=>{setWordMode("visual");publishResult(null);}}/><span><strong>Preserve appearance</strong><span className="mt-1 block text-sm text-muted-foreground">Keeps page images, but text is not editable.</span></span></label><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="editable" checked={wordMode==="editable"} disabled={busy} onChange={()=>{setWordMode("editable");publishResult(null);}}/><span><strong>Editable document and tables</strong><span className="mt-1 block text-sm text-muted-foreground">Reconstructs editable paragraphs, approximate text sizes and aligned tables. Images and complex layouts may differ. Scans need OCR first.</span></span></label></fieldset>}
       {file && type === "word" && (previewBusy || previewImages.length > 0) && (
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-live="polite">
           <div className="border-b border-border px-5 py-4 sm:px-6">
@@ -1339,21 +1322,14 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
       {file && type === "excel" && (previewBusy || preview.length > 0) && (
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-live="polite">
           <div className="border-b border-border px-5 py-4 sm:px-6">
-            <h2 className="font-display text-2xl">Text preview</h2>
+            <h2 className="font-display text-2xl">Table preview</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Review the extracted text before exporting it to Excel.
+              Review inferred rows and columns before export. Each PDF page becomes a worksheet. Complex layouts may require manual correction.
             </p>
           </div>
           <div className="max-h-[28rem] space-y-5 overflow-auto bg-secondary/35 p-4 sm:p-6">
             {previewBusy && <div className="rounded-xl bg-white p-5 text-sm text-slate-500">Reading PDF text...</div>}
-            {!previewBusy && preview.map((page) => (
-              <article key={page.page} className="rounded-xl bg-white p-5 text-slate-900 shadow-sm">
-                <div className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  Page {page.page}
-                </div>
-                <p className="whitespace-pre-wrap text-sm leading-7">{page.text || "No text found on this page."}</p>
-              </article>
-            ))}
+            {!previewBusy && preview.map((p,index)=>{const grid=inferGrid(p.rows);return <article key={index} className="rounded-xl bg-white p-3 text-slate-900 shadow-sm"><h3 className="mb-2 text-xs font-semibold">Page {index+1}</h3>{grid.rows.length?<div className="overflow-x-auto"><table className="min-w-full border-collapse text-xs"><tbody>{grid.rows.slice(0,50).map((row,n)=><tr key={n}>{row.map((value,j)=><td key={j} className="min-w-16 border border-slate-200 p-2 whitespace-pre-wrap">{value}</td>)}</tr>)}</tbody></table></div>:<p>No selectable text; OCR required.</p>}{grid.rows.length>50&&<p className="mt-2 text-xs">Preview shows 50 rows; export includes all rows.</p>}</article>;})}
           </div>
         </section>
       )}

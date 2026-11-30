@@ -1,4 +1,5 @@
-import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
+import { Document, ImageRun, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType } from "docx";
+import { readPdfLayout,tableGroups } from "./pdf-layout";
 import { canvasToBlob, extractPdfText as extractPdfTextFromRender, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 
 /**
@@ -103,34 +104,29 @@ export async function extractPdfText(file: File): Promise<string[]> {
   return extractPdfTextFromRender(file);
 }
 
-/** Editable-text export: preserve page sequence and line breaks, not exact layout.
- * Reject image-only pages instead of silently returning incomplete content. */
-export async function convertPdfToEditableWord(file: File): Promise<Blob> {
-  const pdf = await loadPdf(file);
-  try {
-    if (!pdf.numPages) throw new Error("PDF contains no pages.");
-    const sections = [];
-    for (let n = 1; n <= pdf.numPages; n++) {
-      const page = await pdf.getPage(n);
-      const { items } = await page.getTextContent();
-      const lines: string[] = [];
-      let line = "", previousY: number | undefined;
-      for (const item of items) {
-        if (typeof item.str !== "string") continue;
-        const y = item.transform?.[5];
-        const threshold = Math.max(2, (item.height || 10) * 0.45);
-        if (line && previousY !== undefined && y !== undefined && Math.abs(y-previousY)>threshold) { lines.push(line.trimEnd()); line=""; }
-        if (item.str) {
-          if (line && !/\s$/.test(line) && !/^\s/.test(item.str)) line += " ";
-          line += item.str;
-        }
-        if (item.hasEOL) { if(line.trim()) lines.push(line.trimEnd()); line=""; previousY=undefined; }
-        else if (y!==undefined) previousY=y;
+/** Approximate editable reconstruction of text and recurring aligned tables. */
+export async function convertPdfToEditableWord(file:File):Promise<Blob>{
+  const pages=await readPdfLayout(file);
+  const sections=pages.map((page,n)=>{
+    if(!page.rows.length)throw new Error("Page "+(n+1)+" has no extractable text. Use visual mode or OCR first.");
+    const children:(Paragraph|Table)[]=[];
+    const margin=36;
+    const run=(text:string,size:number)=>new TextRun({text,size:Math.max(12,Math.min(96,Math.round(size*2)))});
+    let previousY=0;
+    for(const group of tableGroups(page.rows)){
+      if(group.table){
+        const first=group.rows[0];
+        const available=Math.max(120,page.width-2*margin);
+        const widths=first.cells.map((c,i)=>Math.max(20,(first.cells[i+1]?.x??page.width-margin)-c.x));
+        const total=widths.reduce((a,b)=>a+b,0);
+        children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:widths.map(v=>Math.round(v/total*available*20)),rows:group.rows.map(row=>new TableRow({children:row.cells.map(c=>new TableCell({children:[new Paragraph({children:[run(c.text,c.size)],spacing:{after:0}})]}))}))}));
+      }else{
+        const row=group.rows[0],first=row.cells[0];
+        children.push(new Paragraph({indent:{left:Math.round(Math.max(0,first.x-margin)*20)},spacing:{before:Math.round(Math.min(24,Math.max(0,row.y-previousY-first.size*1.2))*20),after:0},children:row.cells.flatMap((c,i)=>[...(i?[new TextRun("    ")]:[]),run(c.text,c.size)])}));
       }
-      if (line.trim()) lines.push(line.trimEnd());
-      if (!lines.some(value=>value.trim())) throw new Error("Page " + n + " has no extractable text. Use visual mode or OCR first to avoid losing content.");
-      sections.push({ children: lines.map(value=>new Paragraph({ spacing:{after:60}, children:[new TextRun({text:value})] })) });
+      previousY=group.rows[group.rows.length-1].y;
     }
-    return await Packer.toBlob(new Document({sections}));
-  } finally { await pdf.destroy().catch(()=>{}); }
+    return {properties:{page:{size:{width:Math.round(page.width*20),height:Math.round(page.height*20)},margin:{top:720,bottom:720,left:720,right:720}}},children};
+  });
+  return Packer.toBlob(new Document({sections}));
 }
