@@ -5,10 +5,16 @@ on:
     paths:
       - 'src/components/tools/**'
       - 'src/lib/**'
-      - 'src/components/site/PdfEditor.tsx'
+      - 'src/components/site/**'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+      - 'build/**'
+      - 'server-runtime/**'
       - 'tests/**'
       - 'package*.json'
       - '.github/workflows/pdf-quality.yml'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,3 +51,37 @@ jobs:
             test-results/
             /tmp/lazypdf-dev.log
           retention-days: 3
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Report dependency vulnerabilities
+        run: |
+          npm audit --json > npm-audit.json || true
+          cat npm-audit.json
+          npm audit --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-audit-report
+          path: npm-audit.json
+          retention-days: 7
