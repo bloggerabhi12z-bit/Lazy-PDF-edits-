@@ -11,10 +11,11 @@ export async function loadGoogleFontData(family: string): Promise<string> {
   const urls = [...css.matchAll(/url\((https:[^)]+)\)/g)].map((match) => match[1]);
   const url = urls[0];
   if (!url) throw new Error(`No embeddable font was returned for ${family}.`);
-  const bytes = new Uint8Array(await fetch(url).then(async (response) => {
+  const buffer: ArrayBuffer = await fetch(url).then(async (response): Promise<ArrayBuffer> => {
     if (!response.ok) throw new Error(`Could not download ${family}.`);
     return response.arrayBuffer();
-  }));
+  });
+  const bytes = new Uint8Array(buffer);
   let binary = "";
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
