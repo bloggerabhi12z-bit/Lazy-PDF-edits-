@@ -26,6 +26,6 @@ export default defineConfig({
             keep_vars: true,
             secrets: { required: ["DOCX_CONVERTER_SECRET"] },
           },
-        },
+        } as { nodeCompat?: boolean; deployConfig?: boolean; wrangler: Record<string, unknown> },
       },
 });
