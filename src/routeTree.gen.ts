@@ -24,6 +24,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsAndConditionsRouteImport } from './routes/terms-and-conditions'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as ApiWordToPdfRouteImport } from './routes/api.word-to-pdf'
+import { Route as ApiExcelToPdfRouteImport } from './routes/api.excel-to-pdf'
 import { Route as ApiPowerpointToPdfRouteImport } from './routes/api.powerpoint-to-pdf'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -105,6 +106,11 @@ const ApiWordToPdfRoute = ApiWordToPdfRouteImport.update({
   path: '/api/word-to-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExcelToPdfRoute = ApiExcelToPdfRouteImport.update({
+  id: '/api/excel-to-pdf',
+  path: '/api/excel-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPowerpointToPdfRoute = ApiPowerpointToPdfRouteImport.update({
   id: '/api/powerpoint-to-pdf',
   path: '/api/powerpoint-to-pdf',
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/tools': typeof ToolsRouteWithChildren
   '/api/word-to-pdf': typeof ApiWordToPdfRoute
+  '/api/excel-to-pdf': typeof ApiExcelToPdfRoute
   '/api/powerpoint-to-pdf': typeof ApiPowerpointToPdfRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/api/word-to-pdf': typeof ApiWordToPdfRoute
+  '/api/excel-to-pdf': typeof ApiExcelToPdfRoute
   '/api/powerpoint-to-pdf': typeof ApiPowerpointToPdfRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
@@ -190,6 +198,7 @@ export interface FileRoutesById {
   '/terms-and-conditions': typeof TermsAndConditionsRoute
   '/tools': typeof ToolsRouteWithChildren
   '/api/word-to-pdf': typeof ApiWordToPdfRoute
+  '/api/excel-to-pdf': typeof ApiExcelToPdfRoute
   '/api/powerpoint-to-pdf': typeof ApiPowerpointToPdfRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/terms-and-conditions'
     | '/tools'
     | '/api/word-to-pdf'
+    | '/api/excel-to-pdf'
     | '/api/powerpoint-to-pdf'
     | '/blog/$slug'
     | '/tools/$slug'
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms-and-conditions'
     | '/api/word-to-pdf'
+    | '/api/excel-to-pdf'
     | '/api/powerpoint-to-pdf'
     | '/blog/$slug'
     | '/tools/$slug'
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '/terms-and-conditions'
     | '/tools'
     | '/api/word-to-pdf'
+    | '/api/excel-to-pdf'
     | '/api/powerpoint-to-pdf'
     | '/blog/$slug'
     | '/tools/$slug'
@@ -279,6 +291,7 @@ export interface RootRouteChildren {
   TermsAndConditionsRoute: typeof TermsAndConditionsRoute
   ToolsRoute: typeof ToolsRouteWithChildren
   ApiWordToPdfRoute: typeof ApiWordToPdfRoute
+  ApiExcelToPdfRoute: typeof ApiExcelToPdfRoute
   ApiPowerpointToPdfRoute: typeof ApiPowerpointToPdfRoute
 }
 
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWordToPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/excel-to-pdf': {
+      id: '/api/excel-to-pdf'
+      path: '/api/excel-to-pdf'
+      fullPath: '/api/excel-to-pdf'
+      preLoaderRoute: typeof ApiExcelToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/powerpoint-to-pdf': {
       id: '/api/powerpoint-to-pdf'
       path: '/api/powerpoint-to-pdf'
@@ -467,6 +487,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsAndConditionsRoute: TermsAndConditionsRoute,
   ToolsRoute: ToolsRouteWithChildren,
   ApiWordToPdfRoute: ApiWordToPdfRoute,
+  ApiExcelToPdfRoute: ApiExcelToPdfRoute,
   ApiPowerpointToPdfRoute: ApiPowerpointToPdfRoute,
 }
 export const routeTree = rootRouteImport
