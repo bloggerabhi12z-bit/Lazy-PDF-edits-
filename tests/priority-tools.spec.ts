@@ -176,3 +176,37 @@ test("JPG to PDF supports A4 paper and margins",async({page})=>{
   expect(doc.getPage(0).getWidth()).toBeCloseTo(595.28,1);
   expect(doc.getPage(0).getHeight()).toBeCloseTo(841.89,1);
 });
+
+
+// Regression: PDF.js v6 removed document.destroy(). An export must still
+// publish its result after the loading task has released the PDF worker.
+test("PDF image export works repeatedly without cleanup errors", async ({page}) => {
+  await openTool(page,"pdf-to-jpg");
+  await selectPdf(page,await fixture([[300,400],[500,300]]));
+  const button=page.getByRole("button",{name:"Convert to JPG",exact:true});
+  for(let attempt=0;attempt<2;attempt++){
+    await expect(button).toBeEnabled();
+    await button.click();
+    const zip=await JSZip.loadAsync(await output(page));
+    const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir).sort();
+    expect(names).toEqual(["page-001.jpg","page-002.jpg"]);
+    for(const name of names){
+      const bytes=await zip.file(name)!.async("nodebuffer");
+      expect(bytes.subarray(0,2).toString("hex")).toBe("ffd8");
+      expect(bytes.subarray(-2).toString("hex")).toBe("ffd9");
+    }
+    await expect(page.getByText(/destroy is not a function/i)).toHaveCount(0);
+  }
+});
+
+for(const type of ["jpg","png"] as const){
+  test("PDF to "+type+" direct one-page image export",async({page})=>{
+    await openTool(page,"pdf-to-"+type);
+    await selectPdf(page,await fixture([[300,400]]));
+    await page.getByLabel("Download format").selectOption("single");
+    await page.getByRole("button",{name:"Convert to "+type.toUpperCase(),exact:true}).click();
+    const bytes=await output(page);
+    expect(bytes.subarray(0,type==="jpg"?2:8).toString("hex")).toBe(type==="jpg"?"ffd8":"89504e470d0a1a0a");
+    await expect(page.getByText(/destroy is not a function/i)).toHaveCount(0);
+  });
+}

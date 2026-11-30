@@ -16,7 +16,25 @@ export async function loadPdf(file: File, password?: string): Promise<PdfDocumen
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
   const data = new Uint8Array(await file.arrayBuffer());
-  return pdfjs.getDocument({ data, password: password || undefined }).promise as unknown as Promise<PdfDocumentProxy>;
+  const loadingTask = pdfjs.getDocument({ data, password: password || undefined });
+  // PDF.js 6 removed PDFDocumentProxy.destroy(). The loading task owns
+  // the worker and is the supported teardown API. Keep our application
+  // adapter stable for all existing preview, editor and conversion callers.
+  let disposal: Promise<void> | undefined;
+  const destroy = () => disposal ??= Promise.resolve()
+    .then(() => loadingTask.destroy())
+    .catch(() => { /* Best-effort cleanup must not discard a completed export or mask the original load error. */ });
+  try {
+    const document = await loadingTask.promise;
+    return {
+      numPages: document.numPages,
+      getPage: (pageNumber) => document.getPage(pageNumber) as unknown as Promise<PdfPageProxy>,
+      destroy,
+    };
+  } catch (error) {
+    await destroy();
+    throw error;
+  }
 }
 
 export async function renderPdfPageToCanvas(pdf: PdfDocumentProxy, pageNumber: number, scale = 2) {
