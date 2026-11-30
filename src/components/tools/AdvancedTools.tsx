@@ -449,19 +449,28 @@ export function RedactPdfTool() {
   async function run() {
     if (!file) return;
     setBusy(true);
+    publishResult(null);
+    let pdfJsDoc:Awaited<ReturnType<typeof loadPdf>>|undefined;
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const sourceDoc = await PDFDocument.load(bytes);
       const total = sourceDoc.getPageCount();
-      const targetIndex = Math.min(Math.max(pageNumber - 1, 0), total - 1);
-
-      const pdfJsDoc = await loadPdf(file);
+      if(!Number.isInteger(pageNumber)||pageNumber<1||pageNumber>total)throw new Error("Choose a valid page number.");
+      const targetIndex=pageNumber-1;
+      const target=sourceDoc.getPage(targetIndex);
+      const crop=target.getCropBox(),media=target.getMediaBox();
+      // The current coordinate UI is defined for an unrotated, zero-origin page.
+      // Reject other geometry rather than silently redacting the wrong region.
+      if(target.getRotation().angle%360!==0||media.x!==0||media.y!==0||crop.x!==0||crop.y!==0||crop.width!==media.width||crop.height!==media.height)throw new Error("This page is rotated or cropped. Redaction with the current coordinate controls is not supported for this page.");
+      if(![x,y,width,height].every(Number.isFinite)||x<0||y<0||width<=0||height<=0||x+width>media.width||y+height>media.height)throw new Error("The redaction box must be entirely inside the page.");
+      pdfJsDoc = await loadPdf(file);
       const outDoc = await PDFDocument.create();
 
       for (let i = 0; i < total; i += 1) {
         if (i === targetIndex) {
           const { width: pw, height: ph } = sourceDoc.getPage(i).getSize();
           const canvas = await renderPdfPageToCanvas(pdfJsDoc, i + 1, 2);
+          try {
           const ctx = canvas.getContext("2d");
           if (!ctx) throw new Error("Canvas is not available in this browser.");
           const scaleX = canvas.width / pw;
@@ -471,13 +480,14 @@ export function RedactPdfTool() {
           const boxW = Math.max(0, Math.min(width, pw - x)) * scaleX;
           const boxH = Math.max(0, Math.min(height, ph - Math.max(y, 0))) * scaleY;
           ctx.fillStyle = "#000000";
-          ctx.fillRect(boxX, boxYFromTop, boxW, boxH);
+          ctx.fillRect(Math.floor(boxX),Math.floor(boxYFromTop),Math.ceil(boxX+boxW)-Math.floor(boxX),Math.ceil(boxYFromTop+boxH)-Math.floor(boxYFromTop));
 
           const blob = await canvasToBlob(canvas, "image/png");
           const imageBytes = new Uint8Array(await blob.arrayBuffer());
           const image = await outDoc.embedPng(imageBytes);
           const page = outDoc.addPage([pw, ph]);
           page.drawImage(image, { x: 0, y: 0, width: pw, height: ph });
+          } finally {canvas.width=0;canvas.height=0;}
         } else {
           const [copied] = await outDoc.copyPages(sourceDoc, [i]);
           outDoc.addPage(copied);
@@ -486,10 +496,11 @@ export function RedactPdfTool() {
 
       const outBytes = await outDoc.save();
       downloadBlob(new Blob([outBytes.buffer as ArrayBuffer], { type: "application/pdf" }), `lazy-pdf-redacted-${file.name}`, "application/pdf");
-      toast.success(`Page ${pageNumber} redacted — text underneath the box is permanently removed.`);
+      toast.success(`Page ${pageNumber} rasterized with the redaction box. Verify all sensitive information before sharing.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Redaction failed.");
     } finally {
+      await pdfJsDoc?.destroy();
       setBusy(false);
     }
   }
@@ -504,8 +515,7 @@ export function RedactPdfTool() {
       {file && (
         <>
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
-            The redacted page is flattened to an image, so the text underneath the box is permanently removed —
-            not just covered. Other pages in the file are left as normal, selectable text.
+            The selected page is converted to an image with a black box. Other pages are copied unchanged. Coordinates are measured from the bottom-left in PDF points. Rotated or cropped pages are not supported. Verify the output for remaining sensitive information, including other pages, before sharing.
           </div>
           <div className="grid gap-4 sm:grid-cols-5">
             <div>
