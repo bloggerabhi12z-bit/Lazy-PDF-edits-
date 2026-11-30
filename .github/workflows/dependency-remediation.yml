@@ -3,10 +3,14 @@ on:
   push:
     branches: [fix/verified-runtime-and-security]
     paths: ['.github/workflows/dependency-remediation.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/dependency-remediation.yml']
 permissions:
   contents: read
 jobs:
   candidate:
+    if: github.event_name == 'push' || (github.head_ref == 'fix/verified-runtime-and-security' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
