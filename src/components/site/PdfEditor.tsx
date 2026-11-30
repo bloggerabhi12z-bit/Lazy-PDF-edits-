@@ -2817,26 +2817,12 @@ function PdfEditorInner({
                 ),
               );
 
-            pageCount =
-              doc.numPages;
-
-            const canvas =
-              await renderPdfPageToCanvas(
-                doc,
-                1,
-                1.2,
-              );
-
-            const blob =
-              await canvasToBlob(
-                canvas,
-                "image/png",
-              );
-
-            thumbUrl =
-              URL.createObjectURL(
-                blob,
-              );
+            try {
+              pageCount=doc.numPages;
+              const canvas=await renderPdfPageToCanvas(doc,1,1.2);
+              try {const blob=await canvasToBlob(canvas,"image/png");thumbUrl=URL.createObjectURL(blob);}
+              finally{canvas.width=0;canvas.height=0;}
+            } finally {await doc.destroy();}
           } catch {
             /* preview is optional */
           }

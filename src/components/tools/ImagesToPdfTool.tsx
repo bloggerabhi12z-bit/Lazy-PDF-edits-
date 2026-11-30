@@ -69,7 +69,9 @@ function orientationMatrix(orientation: number, w: number, h: number): [number,n
 export function ImagesToPdfTool({
   hint,
   accept,
+  toolSlug: explicitToolSlug,
 }: {
+  toolSlug?: "scan-to-pdf";
   accept?: Record<string, string[]>;
   hint?: string;
 }) {
@@ -77,7 +79,7 @@ export function ImagesToPdfTool({
   const [busy, setBusy] = useState(false);
   const [paper,setPaper]=useState<"image"|"a4"|"letter">("image");
   const [margin,setMargin]=useState(0);
-  const toolSlug = accept?.["image/png"] ? "png-to-pdf" : "jpg-to-pdf";
+  const toolSlug = explicitToolSlug ?? (accept?.["image/png"] ? "png-to-pdf" : "jpg-to-pdf");
   const active = useRef(true);
   const localized = useToolLanguage(toolSlug);
 
@@ -195,7 +197,7 @@ export function ImagesToPdfTool({
       const check = await PDFDocument.load(bytes, { updateMetadata: false });
       if (check.getPageCount() !== items.length) throw new Error("Image page count mismatch.");
       if (!active.current) return;
-      downloadBlob(bytes, "lazy-pdf-images.pdf");
+      downloadBlob(bytes, toolSlug==="scan-to-pdf"?"lazy-pdf-scan.pdf":"lazy-pdf-images.pdf");
       trackToolEvent("tool_completed", toolSlug);
       toast.success("PDF created successfully.");
     } catch (error) {

@@ -349,3 +349,31 @@ for(const type of ["jpg","png"] as const){
     for(const sample of samples)sample.forEach((n,i)=>expect(Math.abs(n-baseline[i])).toBeLessThanOrEqual(2));
   });
 }
+
+
+test("unlock preserves text and original page dimensions",async({page})=>{
+  await openTool(page,"unlock-pdf");
+  await selectPdf(page,await fixture([[300,400],[500,300]]));
+  await page.getByRole("button",{name:"Unlock PDF",exact:true}).click();
+  const bytes=await output(page);
+  const doc=await PDFDocument.load(bytes);
+  expect(doc.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[300,400],[500,300]]);
+  // Verify text through the site's text-extraction path rather than a screenshot.
+  await openTool(page,"extract-text-from-pdf");
+  await selectPdf(page,bytes,"unlocked.pdf");
+  await page.getByRole("button",{name:"Extract text",exact:false}).click();
+  expect((await output(page)).toString()).toContain("Regression page 1");
+});
+
+test("PDF to PowerPoint preserves image proportions for mixed pages",async({page})=>{
+  await openTool(page,"pdf-to-powerpoint");
+  await selectPdf(page,await fixture([[300,600],[600,300]]));
+  await page.getByRole("button",{name:"Export PowerPoint",exact:true}).click();
+  const z=await JSZip.loadAsync(await output(page));
+  for(const [n,ratio] of [[1,0.5],[2,2]] as const){
+    const xml=await z.file("ppt/slides/slide"+n+".xml")!.async("string");
+    const match=/<a:ext cx="(\d+)" cy="(\d+)"/.exec(xml);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])/Number(match![2])).toBeCloseTo(ratio,2);
+  }
+});

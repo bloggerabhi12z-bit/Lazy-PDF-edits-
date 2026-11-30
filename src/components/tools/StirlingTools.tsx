@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PDFDocument } from "pdf-lib";
 import { marked } from "marked";
-import { createWorker } from "tesseract.js";
+
 import { Copy, FileMinus2, FileOutput, ImageDown, Loader2, ScanText, Trash2 } from "lucide-react";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
@@ -151,8 +151,9 @@ export function OcrImagesTool() {
   async function run() {
     if (!files.length) return;
     setBusy(true);
-    let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
+    let worker: Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>> | undefined;
     try {
+      const {createWorker}=await import("tesseract.js");
       worker = await createWorker("eng");
       const output: string[] = [];
       for (const file of files) {
@@ -162,7 +163,7 @@ export function OcrImagesTool() {
       downloadBlob(new Blob([output.join("\n\n")], { type: "text/plain" }), "lazy-pdf-ocr-images.txt", "text/plain");
       toast.success("Image text ready.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "OCR failed."); }
-    finally { await worker?.terminate(); setBusy(false); }
+    finally { try{await worker?.terminate();}catch{/* best effort */} setBusy(false); }
   }
   return (
     <div className="space-y-6">

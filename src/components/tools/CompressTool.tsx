@@ -266,7 +266,7 @@ export function CompressTool() {
   const t=useSiteStrings(["Select a PDF up to 50 MB.","Size unit","e.g. 100","Compression cancelled.","Compression failed.","Advanced PDF optimization…","Preparing stronger compression…","Cancelling after the current page…"]);
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<"high" | "balanced" | "extreme">("balanced");
-  const [raster, setRaster] = useState(true);
+  const [raster, setRaster] = useState(false);
   const [target, setTarget] = useState("");
   const [unit, setUnit] = useState("KB");
   const [busy, setBusy] = useState(false);
@@ -279,7 +279,7 @@ export function CompressTool() {
   function select(next: File | null) {
     if (running.current) return;
     if (next && (next.size === 0 || next.size > 50 * 1024 * 1024)) { toast.error("Select a non-empty PDF up to 50 MB."); return; }
-    setFile(next); clearOutput(); setTarget(""); setRaster(true); setMode("balanced");
+    setFile(next); clearOutput(); setTarget(""); setRaster(false); setMode("balanced");
   }
   function checkCancelled() {
     if (cancelRequested.current) throw new Error("Compression cancelled.");

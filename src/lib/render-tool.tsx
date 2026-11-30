@@ -32,7 +32,7 @@ const OcrPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m 
 const PdfToEpubTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToEpubTool })));
 const PdfToExcelTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToExcelTool })));
 const PdfToHtmlTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToHtmlTool })));
-const PdfToImagesTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToImagesTool })));
+const PdfToImagesTool = lazy(() => import("@/components/tools/PdfToImagesTool").then(m => ({ default: m.PdfToImagesTool })));
 const PdfToPowerPointTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToPowerPointTool })));
 const PdfToWordTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PdfToWordTool })));
 const PowerPointToPdfTool = lazy(() => import("@/components/tools/AdvancedTools").then(m => ({ default: m.PowerPointToPdfTool })));

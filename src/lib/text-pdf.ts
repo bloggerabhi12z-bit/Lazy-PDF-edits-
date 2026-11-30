@@ -1,8 +1,9 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 function safeText(value: string) {
-  // eslint-disable-next-line no-control-regex -- intentional: strip to WinAnsi-safe chars for pdf-lib's StandardFonts
-  return value.replace(/[^\x09\x0A\x0D\x20-\x7E]/g, " ");
+  // Do not silently replace Indian-language or other non-ASCII characters.
+  // Standard-font encoding is checked explicitly before drawing.
+  return value.replace(/\t/g,"    ");
 }
 
 function wrapText(text: string, maxChars = 92) {
@@ -41,6 +42,7 @@ export async function createTextPdf(
   };
   const drawLine = (line: string, size = 10, isBold = false) => {
     if (y < margin) newPage();
+    try { (isBold ? bold : font).encodeText(safeText(line)); } catch { throw new Error("This text contains characters unsupported by the current PDF font. Use a Unicode-capable document editor to avoid losing text."); }
     page.drawText(safeText(line), {
       x: margin,
       y,

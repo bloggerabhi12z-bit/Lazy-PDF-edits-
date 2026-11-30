@@ -2,9 +2,10 @@ import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import JSZip from "jszip";
-import PptxGenJS from "pptxgenjs";
 import { Document, ImageRun, Packer, Paragraph } from "docx";
-import { createWorker } from "tesseract.js";
+import { PdfToImagesTool } from "./PdfToImagesTool";
+import { ImagesToPdfTool } from "./ImagesToPdfTool";
+import { unlockPdfPreservingContent } from "@/lib/pdf-unlock";
 import { DropZone } from "@/components/site/DropZone";
 import { PdfEditor, type EditorApplyState } from "@/components/site/PdfEditor";
 import { ToolProgressBar } from "@/components/site/ToolProgressBar";
@@ -278,7 +279,7 @@ async function createWorkbook(rows: Array<{ page: number; text: string }>) {
   return zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
-export { PdfToImagesTool } from "./PdfToImagesTool";
+export { PdfToImagesTool };
 
 export function ExtractTextTool() {
   const [file, setFile] = useState<File | null>(null);
@@ -321,65 +322,7 @@ export function ExtractImagesTool() {
 }
 
 export function ScanToPdfTool() {
-  return (
-    <ImagesToPdfCaptureTool
-      accept={{ "image/*": [".jpg", ".jpeg", ".png", ".webp"] }}
-      hint="Upload scans or camera photos. On mobile, choose your camera."
-      filename="lazy-pdf-scan.pdf"
-    />
-  );
-}
-
-function ImagesToPdfCaptureTool({
-  accept,
-  hint,
-  filename,
-}: {
-  accept: Record<string, string[]>;
-  hint: string;
-  filename: string;
-}) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
-  async function run() {
-    if (!files.length) return;
-    setBusy(true);
-    try {
-      const doc = await PDFDocument.create();
-      for (const file of files) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const isPng = file.type.includes("png") || file.name.toLowerCase().endsWith(".png");
-        const image = isPng ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-        const page = doc.addPage([image.width, image.height]);
-        page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
-      }
-      downloadBlob(await doc.save(), filename);
-      toast.success("PDF ready.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not build PDF.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="space-y-6">
-      <DropZone
-        onFiles={(newFiles) => setFiles((current) => [...current, ...newFiles])}
-        accept={accept}
-        hint={hint}
-      />
-      {files.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          {files.length} image{files.length > 1 ? "s" : ""} selected
-        </div>
-      )}
-      <div className="flex justify-end">
-        <Button variant="action" size="xl" onClick={run} disabled={!files.length || busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create PDF
-        </Button>
-      </div>
-    </div>
-  );
+  return <ImagesToPdfTool toolSlug="scan-to-pdf" accept={{"image/jpeg":[".jpg",".jpeg"],"image/png":[".png"],"image/webp":[".webp"]}} hint="Upload scan photos or camera images, arrange their order and choose a page size." />;
 }
 
 export function CropPdfTool() {
@@ -392,9 +335,10 @@ export function CropPdfTool() {
     try {
       const doc = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
       doc.getPages().forEach((page) => {
-        const { width, height } = page.getSize();
+        const { x,y,width,height } = page.getCropBox();
+        if(!Number.isFinite(margin)||margin<0)throw new Error("Enter a valid non-negative margin.");
         const m = Math.max(0, Math.min(margin, width / 3, height / 3));
-        page.setCropBox(m, m, width - m * 2, height - m * 2);
+        page.setCropBox(x+m,y+m,width-m*2,height-m*2);
       });
       downloadBlob(await doc.save(), `lazy-pdf-cropped-${file.name}`);
       toast.success("PDF cropped.");
@@ -750,19 +694,12 @@ export function UnlockPdfTool() {
     if (!file) return;
     setBusy(true);
     try {
-      const pdf = await loadPdf(file, password);
-      const doc = await PDFDocument.create();
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 2);
-        const png = new Uint8Array(await (await canvasToBlob(canvas, "image/png")).arrayBuffer());
-        const image = await doc.embedPng(png);
-        const page = doc.addPage([image.width, image.height]);
-        page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
-      }
-      downloadBlob(await doc.save(), `lazy-pdf-unlocked-${file.name}`);
+      publishResult(null);
+      const bytes=await unlockPdfPreservingContent(file,password);
+      downloadBlob(bytes,`lazy-pdf-unlocked-${file.name}`);
       toast.success("Unlocked copy ready.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unlock failed.");
+      toast.error("Could not unlock this PDF. Check the known password and try again with a supported PDF.");
     } finally {
       setBusy(false);
     }
@@ -771,12 +708,14 @@ export function UnlockPdfTool() {
     <div className="space-y-6">
       <SinglePdfPicker
         file={file}
-        onFile={setFile}
+        onFile={next=>{if(!busy){setFile(next);setPassword("");publishResult(null);}}}
         hint="Drop a PDF and enter its known password if prompted."
       />
       {file && (
         <Input
           type="password"
+          aria-label="Known PDF password"
+          disabled={busy}
           placeholder="Known password if required"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -997,24 +936,29 @@ export function OcrPdfTool() {
   async function run() {
     if (!file) return;
     setBusy(true);
+    let pdf:Awaited<ReturnType<typeof loadPdf>>|undefined;
+    let worker:Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>>|undefined;
     try {
-      const pdf = await loadPdf(file);
+      publishResult(null);
+      pdf = await loadPdf(file);
       setProgress({ current: 0, total: pdf.numPages });
-      const worker = await createWorker("eng");
+      const {createWorker}=await import("tesseract.js");
+      worker = await createWorker("eng");
       const out: string[] = [];
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 1.5);
-        const result = await worker.recognize(canvas);
-        out.push(`Page ${pageNumber}\n${result.data.text}`);
+        const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 3);
+        try {const result=await worker.recognize(canvas);out.push(`Page ${pageNumber}\n${result.data.text}`);}
+        finally{canvas.width=0;canvas.height=0;}
         setProgress({ current: pageNumber, total: pdf.numPages });
       }
-      await worker.terminate();
       const text = out.join("\n\n");
       downloadBlob(new Blob([text], { type: "text/plain" }), "lazy-pdf-ocr.txt", "text/plain");
       toast.success("OCR text ready.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "OCR failed.");
     } finally {
+      try{await worker?.terminate();}catch{/* best effort */}
+      await pdf?.destroy();
       setBusy(false);
       setProgress(null);
     }
@@ -1419,16 +1363,28 @@ export function PdfToPowerPointTool() {
   async function run() {
     if (!file) return;
     setBusy(true);
+    let pdf:Awaited<ReturnType<typeof loadPdf>>|undefined;
     try {
-      const pdf = await loadPdf(file);
+      publishResult(null);
+      pdf = await loadPdf(file);
       setProgress({ current: 0, total: pdf.numPages });
+      const {default:PptxGenJS}=await import("pptxgenjs");
       const pptx = new PptxGenJS();
-      pptx.layout = "LAYOUT_WIDE";
+      const first=(await pdf.getPage(1)).getViewport({scale:1});
+      if(!first.width||!first.height)throw new Error("Invalid page dimensions.");
+      const slideWidth=13.333*first.width/Math.max(first.width,first.height);
+      const slideHeight=13.333*first.height/Math.max(first.width,first.height);
+      pptx.defineLayout({name:"SOURCE_PAGE",width:slideWidth,height:slideHeight});
+      pptx.layout="SOURCE_PAGE";
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const canvas = await renderPdfPageToCanvas(pdf, pageNumber, 1.5);
-        const data = await blobToDataUrl(await canvasToBlob(canvas, "image/png"));
-        const slide = pptx.addSlide();
-        slide.addImage({ data, x: 0, y: 0, w: 13.333, h: 7.5 });
+        const scale=Math.min(slideWidth/canvas.width,slideHeight/canvas.height);
+        const w=canvas.width*scale,h=canvas.height*scale;
+        let data:string;
+        try{data=await blobToDataUrl(await canvasToBlob(canvas,"image/png"));}finally{canvas.width=0;canvas.height=0;}
+        const slide=pptx.addSlide();
+        slide.background={color:"FFFFFF"};
+        slide.addImage({data,x:(slideWidth-w)/2,y:(slideHeight-h)/2,w,h});
         setProgress({ current: pageNumber, total: pdf.numPages });
       }
       const blob = (await pptx.write({ outputType: "blob" })) as Blob;
@@ -1441,6 +1397,7 @@ export function PdfToPowerPointTool() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "PowerPoint export failed.");
     } finally {
+      await pdf?.destroy();
       setBusy(false);
       setProgress(null);
     }
@@ -1450,7 +1407,7 @@ export function PdfToPowerPointTool() {
       <SinglePdfPicker
         file={file}
         onFile={setFile}
-        hint="Drop a PDF to turn each page into a slide."
+        hint="Drop a PDF to turn each page into an image slide. Mixed page sizes are fitted without stretching."
       />
       {progress && (
         <ToolProgressBar current={progress.current} total={progress.total} label="Building slides" />
