@@ -21,6 +21,11 @@ import {
   MessageSquare,
   Minus,
   MoreHorizontal,
+  StickyNote,
+  Strikethrough,
+  CheckSquare,
+  CircleDot,
+  ChevronDown,
   MousePointer2,
   PenLine,
   PenTool,
@@ -39,6 +44,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   FONT_OPTIONS,
+  ROTATABLE_TYPES,
   resizeElementDimension,
   elementKeepsAspectRatio,
   type AnyElement,
@@ -240,11 +246,12 @@ function ToolButton({
     <button
       type="button"
       aria-label={label}
+      aria-pressed={active}
       title={label}
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1.5 sm:gap-1.5 sm:px-2",
+        "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-2",
         "text-xs font-medium transition-all duration-150",
         "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
         "dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
@@ -258,7 +265,7 @@ function ToolButton({
         {icon}
       </span>
 
-      <span className={compact ? "hidden lg:inline" : "inline text-[11px] sm:text-xs"}>
+      <span className={compact ? "hidden lg:inline" : "inline text-center text-[11px] leading-tight sm:text-xs"}>
         {label}
       </span>
     </button>
@@ -292,7 +299,7 @@ function SmallButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid h-8 w-8 shrink-0 place-items-center rounded-lg",
+        "grid h-10 w-10 shrink-0 place-items-center rounded-lg",
         "text-slate-500 transition-colors",
         "hover:bg-slate-100 hover:text-slate-900",
         "dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
@@ -363,7 +370,7 @@ function ColorButton({
     <label
       title={title}
       className={cn(
-        "relative grid h-8 w-8 shrink-0 cursor-pointer place-items-center",
+        "relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center",
         "overflow-hidden rounded-xl border border-slate-200 bg-white",
         "dark:border-slate-700 dark:bg-slate-900",
         disabled &&
@@ -377,6 +384,7 @@ function ColorButton({
 
       <input
         type="color"
+        aria-label={title}
         value={value}
         disabled={disabled}
         onChange={(event) =>
@@ -394,9 +402,10 @@ export function Toolbar(props: Props) {
 
   const [shapeOpen, setShapeOpen] =
     useState(false);
+  const [markupOpen,setMarkupOpen]=useState(false);
 
   useEffect(() => {
-    if (!moreOpen && !shapeOpen) {
+    if (!moreOpen && !shapeOpen && !markupOpen) {
       return;
     }
 
@@ -416,6 +425,7 @@ export function Toolbar(props: Props) {
 
       setMoreOpen(false);
       setShapeOpen(false);
+      setMarkupOpen(false);
     };
 
     document.addEventListener(
@@ -428,7 +438,7 @@ export function Toolbar(props: Props) {
         "pointerdown",
         onPointerDown,
       );
-  }, [moreOpen, shapeOpen]);
+  }, [moreOpen, shapeOpen, markupOpen]);
 
   const shapeTools: {
     tool: Tool;
@@ -546,7 +556,7 @@ export function Toolbar(props: Props) {
 
           <div className="h-6 w-px bg-slate-200 dark:bg-slate-800" />
 
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-red-600 text-[9px] font-black text-white">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-red-600 text-[9px] font-black text-white">
             PDF
           </div>
 
@@ -624,7 +634,7 @@ export function Toolbar(props: Props) {
               props.processing ||
               props.busy
             }
-            className="inline-flex h-9 items-center gap-2 rounded-xl bg-red-600 px-3.5 text-xs font-semibold text-white shadow-[0_8px_24px_-12px_rgba(220,38,38,0.95)] transition-colors hover:bg-red-700 disabled:pointer-events-none disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-3.5 text-xs font-semibold text-white shadow-[0_8px_24px_-12px_rgba(220,38,38,0.95)] transition-colors hover:bg-red-700 disabled:pointer-events-none disabled:opacity-60"
           >
             {props.processing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -726,288 +736,31 @@ export function Toolbar(props: Props) {
       {/* ======================================================
           MAIN TOOLBAR
       ====================================================== */}
-      <nav className="relative z-40 border-b border-slate-200/80 bg-white/95 px-3 py-1.5 shadow-sm  dark:border-slate-800/80 dark:bg-slate-950/95">
-        <div className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-1">
-          <ToolButton
-            icon={<MousePointer2 />}
-            label="Select"
-            active={toolIsActive(
-              "select",
-            )}
-            onClick={() =>
-              props.onSetActiveTool(
-                "select",
-              )
-            }
-          />
-
-          <ToolButton
-            icon={<Hand />}
-            label="Hand"
-            active={toolIsActive(
-              "hand",
-            )}
-            onClick={() =>
-              props.onSetActiveTool(
-                "hand",
-              )
-            }
-          />
-
-          <Divider />
-
-          <ToolButton
-            icon={<Type />}
-            label="Text"
-            active={
-              toolIsActive("text") ||
-              !!props.editingTextId
-            }
-            disabled={
-              props.annotateDisabled
-            }
-            onClick={() =>
-              props.onSetActiveTool(
-                "text",
-              )
-            }
-          />
-
-          <ToolButton
-            icon={<ImageIcon />}
-            label="Image"
-            active={toolIsActive(
-              "image",
-            )}
-            disabled={
-              props.annotateDisabled
-            }
-            onClick={
-              props.onOpenImage
-            }
-          />
-
-          <ToolButton
-            icon={<PenLine />}
-            label="Draw"
-            active={toolIsActive(
-              "draw",
-            )}
-            disabled={
-              props.annotateDisabled
-            }
-            onClick={() =>
-              props.onSetActiveTool(
-                "draw",
-              )
-            }
-          />
-
-          <ToolButton
-            icon={<Highlighter />}
-            label="Highlight"
-            active={toolIsActive(
-              "highlight",
-            )}
-            disabled={
-              props.annotateDisabled
-            }
-            onClick={() =>
-              props.onSetActiveTool(
-                "highlight",
-              )
-            }
-          />
-
-          {/* SHAPES */}
-          <div
-            className="relative shrink-0"
-            data-toolbar-popover
-          >
-            <ToolButton
-              icon={<Square />}
-              label="Shapes"
-              active={
-                shapeOpen ||
-                props.activeTool.startsWith(
-                  "shape-",
-                )
-              }
-              disabled={
-                props.annotateDisabled
-              }
-              onClick={() => {
-                setShapeOpen(
-                  (open) =>
-                    !open,
-                );
-                setMoreOpen(false);
-              }}
-            />
-
-            {shapeOpen && (
-              <div className="absolute right-0 top-12 z-[100] sm:left-0 sm:right-auto grid w-60 max-w-[85vw] grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-                {shapeTools.map(
-                  (shape) => (
-                    <button
-                      key={
-                        shape.tool
-                      }
-                      type="button"
-                      onClick={() => {
-                        props.onSetActiveShape(
-                          shape.tool,
-                        );
-                        props.onSetActiveTool(
-                          shape.tool,
-                        );
-                        setShapeOpen(
-                          false,
-                        );
-                      }}
-                      className="flex h-9 items-center gap-2 rounded-xl px-3 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                    >
-                      <span className="grid h-4 w-4 place-items-center [&>svg]:h-4 [&>svg]:w-4">
-                        {
-                          shape.icon
-                        }
-                      </span>
-
-                      {
-                        shape.label
-                      }
-                    </button>
-                  ),
-                )}
-              </div>
-            )}
-          </div>
-
-          <ToolButton
-            icon={<Eraser />}
-            label="Eraser"
-            active={toolIsActive(
-              "eraser",
-            )}
-            disabled={
-              props.annotateDisabled
-            }
-            onClick={() =>
-              props.onSetActiveTool(
-                "eraser",
-              )
-            }
-          />
-
-          <ToolButton
-            icon={<PenTool />}
-            label="Signature"
-            active={toolIsActive(
-              "signature",
-            )}
-            disabled={
-              props.annotateDisabled
-            }
-            onClick={
-              props.onOpenSignature
-            }
-          />
-
-          {/* MORE */}
-          <div
-            className="relative shrink-0"
-            data-toolbar-popover
-          >
-            <ToolButton
-              icon={<MoreHorizontal />}
-              label="More"
-              active={moreOpen}
-              disabled={
-                props.annotateDisabled
-              }
-              onClick={() => {
-                setMoreOpen(
-                  (open) =>
-                    !open,
-                );
-                setShapeOpen(false);
-              }}
-            />
-
-            {moreOpen && (
-              <div className="absolute left-0 top-11 z-[100] w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-                {[
-                  [
-                    "whiteout",
-                    "Whiteout",
-                  ],
-                  [
-                    "sticky",
-                    "Sticky note",
-                  ],
-                  [
-                    "field-text",
-                    "Text field",
-                  ],
-                  [
-                    "field-checkbox",
-                    "Checkbox",
-                  ],
-                  [
-                    "field-radio",
-                    "Radio button",
-                  ],
-                  [
-                    "field-dropdown",
-                    "Dropdown",
-                  ],
-                ].map(
-                  ([tool, label]) => (
-                    <button
-                      key={tool}
-                      type="button"
-                      onClick={() => {
-                        props.onSetActiveTool(
-                          tool as Tool,
-                        );
-                        setMoreOpen(
-                          false,
-                        );
-                      }}
-                      className="flex w-full items-center rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                    >
-                      {label}
-                    </button>
-                  ),
-                )}
-              </div>
-            )}
-          </div>
-
-          <Divider />
-
-          <ToolButton
-            icon={<Layers />}
-            label="Pages"
-            active={
-              props.showPagePanel
-            }
-            onClick={
-              props.onTogglePagePanel
-            }
-          />
-
-          <div className="ml-auto hidden shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 dark:border-slate-800 dark:bg-slate-900 md:flex">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Page
-            </span>
-
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-              {props.current + 1}/
-              {props.pages.length}
-            </span>
-          </div>
+      <nav aria-label="PDF editor tools" className="relative z-40 shrink-0 border-b border-slate-200 bg-white px-1.5 py-1 dark:border-slate-800 dark:bg-slate-950">
+        <div className="grid grid-cols-4 gap-0.5 min-[400px]:grid-cols-5 sm:grid-cols-6 lg:flex lg:flex-wrap lg:items-center lg:gap-1" data-testid="editor-tools">
+          <ToolButton icon={<MousePointer2/>} label="Select" active={toolIsActive("select")} onClick={()=>props.onSetActiveTool("select")}/>
+          <ToolButton icon={<Hand/>} label="Hand" active={toolIsActive("hand")} onClick={()=>props.onSetActiveTool("hand")}/>
+          <ToolButton icon={<Type/>} label="Text" active={toolIsActive("text")||!!props.editingTextId} disabled={props.annotateDisabled} onClick={()=>props.onSetActiveTool("text")}/>
+          <ToolButton icon={<ImageIcon/>} label="Image" active={toolIsActive("image")} disabled={props.annotateDisabled} onClick={props.onOpenImage}/>
+          <ToolButton icon={<PenLine/>} label="Draw" active={toolIsActive("draw")} disabled={props.annotateDisabled} onClick={()=>props.onSetActiveTool("draw")}/>
+          <ToolButton icon={<Highlighter/>} label="Highlight" active={toolIsActive("highlight")} disabled={props.annotateDisabled} onClick={()=>props.onSetActiveTool("highlight")}/>
+          <div data-toolbar-popover className="contents"><ToolButton icon={<Underline/>} label="Markup" active={markupOpen||["underline","strikeout","squiggly"].includes(props.activeTool)} disabled={props.annotateDisabled} onClick={()=>{setMarkupOpen(!markupOpen);setShapeOpen(false);setMoreOpen(false);}}/></div>
+          <div data-toolbar-popover className="contents"><ToolButton icon={<Square/>} label="Shapes" active={shapeOpen||props.activeTool.startsWith("shape-")} disabled={props.annotateDisabled} onClick={()=>{setShapeOpen(!shapeOpen);setMarkupOpen(false);setMoreOpen(false);}}/></div>
+          <ToolButton icon={<StickyNote/>} label="Sticky note" active={toolIsActive("sticky")} disabled={props.annotateDisabled} onClick={()=>props.onSetActiveTool("sticky")}/>
+          <ToolButton icon={<PenTool/>} label="Signature" active={toolIsActive("signature")} disabled={props.annotateDisabled} onClick={props.onOpenSignature}/>
+          <ToolButton icon={<Eraser/>} label="Eraser" active={toolIsActive("eraser")} disabled={props.annotateDisabled} onClick={()=>props.onSetActiveTool("eraser")}/>
+          <ToolButton icon={<Square/>} label="Whiteout" active={toolIsActive("whiteout")} disabled={props.annotateDisabled} onClick={()=>props.onSetActiveTool("whiteout")}/>
+          <div data-toolbar-popover className="contents"><ToolButton icon={<CheckSquare/>} label="Form fields" active={moreOpen||props.activeTool.startsWith("field-")} disabled={props.annotateDisabled} onClick={()=>{setMoreOpen(!moreOpen);setShapeOpen(false);setMarkupOpen(false);}}/></div>
+          <ToolButton icon={<Layers/>} label="Pages" active={props.showPagePanel} onClick={props.onTogglePagePanel}/>
+          <span className="ml-auto hidden text-xs text-slate-500 lg:inline">Page {props.current+1}/{props.pages.length}</span>
         </div>
+        {(shapeOpen||moreOpen||markupOpen)&&<div data-toolbar-popover className="mt-1 max-h-[22dvh] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:flex lg:flex-wrap">
+            {shapeOpen&&shapeTools.map(shape=><ToolButton key={shape.tool} icon={shape.icon} label={shape.label} active={toolIsActive(shape.tool)} onClick={()=>{props.onSetActiveShape(shape.tool);props.onSetActiveTool(shape.tool);setShapeOpen(false);}}/>)}
+            {markupOpen&&([{tool:"underline",label:"Underline",icon:<Underline/>},{tool:"strikeout",label:"Strikeout",icon:<Strikethrough/>},{tool:"squiggly",label:"Squiggly underline",icon:<span>﹏</span>}] as {tool:Tool;label:string;icon:ReactNode}[]).map(item=><ToolButton key={item.tool} icon={item.icon} label={item.label} active={toolIsActive(item.tool)} onClick={()=>{props.onSetActiveTool(item.tool);setMarkupOpen(false);}}/>)}
+            {moreOpen&&([{tool:"field-text",label:"Text field",icon:<Type/>},{tool:"field-checkbox",label:"Checkbox",icon:<CheckSquare/>},{tool:"field-radio",label:"Radio button",icon:<CircleDot/>},{tool:"field-dropdown",label:"Dropdown",icon:<ChevronDown/>}] as {tool:Tool;label:string;icon:ReactNode}[]).map(item=><ToolButton key={item.tool} icon={item.icon} label={item.label} active={toolIsActive(item.tool)} onClick={()=>{props.onSetActiveTool(item.tool);setMoreOpen(false);}}/>)}
+          </div>
+        </div>}
       </nav>
 
       {/* ======================================================
@@ -1019,12 +772,12 @@ export function Toolbar(props: Props) {
         props.activeTool ===
           "eraser" ||
         props.activeTool ===
-          "highlight" ||
+          "highlight" || ["underline","strikeout","squiggly"].includes(props.activeTool) ||
         props.activeTool.startsWith(
           "shape-",
         )) && (
         <div className="relative z-30 shrink-0 border-b border-slate-200/80 bg-slate-50/95 px-3 py-1.5 dark:border-slate-800/80 dark:bg-slate-900/95">
-          <div className="mx-auto flex max-w-[1200px] min-h-10 flex-wrap items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+          <div className="mx-auto flex max-w-[1200px] min-h-10 flex-nowrap overflow-x-auto items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
             {/* DRAW */}
             {props.activeTool ===
               "draw" && (
@@ -1125,8 +878,7 @@ export function Toolbar(props: Props) {
             )}
 
             {/* HIGHLIGHT */}
-            {props.activeTool ===
-              "highlight" && (
+            {["highlight","underline","strikeout","squiggly"].includes(props.activeTool) && (
               <>
                 <span className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   Highlight
@@ -1211,71 +963,27 @@ export function Toolbar(props: Props) {
                   }
                 />
 
-                <NumberField
-                  label="W"
-                  value={Number(single.width.toFixed(1))}
-                  min={1}
-                  max={14400}
-                  onChange={width => props.onUpdateElement(single.id, resizeElementDimension(single, "width", width))}
-                />
-                <NumberField
-                  label="H"
-                  value={Number(single.height.toFixed(1))}
-                  min={1}
-                  max={14400}
-                  onChange={height => props.onUpdateElement(single.id, resizeElementDimension(single, "height", height))}
-                />
-                {elementKeepsAspectRatio(single) && <span className="shrink-0 text-[10px] font-medium text-slate-500 dark:text-slate-400" title="Width and height scale together">Ratio locked</span>}
-
-                <NumberField
-                  label="O"
-                  value={
-                    Math.round(
-                      single.opacity *
-                        100,
-                    )
-                  }
-                  min={0}
-                  max={100}
-                  width="w-12"
-                  onChange={(
-                    opacity,
-                  ) =>
-                    props.onUpdateElement(
-                      single.id,
-                      {
-                        opacity:
-                          Math.max(
-                            0,
-                            Math.min(
-                              1,
-                              (opacity ||
-                                0) / 100,
-                            ),
-                          ),
-                      },
-                    )
-                  }
-                />
-
-                <SmallButton
-                  icon={
-                    <RotateCw />
-                  }
-                  title="Rotate 15°"
-                  onClick={() =>
-                    props.onUpdateElement(
-                      single.id,
-                      {
-                        rotation:
-                          (single.rotation +
-                            15) %
-                          360,
-                      },
-                    )
-                  }
-                />
-
+                <NumberField label="Stroke" value={props.shapeDefaults.strokeWidth} min={1} max={40} onChange={strokeWidth=>props.setShapeDefaults({...props.shapeDefaults,strokeWidth:Math.max(1,Math.min(40,strokeWidth||1))})}/>
+                <ColorButton title="Shape fill color" value={props.shapeDefaults.fill??"#ffffff"} onChange={fill=>props.setShapeDefaults({...props.shapeDefaults,fill})}/>
+                <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={props.shapeDefaults.fill===null} onChange={e=>props.setShapeDefaults({...props.shapeDefaults,fill:e.target.checked?null:"#ffffff"})}/>No fill</label>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {hasSelection&&props.activeTool==="select"&&<section aria-label="Selected annotation settings" className="shrink-0 border-b border-slate-200 bg-slate-50 px-2 py-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex min-h-11 items-center gap-1 overflow-x-auto">
+          <span className="shrink-0 text-xs font-semibold text-slate-600 dark:text-slate-300">{single?.type==="sticky"?"Sticky note":props.selectedElements.length+" selected"}</span>
+          <SmallButton icon={<Copy/>} title="Duplicate annotation" onClick={props.onDuplicate}/>
+          <SmallButton icon={<Trash2/>} title="Delete annotation" onClick={props.onDelete}/>
+          {single?.type==="sticky"&&<><span className="shrink-0 text-xs text-slate-600 dark:text-slate-300">Drag the note's Move handle</span><ColorButton title="Note color" value={single.color} onChange={color=>props.onUpdateElement(single.id,{color})}/></>}
+          {multi&&<><SmallButton icon={<AlignLeft/>} title="Align selected left" onClick={()=>props.onAlign("left")}/><SmallButton icon={<AlignCenter/>} title="Align selected center" onClick={()=>props.onAlign("center")}/><SmallButton icon={<AlignRight/>} title="Align selected right" onClick={()=>props.onAlign("right")}/><SmallButton icon={<AlignHorizontalDistributeCenter/>} title="Distribute horizontally" onClick={()=>props.onDistribute("horizontal")}/></>}
+          {single&&<>
+            <NumberField label="W" value={Number(single.width.toFixed(1))} min={1} max={14400} onChange={width=>props.onUpdateElement(single.id,resizeElementDimension(single,"width",width))}/>
+            <NumberField label="H" value={Number(single.height.toFixed(1))} min={1} max={14400} onChange={height=>props.onUpdateElement(single.id,resizeElementDimension(single,"height",height))}/>
+            {elementKeepsAspectRatio(single)&&<span className="shrink-0 text-xs">Ratio locked</span>}
+            <NumberField label="Opacity %" value={Math.round(single.opacity*100)} min={0} max={100} width="w-12" onChange={opacity=>props.onUpdateElement(single.id,{opacity:Math.max(0,Math.min(1,opacity/100))})}/>
+            {ROTATABLE_TYPES.has(single.type)&&<SmallButton icon={<RotateCw/>} title="Rotate 15°" onClick={()=>props.onUpdateElement(single.id,{rotation:(single.rotation+15)%360})}/>}
                 <Divider />
 
                 {selectedText && (
@@ -1639,9 +1347,10 @@ export function Toolbar(props: Props) {
                 </div>
               </>
             )}
-          </div>
         </div>
-      )}
+      </section>}
+
+
 
       {/* ======================================================
           PAGE PANEL
@@ -1720,7 +1429,7 @@ export function Toolbar(props: Props) {
                               1,
                           )
                         }
-                        className="rounded p-1 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
+                        className="rounded p-2 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
                       >
                         <ArrowUp className="h-3 w-3" />
                       </button>
@@ -1741,7 +1450,7 @@ export function Toolbar(props: Props) {
                               1,
                           )
                         }
-                        className="rounded p-1 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
+                        className="rounded p-2 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
                       >
                         <ArrowDown className="h-3 w-3" />
                       </button>
@@ -1755,7 +1464,7 @@ export function Toolbar(props: Props) {
                             90,
                           )
                         }
-                        className="rounded p-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="rounded p-2 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
                       >
                         <RotateCw className="h-3 w-3" />
                       </button>
@@ -1768,7 +1477,7 @@ export function Toolbar(props: Props) {
                             index,
                           )
                         }
-                        className="rounded p-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="rounded p-2 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
                       >
                         <Copy className="h-3 w-3" />
                       </button>
@@ -1781,7 +1490,7 @@ export function Toolbar(props: Props) {
                             index,
                           )
                         }
-                        className="rounded p-1 text-red-500 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
+                        className="rounded p-2 text-red-500 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

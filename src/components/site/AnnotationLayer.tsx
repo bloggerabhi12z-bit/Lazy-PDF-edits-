@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Check } from "lucide-react";
+import { Check, GripHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   makeId,
@@ -1351,10 +1351,10 @@ export function AnnotationLayer(
             pageId:
               props.pageId,
             type: "sticky",
-            x: point.x,
-            y: point.y,
-            width: 140,
-            height: 100,
+            x: Math.max(0,Math.min(point.x,pageW-Math.min(140,pageW))),
+            y: Math.max(0,Math.min(point.y,pageH-Math.min(100,pageH))),
+            width: Math.min(140,pageW),
+            height: Math.min(100,pageH),
             opacity: 1,
             rotation: 0,
             color: "#FEF08A",
@@ -2014,7 +2014,7 @@ export function AnnotationLayer(
             {
               position:
                 "absolute",
-              touchAction: props.activeTool === "select" ? "none" : undefined,
+              touchAction: props.activeTool === "select" && element.type !== "sticky" ? "none" : undefined,
               cursor: props.activeTool === "select" ? "grab" : undefined,
               left:
                 screenRect.left,
@@ -2816,70 +2816,13 @@ export function AnnotationLayer(
             element.type ===
             "sticky"
           ) {
-            const sticky =
-              element as StickyElement;
-
-            body = (
-              <div
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  background:
-                    sticky.color,
-                  border:
-                    "1px solid rgba(0,0,0,0.15)",
-                  borderRadius: 4,
-                  boxShadow:
-                    "0 2px 6px rgba(0,0,0,0.15)",
-                  padding:
-                    4 *
-                    props.scale,
-                  overflow:
-                    "hidden",
-                }}
-              >
-                <textarea
-                  value={
-                    sticky.note
-                  }
-                  onChange={(
-                    changeEvent,
-                  ) =>
-                    props.onUpdateElement(
-                      element.id,
-                      {
-                        note:
-                          changeEvent
-                            .target
-                            .value,
-                      },
-                    )
-                  }
-                  onPointerDown={(
-                    pointerEvent,
-                  ) =>
-                    pointerEvent.stopPropagation()
-                  }
-                  placeholder="Note…"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    background:
-                      "transparent",
-                    border: "none",
-                    outline:
-                      "none",
-                    resize: "none",
-                    fontSize:
-                      11 *
-                      Math.max(
-                        1,
-                        props.scale,
-                      ),
-                    color:
-                      "#3F3300",
-                  }}
-                />
+            const sticky=element as StickyElement;
+            body=(
+              <div className="flex h-full w-full flex-col overflow-hidden rounded border border-black/15 shadow-sm" style={{background:sticky.color}}>
+                <button type="button" aria-label="Move sticky note" title="Drag to move the note" disabled={props.activeTool!=="select"} className="flex h-7 min-h-6 w-full shrink-0 cursor-grab items-center justify-center gap-1 border-b border-black/15 bg-black/5 px-1 text-[10px] font-semibold text-[#3f3300] active:cursor-grabbing" style={{touchAction:"none"}} onPointerDown={event=>startMove(event,rawElement)}>
+                  <GripHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="truncate">Move</span>
+                </button>
+                <textarea aria-label="Sticky note text" value={sticky.note} readOnly={props.activeTool!=="select"} onFocus={()=>props.onSetSelectedIds(new Set([element.id]))} onPointerDown={event=>{if(props.activeTool==="select"){event.stopPropagation();props.onSetSelectedIds(new Set([element.id]));}}} onChange={event=>props.onUpdateElement(element.id,{note:event.target.value})} placeholder="Write a note…" className="min-h-0 w-full flex-1 resize-none select-text overflow-y-auto bg-transparent p-1 text-[#3f3300] outline-none" style={{fontSize:Math.max(12,11*props.scale),touchAction:"pan-y"}}/>
               </div>
             );
           } else if (
