@@ -273,6 +273,75 @@ function findPageLayerAtPoint(
   return nearest;
 }
 
+// Geometry helpers for the star preview and partial freehand-stroke eraser.
+function starSvgPoints(cx: number, cy: number, outer: number, inner: number): string {
+  return Array.from({ length: 10 }, (_, i) => {
+    const angle = -Math.PI / 2 + i * Math.PI / 5;
+    const radius = i % 2 === 0 ? outer : inner;
+    return `${cx + Math.cos(angle) * radius},${cy + Math.sin(angle) * radius}`;
+  }).join(" ");
+}
+
+type InkPoint = { x: number; y: number };
+function eraseFromDrawElements(point: InkPoint, radius: number, draws: DrawElement[]) {
+  const toRemove: string[] = [];
+  const toAdd: DrawElement[] = [];
+  for (const draw of draws) {
+    if (draw.locked || !draw.points.length) continue;
+    // Transform the eraser into the rotated stroke's local space.
+    const angle = draw.rotation * Math.PI / 180;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const cx = draw.width / 2, cy = draw.height / 2;
+    const dx = point.x - draw.x - cx, dy = point.y - draw.y - cy;
+    const center = { x: cx + dx * cos + dy * sin, y: cy - dx * sin + dy * cos };
+    const r = Math.max(0, radius) + draw.strokeWidth / 2;
+    const inside = (p: InkPoint) => Math.hypot(p.x - center.x, p.y - center.y) < r;
+    if (draw.points.length === 1) {
+      if (inside(draw.points[0])) toRemove.push(draw.id);
+      continue;
+    }
+    const pieces: InkPoint[][] = [];
+    let current: InkPoint[] = [];
+    let changed = false;
+    const flush = () => { if (current.length > 1) pieces.push(current); current = []; };
+    const append = (p: InkPoint) => {
+      const last = current[current.length - 1];
+      if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 1e-6) current.push(p);
+    };
+    for (let i = 1; i < draw.points.length; i++) {
+      const a = draw.points[i - 1], b = draw.points[i];
+      const vx = b.x - a.x, vy = b.y - a.y;
+      const ox = a.x - center.x, oy = a.y - center.y;
+      const A = vx * vx + vy * vy;
+      if (A < 1e-12) { if (inside(a)) { changed = true; flush(); } else append(a); continue; }
+      const B = 2 * (ox * vx + oy * vy);
+      const C = ox * ox + oy * oy - r * r;
+      const disc = B * B - 4 * A * C;
+      const cuts = [0, 1];
+      if (disc > 0) {
+        const d = Math.sqrt(disc);
+        for (const t of [(-B - d) / (2 * A), (-B + d) / (2 * A)]) {
+          if (t > 0 && t < 1) cuts.push(t);
+        }
+      }
+      cuts.sort((x, y) => x - y);
+      const at = (t: number) => ({ x: a.x + vx * t, y: a.y + vy * t });
+      for (let j = 1; j < cuts.length; j++) {
+        const lo = cuts[j - 1], hi = cuts[j];
+        if (inside(at((lo + hi) / 2))) { changed = true; flush(); }
+        else { append(at(lo)); append(at(hi)); }
+      }
+    }
+    flush();
+    if (changed) {
+      toRemove.push(draw.id);
+      // Keep the original local coordinate frame, including rotation pivot.
+      for (const points of pieces) toAdd.push({ ...draw, id: makeId("draw"), points });
+    }
+  }
+  return { toRemove, toAdd };
+}
+
 export function AnnotationLayer(
   props: {
     pageId: string;
