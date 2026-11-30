@@ -31,13 +31,17 @@ function SinglePdfPicker({
   file,
   onFile,
   hint,
+  onPageCount,
 }: {
   file: File | null;
   onFile: (file: File | null) => void;
   hint?: string;
+  onPageCount?: (count: number | undefined) => void;
 }) {
   const [thumbnailUrl, setThumbnailUrl] = useState<string | undefined>();
   const [pageCount, setPageCount] = useState<number | undefined>();
+
+  useEffect(() => { onPageCount?.(pageCount); }, [pageCount, onPageCount]);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +64,7 @@ function SinglePdfPicker({
         if (!pdf) return;
         try {
           if (cancelled) return;
+          setPageCount(pdf.numPages);
           const canvas = await renderPdfPageToCanvas(pdf, 1, 0.4);
           let blob: Blob;
           try { blob = await canvasToBlob(canvas, "image/jpeg", 0.7); } finally { canvas.width = 0; canvas.height = 0; }
@@ -279,24 +284,26 @@ async function renderPdfToImageZip(
   password?: string,
   onProgress?: (current: number, total: number) => void,
   dpi = 144,
-  single = false,
+  selectedPage: number | null = null,
 ) {
   const pdf = await loadPdf(file, password);
   const zip = new JSZip();
   const mime = type === "jpg" ? "image/jpeg" : "image/png";
   try {
   if (!pdf.numPages) throw new Error("PDF contains no pages.");
-  if(single && pdf.numPages !== 1) throw new Error("Single image output requires a one-page PDF. Choose ZIP for multiple pages.");
-  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+  if (selectedPage !== null && (!Number.isInteger(selectedPage) || selectedPage < 1 || selectedPage > pdf.numPages)) throw new Error("Choose a page between 1 and " + pdf.numPages + ".");
+  const first = selectedPage ?? 1;
+  const last = selectedPage ?? pdf.numPages;
+  for (let pageNumber = first; pageNumber <= last; pageNumber += 1) {
     const canvas = await renderPdfPageToCanvas(pdf, pageNumber, dpi / 72);
     let blob: Blob;
     try { blob = await canvasToBlob(canvas, mime, type === "jpg" ? 0.98 : undefined); } finally { canvas.width = 0; canvas.height = 0; }
     if (!blob.size || blob.type !== mime) throw new Error("Image encoding failed on page " + pageNumber);
-    if(single) return blob;
+    if (selectedPage !== null) { onProgress?.(1, 1); return blob; }
     zip.file(`page-${String(pageNumber).padStart(3, "0")}.${type}`, blob);
     onProgress?.(pageNumber, pdf.numPages);
   }
-  return await zip.generateAsync({ type: "blob" });
+  return await zip.generateAsync({ type: "blob", mimeType: "application/zip" });
   } finally { await pdf.destroy().catch(() => {}); }
 }
 
@@ -307,21 +314,26 @@ export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
   const [busy, setBusy] = useState(false);
   const [dpi,setDpi] = useState(144);
   const [single,setSingle] = useState(false);
+  const [pageCount,setPageCount] = useState<number | undefined>();
+  const [pageNumber,setPageNumber] = useState("1");
+  const requestedPage = Number(pageNumber);
+  const invalidPage = single && (!pageNumber.trim() || !Number.isInteger(requestedPage) || requestedPage < 1 || (pageCount !== undefined && requestedPage > pageCount));
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   async function run() {
     if (!file || busy) return;
+    if (invalidPage) return;
     const slug = "pdf-to-" + type;
     setBusy(true); publishResult(null); trackToolEvent("tool_started", slug);
     setProgress({ current: 0, total: 1 });
     try {
       const zip = await renderPdfToImageZip(file, type, password, (current, total) =>
         setProgress({ current, total }),
-        dpi, single,
+        dpi, single ? requestedPage : null,
       );
       if (!active.current) return;
-      downloadBlob(zip, single ? `lazy-pdf-page.${type}` : `lazy-pdf-${type}-pages.zip`, single ? (type==="jpg"?"image/jpeg":"image/png") : "application/zip");
+      downloadBlob(zip, single ? `lazy-pdf-page-${String(requestedPage).padStart(3,"0")}.${type}` : `lazy-pdf-${type}-pages.zip`, single ? (type==="jpg"?"image/jpeg":"image/png") : "application/zip");
       trackToolEvent("tool_completed", slug);
       toast.success(`${type.toUpperCase()} pages ready.`);
     } catch (error) {
@@ -336,24 +348,26 @@ export function PdfToImagesTool({ type }: { type: "jpg" | "png" }) {
     <div className="space-y-6">
       <SinglePdfPicker
         file={file}
-        onFile={next => { if (!busy) { setFile(next); setPassword(""); publishResult(null); } }}
+        onFile={next => { if (!busy) { setFile(next); setPassword(""); setPageCount(undefined); setPageNumber("1"); publishResult(null); } }}
+        onPageCount={setPageCount}
         hint={`Drop a PDF to render every page as ${type.toUpperCase()}.`}
       />
       {file && (
         <Input
           type="password"
           placeholder="Password if needed"
+          aria-label="PDF password if needed"
           disabled={busy}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
       )}
-      <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Target resolution<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={dpi} disabled={busy} onChange={e=>{setDpi(Number(e.target.value));publishResult(null);}}><option value={96}>96 DPI — smaller files</option><option value={144}>144 DPI — standard</option><option value={216}>216 DPI — high detail</option><option value={300}>300 DPI — print quality</option></select></label><label className="text-sm font-medium">Download format<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={single?"single":"zip"} disabled={busy} onChange={e=>{setSingle(e.target.value==="single");publishResult(null);}}><option value="zip">ZIP — every page</option><option value="single">Single image — one-page PDF</option></select></label><p className="text-xs text-muted-foreground sm:col-span-2">Large pages may be rendered below the requested resolution to protect device memory. JPEG uses lossy encoding.</p></div>
+      <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Target resolution<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={dpi} disabled={busy} onChange={e=>{setDpi(Number(e.target.value));publishResult(null);}}><option value={96}>96 DPI — smaller files</option><option value={144}>144 DPI — standard</option><option value={216}>216 DPI — high detail</option><option value={300}>300 DPI — print quality</option></select></label><label className="text-sm font-medium">Download format<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={single?"single":"zip"} disabled={busy} onChange={e=>{setSingle(e.target.value==="single");publishResult(null);}}><option value="zip">All pages — ZIP and individual images</option><option value="single">Single image — choose a page</option></select></label>{single && <div className="space-y-1 sm:col-span-2"><Label htmlFor="image-page-number">Page to convert</Label>{pageCount !== undefined && pageCount <= 500 && pageCount > 0 ? <select id="image-page-number" className="block w-full rounded-lg border border-border bg-background p-2 text-sm" value={pageNumber} disabled={busy} onChange={e=>{setPageNumber(e.target.value);publishResult(null);}}>{Array.from({length:pageCount},(_,i)=><option key={i+1} value={i+1}>Page {i+1} of {pageCount}</option>)}</select>:<Input id="image-page-number" type="number" min={1} max={pageCount} step={1} value={pageNumber} disabled={busy} onChange={e=>{setPageNumber(e.target.value);publishResult(null);}}/>}<p className="text-xs text-muted-foreground">Only this page will be exported. To convert all pages, select the all-pages option.</p>{invalidPage&&<p role="alert" className="text-sm text-destructive">Enter a valid page number.</p>}</div> }<p className="text-xs text-muted-foreground sm:col-span-2">Large pages may be rendered below the requested resolution to protect device memory. JPEG uses lossy encoding.</p></div>
       {progress && (
         <ToolProgressBar current={progress.current} total={progress.total} label="Rendering pages" />
       )}
       <div className="flex justify-stretch sm:justify-end">
-        <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy}>
+        <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy || invalidPage}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy && localized.processing ? localized.processing : localized.action ?? ("Convert to " + type.toUpperCase())}
         </Button>
       </div>

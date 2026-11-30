@@ -210,3 +210,30 @@ for(const type of ["jpg","png"] as const){
     await expect(page.getByText(/destroy is not a function/i)).toHaveCount(0);
   });
 }
+
+
+for(const type of ["jpg","png"] as const){
+  test("PDF to "+type+" converts selected page from a multi-page PDF", async({page})=>{
+    await openTool(page,"pdf-to-"+type);
+    await selectPdf(page,await fixture([[300,400],[500,300]]));
+    await page.getByLabel("Download format").selectOption("single");
+    const selector=page.getByLabel("Page to convert");
+    await expect(selector.locator("option")).toHaveCount(2);
+    await selector.selectOption("2");
+    await page.getByRole("button",{name:"Convert to "+type.toUpperCase(),exact:true}).click();
+    await expect(page.locator('a[download="lazy-pdf-page-002.'+type+'"]').first()).toBeAttached({timeout:120000});
+    const bytes=await output(page);
+    expect(bytes.subarray(0,type==="jpg"?2:8).toString("hex")).toBe(type==="jpg"?"ffd8":"89504e470d0a1a0a");
+    const dimensions=await page.evaluate(async (url)=>{const image=await createImageBitmap(await (await fetch(url)).blob());const size=[image.width,image.height];image.close();return size;},await page.locator('a[download="lazy-pdf-page-002.'+type+'"]').first().getAttribute("href") as string);
+    expect(dimensions).toEqual([1000,600]);
+  });
+}
+test("image ZIP result previews and downloads each page",async({page})=>{
+  await openTool(page,"pdf-to-jpg");
+  await selectPdf(page,await fixture([[300,400],[500,300]]));
+  await page.getByRole("button",{name:"Convert to JPG",exact:true}).click();
+  await expect(page.getByAltText("Converted page 1")).toBeVisible({timeout:120000});
+  await page.getByLabel("Preview page").selectOption("1");
+  await expect(page.getByRole("link",{name:"Download this image"})).toHaveAttribute("download","page-002.jpg");
+  await expect(page.locator('a[download="lazy-pdf-jpg-pages.zip"]').first()).toBeAttached();
+});

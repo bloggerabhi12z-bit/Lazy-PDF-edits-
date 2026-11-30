@@ -50,7 +50,7 @@ export function ResultPreview() {
           </div>
 
           <div className="border-b border-border px-4 py-3 sm:hidden">
-            <Button asChild size="lg" className="w-full"><a href={result.url} download={result.name}><Download className="mr-2 h-5 w-5" />{localized.download ?? "Download file"}</a></Button>
+            <Button asChild size="lg" className="w-full"><a href={result.url} download={result.name}><Download className="mr-2 h-5 w-5" />{result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}</a></Button>
           </div>
           {/* Body */}
           <div className="grid w-full max-w-full grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -62,6 +62,8 @@ export function ResultPreview() {
                 <div className="grid min-h-[220px] w-full max-w-full place-items-center rounded-xl bg-white p-4 shadow-inner sm:min-h-[300px] sm:p-5">
                   <img src={result.url} alt={result.name} className="max-h-[60vh] w-full max-w-full object-contain sm:max-h-[420px]" />
                 </div>
+              ) : result.mime === "application/zip" && /^lazy-pdf-(jpg|png)-pages\.zip$/.test(result.name) ? (
+                <ImageArchivePreview key={result.url} url={result.url} />
               ) : result.mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? (
                 <DocxPreview url={result.url} />
               ) : result.mime.startsWith("text/") ? (
@@ -101,7 +103,7 @@ export function ResultPreview() {
               <Button asChild size="lg" className="hidden w-full sm:flex">
                 <a href={result.url} download={result.name}>
                   <Download className="mr-2 h-5 w-5" />
-                  {localized.download ?? "Download file"}
+                  {result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}
                 </a>
               </Button>
             </aside>
@@ -117,12 +119,63 @@ export function ResultPreview() {
             <Button asChild size="lg" className="w-full">
               <a href={result.url} download={result.name}>
                 <Download className="mr-2 h-5 w-5" />
-                {localized.download ?? "Download file"}
+                {result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}
               </a>
             </Button>
           </div>
         </section>
   );
+}
+
+// Only used for our own generated image archives, never arbitrary uploaded ZIPs.
+function ImageArchivePreview({url}:{url:string}) {
+  const [archive,setArchive]=useState<Awaited<ReturnType<typeof import("jszip")["default"]["loadAsync"]>> | null>(null);
+  const [names,setNames]=useState<string[]>([]);
+  const [selected,setSelected]=useState(0);
+  const [image,setImage]=useState<{url:string;name:string;size:number}|null>(null);
+  const [failed,setFailed]=useState(false);
+  const [loading,setLoading]=useState(true);
+  useEffect(()=>{
+    let active=true;
+    (async()=>{
+      try {
+        const {default:JSZip}=await import("jszip");
+        const response=await fetch(url);
+        if(!response.ok)throw new Error("Archive unavailable");
+        const zip=await JSZip.loadAsync(await response.arrayBuffer());
+        const files=Object.keys(zip.files).filter(name=>/^page-\d+\.(jpg|png)$/.test(name)&&!zip.files[name].dir).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+        if(!files.length)throw new Error("No page images");
+        if(active){setNames(files);setArchive(zip);}
+      }catch{if(active){setFailed(true);setLoading(false);}}
+    })();
+    return()=>{active=false;};
+  },[url]);
+  useEffect(()=>{
+    if(!archive||!names[selected])return;
+    let active=true;
+    let objectUrl:string|undefined;
+    setLoading(true);setFailed(false);setImage(null);
+    const name=names[selected];
+    (async()=>{
+      try{
+        const bytes=await archive.file(name)!.async("arraybuffer");
+        if(!active)return;
+        const blob=new Blob([bytes],{type:name.endsWith(".jpg")?"image/jpeg":"image/png"});
+        objectUrl=URL.createObjectURL(blob);
+        setImage({url:objectUrl,name,size:blob.size});
+      }catch{if(active)setFailed(true);}
+      finally{if(active)setLoading(false);}
+    })();
+    return()=>{active=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
+  },[archive,names,selected]);
+  return <div className="space-y-3 rounded-xl bg-card p-3">
+    <p className="font-semibold">Converted images {names.length>0&&"("+names.length+")"}</p>
+    <p className="text-xs text-muted-foreground">Preview and download each page separately, or download the ZIP to save every image at once.</p>
+    {names.length>0&&<div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous</Button><label className="min-w-0 flex-1"><span className="sr-only">Preview page</span><select className="w-full rounded-lg border border-border bg-background p-2 text-sm" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{names.map((name,i)=><option key={name} value={i}>Page {i+1} of {names.length}</option>)}</select></label><Button type="button" variant="outline" size="sm" disabled={selected===names.length-1} onClick={()=>setSelected(i=>i+1)}>Next</Button></div>}
+    {loading&&<p role="status" className="py-8 text-center text-sm text-muted-foreground">Preparing image preview…</p>}
+    {failed&&<p role="status" className="text-sm text-muted-foreground">Image preview is unavailable. You can still download all images in the ZIP.</p>}
+    {!loading&&!failed&&image&&<><div className="grid min-h-[160px] place-items-center rounded-lg bg-white p-2"><img src={image.url} alt={"Converted page "+(selected+1)} className="max-h-[55vh] w-full object-contain"/></div><p className="break-all text-xs text-muted-foreground">{image.name} · {formatBytes(image.size)}</p><Button asChild variant="outline" className="w-full"><a href={image.url} download={image.name}><Download className="mr-2 h-4 w-4"/>Download this image</a></Button></>}
+  </div>;
 }
 
 function TextPreview({ url }: { url: string }) {
