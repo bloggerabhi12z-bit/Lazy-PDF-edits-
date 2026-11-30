@@ -384,15 +384,33 @@ Small businesses process a massive amount of paperwork. Using LazyPDF bridges th
   },
   {
     slug: "how-to-rotate-pdf-pages-permanently",
-    title: "How to Permanently Rotate PDF Pages",
-    excerpt: "Fix upside-down scans and landscape pages that are stuck in portrait mode. Save the rotation permanently.",
+    title: "How to Rotate PDF Pages Permanently Online for Free",
+    excerpt: "Fix sideways or upside-down PDF scans by saving a permanent page rotation. Learn the difference between rotating the view and saving a corrected PDF.",
     category: "tutorials",
     tags: ["rotate pdf", "fix scans", "formatting"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-08-15",
-    content: `## The temporary rotation trick
+    updatedAt: "2026-12-01",
+    content: `If a PDF opens sideways, rotating the view in a reader may only change how it appears on your screen. To share a corrected document, save the page rotation in a new PDF.
 
-Rotating a page in your PDF reader is temporary. To permanently change the orientation so they open correctly for everyone, use our [Rotate PDF](/rotate-pdf) tool. The new file has its orientation hardcoded and downloads instantly to your local machine.`
+## How to rotate a PDF online
+
+1. Open [Rotate PDF](/rotate-pdf) and select the original PDF.
+2. Choose 90 degrees for a quarter-turn, 180 degrees for an upside-down page or 270 degrees for the opposite quarter-turn.
+3. Preview the result and save the rotated PDF.
+4. Reopen the downloaded file to make sure pages display in the expected orientation.
+
+## Will rotation affect quality?
+
+Page rotation normally changes the PDF page orientation without converting the content into screenshots. Check that text remains selectable and the page size looks correct. Rewriting a PDF can invalidate digital signatures, so keep signed originals.
+
+## What if only one page is sideways?
+
+If you need to correct individual pages, open the [PDF editor](/edit-pdf) and use its page rotation controls, or separate the affected page with [Split PDF](/split-pdf), rotate it and combine the pages in the correct order using [Merge PDF](/merge-pdf).
+
+## Rotation versus scanning again
+
+A 90-degree rotation fixes a sideways scan. It does not straighten a skewed scan or recover missing content. For a scan that needs searchable text, use [OCR PDF](/ocr-pdf) after correcting its orientation.`
   },
   {
     slug: "why-browser-based-pdf-tools-are-safer",
@@ -458,19 +476,33 @@ PDF/A is a standardized version of the Portable Document Format designed strictl
   },
   {
     slug: "how-to-flatten-a-pdf",
-    title: "How to Flatten a PDF (And Why You Need To)",
-    excerpt: "Lock interactive forms and layered graphics into a single, uneditable image layer for safe sharing.",
+    title: "How to Flatten a PDF Online: Forms and Annotations",
+    excerpt: "Flatten PDF form fields or create an image-based PDF copy. Learn when to flatten a document, what stays searchable and what can still be edited.",
     category: "security",
     tags: ["flatten pdf", "security", "forms"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-20",
-    content: `## The danger of interactive forms
+    updatedAt: "2026-12-01",
+    content: `Flattening a PDF can make completed form fields part of the visible page rather than leaving them interactive. It is useful when sending a completed application, but it is not encryption or a guarantee that nobody can edit the file.
 
-When you fill out an interactive PDF form (like a tax document) and email it, the form fields often remain active. The recipient could accidentally alter your answers.
+## How to flatten a PDF online
 
-## Flattening secures the data
+1. Open [Flatten PDF](/flatten-pdf) and select your PDF.
+2. For a fillable document, use form flattening to turn supported field values into static page content. Check that all values remain visible.
+3. For a regular PDF, an image-based copy can preserve the visible page appearance but removes selectable text and interactive features.
+4. Download the output and reopen it to verify every page. Keep the original editable document.
 
-Flattening a PDF merges all form fields, annotations, and visual layers into one flat background layer. This makes the data permanent. You can use our [Edit PDF](/edit-pdf) tools to flatten your documents locally, ensuring nobody modifies your signed agreements after the fact.`
+## Is flattening the same as password protection?
+
+No. Flattening changes document structure. A PDF editor may still alter the result, and someone who can view it may take a screenshot. Use [Protect PDF](/protect-pdf) if you need an opening password. Do not use flattening as a substitute for redaction of confidential information.
+
+## Will text still be searchable?
+
+Form-only flattening can retain existing page text. Image-based flattening does not retain searchable text, links or interactive fields. If you need searchable scans, consider [OCR PDF](/ocr-pdf). Any rewrite may invalidate a digital signature; keep the signed original.
+
+## When should you flatten a PDF?
+
+Flatten a completed form when the recipient requests a static copy. Avoid flattening if they need to fill the form, access its original interactive elements or verify a digital signature. If the main issue is a file-size limit, try [Compress PDF](/compress-pdf) instead.`
   },
   {
     slug: "how-to-crop-pdf-pages",
@@ -1018,13 +1050,13 @@ Understanding which category your document falls into helps you choose the right
   },
   {
     slug: "how-to-convert-powerpoint-to-pdf",
-    title: "How to Convert PowerPoint to PDF: Layout, Text and Animations",
-    excerpt: "Learn how to export PPTX slides to a static PDF, preserve layout with PowerPoint's export, or extract slide text using LazyPDF.",
+    title: "How to Convert PowerPoint to PDF and Preserve Slide Layout",
+    excerpt: "Convert PPTX slides to PDF online or export from PowerPoint. Learn how to retain slide layout, check fonts and reduce the exported file size.",
     category: "tutorials",
     tags: ["powerpoint to pdf", "presentations", "convert", "slides"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-11",
-    updatedAt: "2026-11-29",
+    updatedAt: "2026-12-01",
     content: `## Choose the right conversion method
 
 PDF is useful for sharing a presentation without requiring the recipient to have PowerPoint installed. Ordinary slide-to-PDF export is static: animations, transitions and embedded media playback are not preserved as in the original presentation. Keep your PPTX as the editable master.
@@ -1036,9 +1068,13 @@ PDF is useful for sharing a presentation without requiring the recipient to have
 3. Review every exported page, paying attention to fonts, charts, image placement and hidden or animated elements.
 4. If the PDF is too large, use [Compress PDF](/compress-pdf). Start with text-preserving compression and check the resulting readability.
 
-## Extract slide text online with LazyPDF
+## Convert PPTX to PDF online with LazyPDF
 
-If you need the written content rather than the slide design, use [PowerPoint to PDF](/powerpoint-to-pdf). Select a PPTX file and export its extracted text into a PDF. This browser-based tool does not reconstruct the original slides, images, charts, fonts or layouts. It is useful for a quick text reference, not a design-faithful handout.
+1. Open [PowerPoint to PDF](/powerpoint-to-pdf) and select a PPTX presentation up to 4 MB.
+2. Start conversion. The selected file is sent to our conversion service, which uses LibreOffice Impress to render the slides.
+3. Preview the resulting PDF and check fonts, charts, images and slide spacing before downloading.
+
+This creates a static PDF from the slide design rather than extracting only the text. Missing fonts and complex effects can change the appearance; animations and transitions are not preserved. Keep the original presentation. If the file is too large to upload, use PowerPoint's own PDF export and then [compress the PDF](/compress-pdf) if necessary.
 
 ## Frequently asked questions
 
@@ -1156,8 +1192,10 @@ A quick metadata check takes seconds and is a good habit before sending any docu
     tags: ["pdf to jpg", "instagram", "social media", "content repurposing"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-09-14",
-    updatedAt: "2026-11-29",
-    content: `## Why PDFs make surprisingly good carousel source material
+    updatedAt: "2026-12-01",
+    content: `To turn a PDF into carousel images, open [PDF to JPG](/pdf-to-jpg), select the pages in order and export them as individual images or a ZIP. Check each image for readable text and the aspect ratio you want before uploading to Instagram.
+
+## Why PDFs make surprisingly good carousel source material
 
 If you've already written a guide, a mini-report, or a set of slides as a PDF, you've effectively done the hardest part of building an Instagram carousel: structuring information into discrete, sequential chunks. Instagram carousels reward exactly that format — a swipeable series of individual "slides," each making one clear point. Rather than starting from a blank design template, converting an existing PDF into individual images gives you a fast, low-effort way to repurpose content you've already created.
 
@@ -1479,8 +1517,10 @@ A little preparation before sending a file to print avoids the frustrating and c
     tags: ["pdf errors", "troubleshooting", "corrupted pdf"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-19",
-    updatedAt: "2026-11-29",
-    content: `## Why PDF errors are so vague
+    updatedAt: "2026-12-01",
+    content: `Start by reopening the file in another PDF viewer and downloading a fresh copy if possible. For minor structural damage, try [Repair PDF](/repair-pdf) on a copy; for a file-size limit, use [Compress PDF](/compress-pdf). A repair tool cannot recover bytes missing from the original file. Keep your original.
+
+## Why PDF errors are so vague
 
 PDF error messages have a well-earned reputation for being unhelpful. "This file is damaged and could not be repaired" tells you something is wrong, but nothing about what, or what to do next. Most of these errors trace back to a small handful of underlying causes — understanding which one you're dealing with makes troubleshooting much faster.
 
@@ -1608,8 +1648,10 @@ Going through an intermediate Word or Excel conversion, rather than relying on G
     tags: ["pdf versions", "pdf format", "technical"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-21",
-    updatedAt: "2026-11-29",
-    content: `## Why PDF has version numbers at all
+    updatedAt: "2026-12-01",
+    content: `PDF 1.4 introduced transparency, PDF 1.7 became ISO 32000-1, and PDF 2.0 is the next major standardized revision. For everyday documents, compatibility with the receiving application matters more than the version number. If a PDF opens but is too large, try [Compress PDF](/compress-pdf); if it has minor structural problems, try [Repair PDF](/repair-pdf) on a copy. Neither tool guarantees conversion to a particular PDF version.
+
+## Why PDF has version numbers at all
 
 Most people never notice that PDF files have version numbers, because for everyday use it genuinely doesn't matter — a PDF from 2005 and a PDF created yesterday both just open and look correct. But under the hood, the PDF specification has evolved substantially since it was first introduced, adding capabilities that older versions simply didn't support. Understanding the broad strokes of that evolution helps explain occasional compatibility quirks, especially with older software or specialized industries like publishing and archiving.
 
@@ -1790,8 +1832,10 @@ A disciplined, consistent approach to assembly, numbering, and redaction is what
     tags: ["protect pdf", "screenshot", "security", "privacy"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-09-24",
-    updatedAt: "2026-11-29",
-    content: `## The question worth asking honestly
+    updatedAt: "2026-12-01",
+    content: `No ordinary PDF can reliably prevent all screenshots once a person is able to view its contents. You can discourage redistribution with [Add Watermark](/add-watermark-to-pdf) or restrict initial access with [Protect PDF](/protect-pdf), but neither guarantees screenshot prevention.
+
+## The question worth asking honestly
 
 If you're distributing a paid course, a confidential report, or proprietary research as a PDF, it's natural to wonder whether you can prevent someone from simply taking a screenshot of the page and sharing that image freely, bypassing whatever copy or print restrictions you've set. The honest, if slightly disappointing, answer is: not completely — and understanding exactly why helps you set realistic expectations and choose a sensible layer of protection rather than chasing an impossible guarantee.
 
