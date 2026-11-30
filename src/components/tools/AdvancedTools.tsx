@@ -22,6 +22,7 @@ import { convertPdfToWord, convertPdfToEditableWord } from "@/lib/pdf-to-word";
 import { readPdfLayout,inferGrid,type LayoutPage } from "@/lib/pdf-layout";
 import { convertPdfToExcel } from "@/lib/pdf-to-excel";
 import { extractEmbeddedImages } from "@/lib/pdf-embedded-images";
+import { printableDocument,renderHtmlToPdfBlob,epubToPrintableHtml } from "@/lib/local-html-pdf";
 import { FileText, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -164,112 +165,6 @@ function escapeSpreadsheetXml(value: string) {
  * formatting, and images are now preserved because the actual rendered DOM
  * is captured rather than discarded.
  */
-async function renderHtmlToPdfBlob(html: string) {
-  const html2canvasModule = await import("html2canvas");
-  const html2canvas = html2canvasModule.default;
-
-  const pageWidthPt = 595.28; // A4
-  const pageHeightPt = 841.89;
-  const cssWidthPx = 794; // A4 width at 96dpi
-
-  // html2canvas can't parse modern CSS color functions like oklch()/
-  // color-mix(), which this site's Tailwind theme uses globally. Overriding
-  // individual CSS properties on an element appended to document.body isn't
-  // reliable — there are too many color-bearing properties (background-image
-  // gradients, outline-color, etc.) to cover one by one. Instead, render
-  // inside a same-origin iframe with its own blank document, so nothing from
-  // the host page's stylesheet — oklch or otherwise — is inherited at all.
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed";
-  iframe.style.left = "-99999px";
-  iframe.style.top = "0";
-  iframe.style.width = `${cssWidthPx}px`;
-  iframe.style.height = "50px";
-  iframe.style.border = "none";
-  document.body.appendChild(iframe);
-
-  try {
-    const frameDoc = iframe.contentDocument;
-    if (!frameDoc) throw new Error("Could not prepare an isolated render surface for this document.");
-
-    frameDoc.open();
-    frameDoc.write(`<!doctype html>
-<html><head><meta charset="utf-8"><style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: #ffffff; }
-  body {
-    width: ${cssWidthPx}px;
-    padding: 40px;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #111827;
-  }
-  h1, h2, h3, h4, h5, h6 { color: #0f172a; }
-  a { color: #1d4ed8; }
-  table { border-collapse: collapse; }
-  table, th, td { border: 1px solid #d1d5db; }
-  img { max-width: 100%; }
-</style></head><body>${html}</body></html>`);
-    frameDoc.close();
-
-    // Let layout settle before measuring/rendering.
-    await new Promise((resolve) => setTimeout(resolve, 30));
-
-    const images = Array.from(frameDoc.images);
-    await Promise.all(
-      images.map((img) =>
-        img.complete
-          ? Promise.resolve()
-          : new Promise<void>((resolve) => {
-              img.onload = () => resolve();
-              img.onerror = () => resolve();
-            }),
-      ),
-    );
-
-    const targetBody = frameDoc.body;
-    iframe.style.height = `${Math.max(50, targetBody.scrollHeight)}px`;
-
-    const rendered = await html2canvas(targetBody, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: "#ffffff",
-      windowWidth: cssWidthPx,
-    });
-    const doc = await PDFDocument.create();
-    const sliceHeightPx = Math.floor(pageHeightPt * (rendered.width / pageWidthPt));
-
-    let y = 0;
-    while (y < rendered.height) {
-      const h = Math.min(sliceHeightPx, rendered.height - y);
-      const slice = document.createElement("canvas");
-      slice.width = rendered.width;
-      slice.height = h;
-      const ctx = slice.getContext("2d");
-      if (!ctx) throw new Error("Canvas is not available in this browser.");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, slice.width, slice.height);
-      ctx.drawImage(rendered, 0, y, rendered.width, h, 0, 0, rendered.width, h);
-
-      const blob = await canvasToBlob(slice, "image/png");
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      const image = await doc.embedPng(bytes);
-      const page = doc.addPage([pageWidthPt, pageHeightPt]);
-      const drawHeight = (h / rendered.width) * pageWidthPt;
-      page.drawImage(image, { x: 0, y: pageHeightPt - drawHeight, width: pageWidthPt, height: drawHeight });
-      y += h;
-    }
-
-    if (doc.getPageCount() === 0) doc.addPage([pageWidthPt, pageHeightPt]);
-    const outBytes = await doc.save();
-    return new Blob([outBytes.buffer as ArrayBuffer], { type: "application/pdf" });
-  } finally {
-    document.body.removeChild(iframe);
-  }
-}
-
-
 export { PdfToImagesTool };
 
 export function ExtractTextTool() {
@@ -1002,72 +897,53 @@ export function OcrPdfTool() {
 // Warm only on real file selection; no periodic keep-alive requests or file uploads.
 export { PowerPointToPdfTool } from "./OfficeToPdfTools";
 
-export function HtmlToPdfTool() {
-  const [html, setHtml] = useState("<h1>Document</h1><p>Paste HTML here.</p>");
-  const [busy, setBusy] = useState(false);
-  async function run() {
-    setBusy(true);
-    try {
-      const pdfBlob = await renderHtmlToPdfBlob(html);
-      downloadBlob(pdfBlob, "lazy-pdf-html.pdf", "application/pdf");
-      toast.success("HTML converted.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "HTML conversion failed.");
-    } finally {
-      setBusy(false);
-    }
+function PrintablePreview({html,name}:{html:string;name:string}){
+  const frame=useRef<HTMLIFrameElement>(null);
+  const [ready,setReady]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const documentHtml=useMemo(()=>{try{return printableDocument(html);}catch{return ""; }},[html]);
+  useEffect(()=>{setReady(false);publishResult(null);},[documentHtml]);
+  async function run(){
+    if(busy||!documentHtml)return;setBusy(true);publishResult(null);
+    try{const blob=await renderHtmlToPdfBlob(html);downloadBlob(blob,name,"application/pdf");toast.success("PDF ready.");}
+    catch(error){toast.error(error instanceof Error?error.message:"PDF conversion failed.");}finally{setBusy(false);}
   }
-  return (
-    <div className="space-y-6">
-      <Textarea
-        value={html}
-        onChange={(event) => setHtml(event.target.value)}
-        className="min-h-64 font-mono"
-      />
-      <div className="flex justify-end">
-        <Button variant="action" size="xl" onClick={run} disabled={busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Convert HTML
-        </Button>
-      </div>
-    </div>
-  );
+  function print(){
+    try{const win=frame.current?.contentWindow;if(!win||!ready)throw new Error("Preview is not ready.");win.focus();win.print();}
+    catch{toast.error("Browser printing is unavailable here. Use Download image PDF instead.");}
+  }
+  return <section className="space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-5">
+    <h2 className="font-display text-xl">Document preview</h2>
+    <p className="text-sm text-muted-foreground">Print / Save as PDF uses the browser's print layout and can retain selectable text, embedded fonts and page breaks. Direct image PDF downloads reproduce the preview visually but text is not selectable. External resources and active content are blocked.</p>
+    {documentHtml?<iframe ref={frame} title="Printable document preview" sandbox="allow-same-origin allow-modals" srcDoc={documentHtml} onLoad={()=>setReady(true)} className="h-[420px] w-full rounded-lg border border-border bg-white sm:h-[600px]"/>:<p role="alert">Document is too large to preview.</p>}
+    <div className="grid gap-2 sm:grid-cols-2"><Button type="button" variant="action" size="xl" disabled={!ready||busy||!documentHtml} onClick={print}>Print / Save as PDF</Button><Button type="button" variant="outline" size="xl" disabled={busy||!ready||!documentHtml} onClick={()=>void run()}>{busy&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy?"Creating PDF…":"Download image PDF"}</Button></div>
+    <p className="text-xs text-muted-foreground">Choose Save as PDF in your browser's print dialog. Print backgrounds if needed. Browser print support varies on mobile.</p>
+  </section>;
 }
-
-export function EpubToPdfTool() {
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function run() {
-    if (!file) return;
-    setBusy(true);
-    try {
-      const zip = await JSZip.loadAsync(await file.arrayBuffer());
-      const names = Object.keys(zip.files)
-        .filter((name) => /\.(xhtml|html)$/i.test(name))
-        .sort();
-      if (!names.length) throw new Error("No readable chapters were found in this EPUB.");
-      const chapters = await Promise.all(names.map((name) => zip.file(name)!.async("text")));
-      const combinedHtml = chapters
-        .map((chapterHtml, index) => `<section style="page-break-before:${index === 0 ? "avoid" : "always"};">${chapterHtml}</section>`)
-        .join("\n");
-      const pdfBlob = await renderHtmlToPdfBlob(combinedHtml);
-      downloadBlob(pdfBlob, `lazy-pdf-${file.name.replace(/\.epub$/i, "")}.pdf`, "application/pdf");
-      toast.success("EPUB converted.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "EPUB conversion failed.");
-    } finally {
-      setBusy(false);
-    }
+export function HtmlToPdfTool(){
+  const [html,setHtml]=useState("<h1>Document</h1><p>Paste HTML here.</p>");
+  const [source,setSource]=useState(html);
+  return <div className="space-y-4">
+    <DropZone accept={{"text/html":[".html",".htm"]}} multiple={false} maxSize={4*1024*1024} onFiles={async files=>{try{if(files[0]){const text=await files[0].text();setHtml(text);setSource(text);}}catch{toast.error("Could not read HTML.");}}} hint="Upload an HTML file or paste HTML below."/>
+    <Label htmlFor="html-source">HTML source</Label><Textarea id="html-source" value={html} onChange={e=>setHtml(e.target.value)} className="min-h-48 font-mono"/>
+    <Button variant="outline" className="w-full" disabled={!html.trim()} onClick={()=>setSource(html)}>Update preview</Button>
+    {html!==source&&<p className="text-xs text-muted-foreground">Source changed. Update preview before exporting.</p>}
+    <PrintablePreview key={source} html={source} name="lazy-pdf-html.pdf"/>
+  </div>;
+}
+export function EpubToPdfTool(){
+  const [file,setFile]=useState<File|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [result,setResult]=useState<Awaited<ReturnType<typeof epubToPrintableHtml>>|null>(null);
+  async function choose(next:File|null){
+    if(busy)return;setFile(next);setResult(null);publishResult(null);
+    if(!next)return;setBusy(true);
+    try{setResult(await epubToPrintableHtml(next));}catch(error){toast.error(error instanceof Error?error.message:"Could not read EPUB.");}finally{setBusy(false);}
   }
-  return (
-    <FileToPdf
-      accept={{ "application/epub+zip": [".epub"] }}
-      file={file}
-      setFile={setFile}
-      busy={busy}
-      run={run}
-      label="Convert EPUB to PDF"
-    />
-  );
+  return <div className="space-y-4">{!file?<DropZone accept={{"application/epub+zip":[".epub"]}} multiple={false} maxSize={20*1024*1024} onFiles={files=>void choose(files[0]??null)} hint="Unprotected EPUB · up to 20 MB"/>:<div className="flex items-center gap-3 rounded-xl border border-border p-4"><FileText className="h-8 w-8 shrink-0"/><div className="min-w-0 flex-1"><p className="break-all font-medium">{file.name}</p><p className="text-xs text-muted-foreground">{formatBytes(file.size)}</p></div><Button variant="outline" disabled={busy} onClick={()=>void choose(null)}>Replace</Button></div>}
+    {busy&&<p role="status">Reading chapter order, styles and embedded resources…</p>}
+    {result&&<><p className="text-sm">{result.chapters} chapters in EPUB reading order. {result.omitted>0?result.omitted+" external or unsupported resource references were omitted. ":""}Complex fixed-layout books, SVG and encrypted resources are not supported. Review formatting before exporting.</p><PrintablePreview html={result.html} name={file!.name.replace(/\.epub$/i,"")+".pdf"}/></>}
+  </div>;
 }
 
 function FileToPdf({
