@@ -237,3 +237,35 @@ test("image ZIP result previews and downloads each page",async({page})=>{
   await expect(page.getByRole("link",{name:"Download this image"})).toHaveAttribute("download","page-002.jpg");
   await expect(page.locator('a[download="lazy-pdf-jpg-pages.zip"]').first()).toBeAttached();
 });
+
+for(const type of ["jpg","png"] as const){
+  test("PDF to "+type+" previews and exports only manually selected pages",async({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await openTool(page,"pdf-to-"+type);
+    await selectPdf(page,await fixture(Array.from({length:7},()=>[300,400] as [number,number])));
+    await page.getByRole("radio",{name:/High quality/}).check();
+    await page.getByLabel("Download format").selectOption("selected");
+    await page.getByRole("button",{name:"Select page 3",exact:true}).click();
+    await page.getByRole("button",{name:"Select page 7",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Select page 3",exact:true})).toHaveAttribute("aria-pressed","true");
+    await page.getByRole("button",{name:"Preview selected quality"}).click();
+    await expect(page.getByAltText("Output preview page 3")).toBeVisible({timeout:120000});
+    await page.getByRole("button",{name:"Back to page selection"}).click();
+    await page.getByRole("button",{name:"Convert to "+type.toUpperCase(),exact:true}).click();
+    const zip=await JSZip.loadAsync(await output(page));
+    expect(Object.keys(zip.files).sort()).toEqual(["page-003."+type,"page-007."+type]);
+    await expect(page.getByAltText("Converted page 3")).toBeVisible();
+    await page.getByLabel("Preview page").selectOption("1");
+    await expect(page.getByRole("link",{name:"Download this image"})).toHaveAttribute("download","page-007."+type);
+  });
+}
+test("selected PDF page ranges support non-consecutive pages",async({page})=>{
+  await openTool(page,"pdf-to-jpg");
+  await selectPdf(page,await fixture(Array.from({length:8},()=>[300,400] as [number,number])));
+  await page.getByLabel("Download format").selectOption("selected");
+  await page.getByLabel("Enter page numbers or ranges").fill("3, 7-8");
+  await page.getByRole("button",{name:"Apply",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Select page 7",exact:true})).toHaveAttribute("aria-pressed","true");
+  await page.getByRole("button",{name:"Convert to JPG",exact:true}).click();
+  expect(Object.keys((await JSZip.loadAsync(await output(page))).files).sort()).toEqual(["page-003.jpg","page-007.jpg","page-008.jpg"]);
+});

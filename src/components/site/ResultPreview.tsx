@@ -129,6 +129,7 @@ export function ResultPreview() {
 
 // Only used for our own generated image archives, never arbitrary uploaded ZIPs.
 function ImageArchivePreview({url}:{url:string}) {
+  const sourcePage=(name:string)=>Number(/^page-(\d+)/.exec(name)?.[1]??0);
   const [archive,setArchive]=useState<Awaited<ReturnType<typeof import("jszip")["default"]["loadAsync"]>> | null>(null);
   const [names,setNames]=useState<string[]>([]);
   const [selected,setSelected]=useState(0);
@@ -170,11 +171,11 @@ function ImageArchivePreview({url}:{url:string}) {
   },[archive,names,selected]);
   return <div className="space-y-3 rounded-xl bg-card p-3">
     <p className="font-semibold">Converted images {names.length>0&&"("+names.length+")"}</p>
-    <p className="text-xs text-muted-foreground">Preview and download each page separately, or download the ZIP to save every image at once.</p>
-    {names.length>0&&<div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous</Button><label className="min-w-0 flex-1"><span className="sr-only">Preview page</span><select className="w-full rounded-lg border border-border bg-background p-2 text-sm" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{names.map((name,i)=><option key={name} value={i}>Page {i+1} of {names.length}</option>)}</select></label><Button type="button" variant="outline" size="sm" disabled={selected===names.length-1} onClick={()=>setSelected(i=>i+1)}>Next</Button></div>}
+    <p className="text-xs text-muted-foreground">Preview and download each converted page separately, or download the ZIP to save all converted images at once.</p>
+    {names.length>0&&<div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous</Button><label className="min-w-0 flex-1"><span className="sr-only">Preview page</span><select className="w-full rounded-lg border border-border bg-background p-2 text-sm" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{names.map((name,i)=><option key={name} value={i}>Page {sourcePage(name)} ({i+1} of {names.length})</option>)}</select></label><Button type="button" variant="outline" size="sm" disabled={selected===names.length-1} onClick={()=>setSelected(i=>i+1)}>Next</Button></div>}
     {loading&&<p role="status" className="py-8 text-center text-sm text-muted-foreground">Preparing image preview…</p>}
-    {failed&&<p role="status" className="text-sm text-muted-foreground">Image preview is unavailable. You can still download all images in the ZIP.</p>}
-    {!loading&&!failed&&image&&<><div className="grid min-h-[160px] place-items-center rounded-lg bg-white p-2"><img src={image.url} alt={"Converted page "+(selected+1)} className="max-h-[55vh] w-full object-contain"/></div><p className="break-all text-xs text-muted-foreground">{image.name} · {formatBytes(image.size)}</p><Button asChild variant="outline" className="w-full"><a href={image.url} download={image.name}><Download className="mr-2 h-4 w-4"/>Download this image</a></Button></>}
+    {failed&&<p role="status" className="text-sm text-muted-foreground">Image preview is unavailable. You can still download the converted images in the ZIP.</p>}
+    {!loading&&!failed&&image&&<><div className="grid min-h-[160px] place-items-center rounded-lg bg-white p-2"><img src={image.url} alt={"Converted page "+sourcePage(image.name)} className="max-h-[55vh] w-full object-contain"/></div><p className="break-all text-xs text-muted-foreground">{image.name} · {formatBytes(image.size)}</p><Button asChild variant="outline" className="w-full"><a href={image.url} download={image.name}><Download className="mr-2 h-4 w-4"/>Download this image</a></Button></>}
   </div>;
 }
 
