@@ -828,7 +828,7 @@ const fId = (isFirst && s.footerFirstRelId) ? s.footerFirstRelId : s.footerRelId
        availWidth = endX - lineX;
     };
 
-    for (const tok of p.tokens) {
+    for (const [tokenIndex, tok] of p.tokens.entries()) {
       if (tok.type === "text" || tok.type === "space") {
         if (tok.type === "text" && tok.text === "\f") { pushLine(true); if (!isHF) this.addPage(section); continue; }
         if (tok.type === "text" && tok.text === "\n") { pushLine(true); continue; }
@@ -854,11 +854,11 @@ const fId = (isFirst && s.footerFirstRelId) ? s.footerFirstRelId : s.footerRelId
           if (tabVal === "center") {
             const remainingWidth = availWidth - (tabX - startX);
             let segmentWidth = 0;
-            let afterTabIdx = line.tokens.indexOf(tok) + 1;
-            while (afterTabIdx < line.tokens.length && line.tokens[afterTabIdx].type !== "tab" && line.tokens[afterTabIdx].type !== "space") {
-               const t = line.tokens[afterTabIdx];
+            let afterTabIdx = tokenIndex + 1;
+            while (afterTabIdx < p.tokens.length && p.tokens[afterTabIdx].type !== "tab" && p.tokens[afterTabIdx].type !== "space") {
+               const t = p.tokens[afterTabIdx];
                if (t.type === "text" || t.type === "field") {
-                 const txt = t.type === "field" ? t.cachedResult! : t.text;
+                 const txt = t.type === "field" ? (t.cachedResult || "") : t.text;
                  const f = this.resolveFont(t.style);
                  segmentWidth += f.widthOfTextAtSize(txt, t.style.fontSize) + (txt.length * t.style.characterSpacing);
                } else if (t.type === "image") {
@@ -869,11 +869,11 @@ const fId = (isFirst && s.footerFirstRelId) ? s.footerFirstRelId : s.footerRelId
             currentLineWidth += (remainingWidth - segmentWidth) / 2;
           } else if (tabVal === "right") {
             let segmentWidth = 0;
-            let afterTabIdx = line.tokens.indexOf(tok) + 1;
-            while (afterTabIdx < line.tokens.length && line.tokens[afterTabIdx].type !== "tab" && line.tokens[afterTabIdx].type !== "space") {
-               const t = line.tokens[afterTabIdx];
+            let afterTabIdx = tokenIndex + 1;
+            while (afterTabIdx < p.tokens.length && p.tokens[afterTabIdx].type !== "tab" && p.tokens[afterTabIdx].type !== "space") {
+               const t = p.tokens[afterTabIdx];
                if (t.type === "text" || t.type === "field") {
-                 const txt = t.type === "field" ? t.cachedResult! : t.text;
+                 const txt = t.type === "field" ? (t.cachedResult || "") : t.text;
                  const f = this.resolveFont(t.style);
                  segmentWidth += f.widthOfTextAtSize(txt, t.style.fontSize) + (txt.length * t.style.characterSpacing);
                } else if (t.type === "image") {
@@ -885,11 +885,11 @@ const fId = (isFirst && s.footerFirstRelId) ? s.footerFirstRelId : s.footerRelId
           } else if (tabVal === "decimal") {
             let segmentWidth = 0;
             let lastTextWidth = 0;
-            let afterTabIdx = line.tokens.indexOf(tok) + 1;
-            while (afterTabIdx < line.tokens.length && line.tokens[afterTabIdx].type !== "tab" && line.tokens[afterTabIdx].type !== "space") {
-               const t = line.tokens[afterTabIdx];
+            let afterTabIdx = tokenIndex + 1;
+            while (afterTabIdx < p.tokens.length && p.tokens[afterTabIdx].type !== "tab" && p.tokens[afterTabIdx].type !== "space") {
+               const t = p.tokens[afterTabIdx];
                if (t.type === "text" || t.type === "field") {
-                 const txt = t.type === "field" ? t.cachedResult! : t.text;
+                 const txt = t.type === "field" ? (t.cachedResult || "") : t.text;
                  const f = this.resolveFont(t.style);
                  const w = f.widthOfTextAtSize(txt, t.style.fontSize) + (txt.length * t.style.characterSpacing);
                  segmentWidth += w;

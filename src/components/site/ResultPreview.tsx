@@ -130,7 +130,7 @@ export function ResultPreview() {
 // Only used for our own generated image archives, never arbitrary uploaded ZIPs.
 function ImageArchivePreview({url}:{url:string}) {
   const sourcePage=(name:string)=>Number(/^page-(\d+)/.exec(name)?.[1]??0);
-  const [archive,setArchive]=useState<Awaited<ReturnType<typeof import("jszip")["default"]["loadAsync"]>> | null>(null);
+  const [archive,setArchive]=useState<import("jszip") | null>(null);
   const [names,setNames]=useState<string[]>([]);
   const [selected,setSelected]=useState(0);
   const [image,setImage]=useState<{url:string;name:string;size:number}|null>(null);

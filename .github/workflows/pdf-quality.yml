@@ -34,14 +34,15 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run conversion regression checks
         run: |
-          npm run dev -- --host 127.0.0.1 > /tmp/lazypdf-dev.log 2>&1 &
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > /tmp/lazypdf-dev.log 2>&1 &
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:5173/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:5173/ >/dev/null 2>&1; then break; fi
+            if ! kill -0 "$PID" 2>/dev/null; then cat /tmp/lazypdf-dev.log; exit 1; fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:5173/ >/dev/null
+          curl -fsS http://127.0.0.1:5173/ >/dev/null || { cat /tmp/lazypdf-dev.log; exit 1; }
           LAZY_PDF_TEST_URL=http://127.0.0.1:5173 npx playwright test tests/priority-tools.spec.ts --workers=1
       - uses: actions/upload-artifact@v4
         if: failure()

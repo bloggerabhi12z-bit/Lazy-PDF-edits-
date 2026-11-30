@@ -3,15 +3,8 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { siteCopyPlugin } from "./build/site-copy-plugin";
 
-// LazyPDF production hosting is Cloudflare Workers.
-export default defineConfig({
-  vite: { plugins: [siteCopyPlugin()] },
-  tanstackStart: {
-    server: {
-      entry: "server",
-    },
-  },
-  nitro: {
+// Keep Nitro's Cloudflare runtime options intact; the Lovable wrapper declares only a subset.
+const nitroOptions = {
         preset: "cloudflare_module",
         plugins: ["./server-runtime/cloudflare-office-bindings.mjs"],
         compatibilityDate: "2026-06-03",
@@ -26,6 +19,16 @@ export default defineConfig({
             keep_vars: true,
             secrets: { required: ["DOCX_CONVERTER_SECRET"] },
           },
-        },
-      },
+        } as { nodeCompat?: boolean; deployConfig?: boolean; wrangler: Record<string, unknown> },
+      };
+
+// LazyPDF production hosting is Cloudflare Workers.
+export default defineConfig({
+  vite: { plugins: [siteCopyPlugin()] },
+  tanstackStart: {
+    server: {
+      entry: "server",
+    },
+  },
+  nitro: nitroOptions,
 });

@@ -233,7 +233,7 @@ test("image ZIP result previews and downloads each page",async({page})=>{
   await selectPdf(page,await fixture([[300,400],[500,300]]));
   await page.getByRole("button",{name:"Convert to JPG",exact:true}).click();
   await expect(page.getByAltText("Converted page 1")).toBeVisible({timeout:120000});
-  await page.getByLabel("Preview page").selectOption("1");
+  await page.getByRole("combobox",{name:"Preview page",exact:true}).selectOption("1");
   await expect(page.getByRole("link",{name:"Download this image"})).toHaveAttribute("download","page-002.jpg");
   await expect(page.locator('a[download="lazy-pdf-jpg-pages.zip"]').first()).toBeAttached();
 });
@@ -255,7 +255,7 @@ for(const type of ["jpg","png"] as const){
     const zip=await JSZip.loadAsync(await output(page));
     expect(Object.keys(zip.files).sort()).toEqual(["page-003."+type,"page-007."+type]);
     await expect(page.getByAltText("Converted page 3")).toBeVisible();
-    await page.getByLabel("Preview page").selectOption("1");
+    await page.getByRole("combobox",{name:"Preview page",exact:true}).selectOption("1");
     await expect(page.getByRole("link",{name:"Download this image"})).toHaveAttribute("download","page-007."+type);
   });
 }
@@ -372,8 +372,12 @@ test("PDF to PowerPoint preserves image proportions for mixed pages",async({page
   const z=await JSZip.loadAsync(await output(page));
   for(const [n,ratio] of [[1,0.5],[2,2]] as const){
     const xml=await z.file("ppt/slides/slide"+n+".xml")!.async("string");
-    const match=/<a:ext cx="(\d+)" cy="(\d+)"/.exec(xml);
+    const picture=/<p:pic\b[^>]*>[\s\S]*?<\/p:pic>/.exec(xml);
+    expect(picture).not.toBeNull();
+    const match=/<a:ext cx="(\d+)" cy="(\d+)"/.exec(picture![0]);
     expect(match).not.toBeNull();
+    expect(Number(match![1])).toBeGreaterThan(0);
+    expect(Number(match![2])).toBeGreaterThan(0);
     expect(Number(match![1])/Number(match![2])).toBeCloseTo(ratio,2);
   }
 });
