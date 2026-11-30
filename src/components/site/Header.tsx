@@ -54,12 +54,10 @@ export function Header() {
     <>
       <header className="sticky top-0 z-50 border-b border-border/70 bg-background">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-1 px-2 sm:gap-3 sm:px-6">
-          <Link to="/" className="group flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5" aria-label="Lazy PDF home">
-            <span className="grid h-9 w-9 shrink-0 sm:h-11 sm:w-11 place-items-center overflow-hidden rounded-xl border border-signal/25 bg-signal-soft p-0.5 shadow-[0_4px_12px_-6px_var(--signal)] transition-transform group-hover:-rotate-2 dark:border-white/20 dark:bg-white dark:shadow-[0_4px_14px_-8px_black]">
-              <img src="/lazy-pdf-favicon.svg" alt="" width={44} height={44} className="h-full w-full object-cover" />
-            </span>
+          <Link to="/" className="group flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5" aria-label="LazyPDF home">
+            <img src="/lazy-pdf-favicon.svg?v=3" alt="" width={44} height={44} className="h-9 w-9 shrink-0 sm:h-11 sm:w-11 object-contain" />
             <span className="font-display whitespace-nowrap text-base font-semibold tracking-tight text-foreground sm:text-xl">
-              Lazy <span className="text-signal">PDF</span>
+              Lazy<span className="text-[#DC2626] dark:text-red-400">PDF</span>
             </span>
           </Link>
           <nav className="mx-auto hidden items-center gap-4 text-sm xl:flex xl:gap-6" aria-label="Primary navigation">

@@ -55,11 +55,9 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-b border-border pb-6">
           <div>
-            <Link to="/" className="inline-flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label="Lazy PDF home">
-              <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-signal/25 bg-signal-soft p-0.5 dark:border-white/20 dark:bg-white">
-                <img src="/lazy-pdf-favicon.svg" alt="" width={40} height={40} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-              </span>
-              <span className="font-display text-2xl font-semibold tracking-tight text-foreground">Lazy <span className="text-signal">PDF</span></span>
+            <Link to="/" className="inline-flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label="LazyPDF home">
+              <img src="/lazy-pdf-favicon.svg?v=3" alt="" width={40} height={40} loading="lazy" decoding="async" className="h-10 w-10 shrink-0 object-contain" />
+              <span className="font-display text-2xl font-semibold tracking-tight text-foreground">Lazy<span className="text-[#DC2626] dark:text-red-400">PDF</span></span>
             </Link>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground"><SiteText source={"Free online PDF tools. Most files are processed on your device."}/></p>
           </div>
