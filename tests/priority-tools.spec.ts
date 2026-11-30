@@ -301,3 +301,51 @@ for(const type of ["jpg","png"] as const){
     await expect(page.getByRole("button",{name:"Select page 7",exact:true})).toHaveAttribute("aria-pressed","true");
   });
 }
+
+
+// Mixed page orientations must never resize the preview dialog while loading,
+// including on short mobile viewports.
+for(const type of ["jpg","png"] as const){
+  test("quality preview keeps stable dimensions when switching "+type+" images",async({page})=>{
+    await page.setViewportSize({width:390,height:740});
+    await openTool(page,"pdf-to-"+type);
+    await selectPdf(page,await fixture([[300,600],[600,300],[400,400]]));
+    await page.getByRole("button",{name:"Preview selected quality"}).click();
+    const dialog=page.getByRole("dialog");
+    const frame=dialog.getByTestId("quality-preview-frame");
+    await expect(dialog.getByAltText("Output preview page 1")).toBeVisible({timeout:120000});
+    // Allow the dialog's initial entrance animation to finish.
+    await expect.poll(async()=>dialog.evaluate(el=>el.getAnimations().length)).toBe(0);
+    const original=await dialog.boundingBox();
+    const originalFrame=await frame.boundingBox();
+    expect(original).not.toBeNull();
+    expect(originalFrame).not.toBeNull();
+    await dialog.evaluate(el=>{
+      const samples:number[][]=[];
+      const sample=()=>{
+        const frame=el.querySelector('[data-testid="quality-preview-frame"]');
+        const r=el.getBoundingClientRect();
+        const f=frame?.getBoundingClientRect();
+        if(f)samples.push([r.width,r.height,r.y,f.width,f.height,f.y]);
+      };
+      const observer=new MutationObserver(sample);
+      observer.observe(el,{subtree:true,childList:true,attributes:true});
+      (el as HTMLElement & {previewSamples?:number[][];previewObserver?:MutationObserver}).previewSamples=samples;
+      (el as HTMLElement & {previewObserver?:MutationObserver}).previewObserver=observer;
+    });
+    await dialog.getByRole("button",{name:"Next image"}).click();
+    await expect(dialog.getByAltText("Output preview page 2")).toBeVisible({timeout:120000});
+    await dialog.getByRole("button",{name:"Next image"}).click();
+    await expect(dialog.getByAltText("Output preview page 3")).toBeVisible({timeout:120000});
+    await dialog.getByRole("button",{name:"Previous image"}).click();
+    await expect(dialog.getByAltText("Output preview page 2")).toBeVisible({timeout:120000});
+    const samples=await dialog.evaluate(el=>{
+      const target=el as HTMLElement & {previewSamples?:number[][];previewObserver?:MutationObserver};
+      target.previewObserver?.disconnect();
+      return target.previewSamples??[];
+    });
+    expect(samples.length).toBeGreaterThan(0);
+    const baseline=[original!.width,original!.height,original!.y,originalFrame!.width,originalFrame!.height,originalFrame!.y];
+    for(const sample of samples)sample.forEach((n,i)=>expect(Math.abs(n-baseline[i])).toBeLessThanOrEqual(2));
+  });
+}

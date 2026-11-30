@@ -56,7 +56,17 @@ function QualityPreviewImage({file,password,type,dpi,page}:{file:File;password:s
     })();
     return()=>{active=false;if(url)URL.revokeObjectURL(url);void pdf?.destroy();};
   },[file,password,type,dpi,page]);
-  return failed?<p role="alert" className="p-4 text-center"><SiteText source="Could not preview this page. Check the PDF and its password."/></p>:image?<><div className="rounded-lg bg-white p-2"><img src={image.url} alt={"Output preview page "+page} draggable={false} className="mx-auto max-h-[50dvh] max-w-full select-none object-contain"/></div><p className="text-center text-sm text-muted-foreground">{image.width} × {image.height} px · {formatBytes(image.size)} · {type.toUpperCase()}</p></>:<p role="status" className="py-10 text-center text-sm text-muted-foreground"><SiteText source="Preparing image preview…"/></p>;
+  // The image, loading and error states occupy the exact same frame.
+  // Absolute positioning prevents the natural image aspect ratio from
+  // changing the dialog height, even while a new page is being rendered.
+  return <>
+    <div data-testid="quality-preview-frame" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-lg bg-white">
+      {failed?<div className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-slate-700" role="alert"><SiteText source="Could not preview this page. Check the PDF and its password."/></div>
+      :image?<img src={image.url} alt={"Output preview page "+page} draggable={false} className="absolute inset-0 h-full w-full select-none object-contain p-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"/>
+      :<div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-sm text-slate-600"><Loader2 className="h-6 w-6 motion-safe:animate-spin" aria-hidden="true"/><SiteText source="Preparing image preview…"/></div>}
+    </div>
+    <p className="flex h-8 shrink-0 items-center justify-center text-center text-xs tabular-nums text-muted-foreground" aria-live="polite">{image? <>{image.width} × {image.height} px · {formatBytes(image.size)} · {type.toUpperCase()}</> : type.toUpperCase()}</p>
+  </>;
 }
 
 type PreviewSelection = {pages:number[];startIndex:number};
@@ -69,16 +79,16 @@ function QualityPreview({file,password,type,dpi,selection,onClose}:{file:File;pa
   const move=(delta:number)=>setIndex(i=>Math.min(pages.length-1,Math.max(0,i+delta)));
   const quality=QUALITY.find(q=>q.dpi===dpi)??QUALITY[1];
   return <Dialog open onOpenChange={open=>{if(!open)onClose();}}>
-    <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-auto rounded-xl" onKeyDown={event=>{
+    <DialogContent className="flex h-[min(90dvh,780px)] max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-3xl flex-col gap-2 overflow-y-auto rounded-xl p-3 sm:gap-3 sm:p-5" onKeyDown={event=>{
       if(event.target instanceof HTMLElement&&event.target.closest("select,input,textarea,[contenteditable=true]"))return;
       if(event.key==="ArrowLeft"){event.preventDefault();move(-1);}
       if(event.key==="ArrowRight"){event.preventDefault();move(1);}
     }}>
-      <DialogHeader>
+      <DialogHeader className="shrink-0 pr-6">
         <DialogTitle><SiteText source="Output preview"/> · <SiteText source="Page"/> {page}</DialogTitle>
         <DialogDescription><SiteText source={quality.label}/> · {type.toUpperCase()}. <SiteText source="Review your images at the selected quality before converting."/></DialogDescription>
       </DialogHeader>
-      {pages.length>1&&<div className="flex items-center justify-between gap-2">
+      {pages.length>1&&<div className="flex shrink-0 items-center justify-between gap-2">
         <Button type="button" variant="outline" size="sm" aria-label={t("Previous image")} disabled={index===0} onClick={()=>move(-1)}><ChevronLeft className="h-5 w-5"/><span className="hidden sm:inline"><SiteText source="Previous"/></span></Button>
         <div className="min-w-0 flex-1 text-center" aria-live="polite" aria-atomic="true">
           <p className="text-sm font-semibold"><SiteText source="Image"/> {index+1} / {pages.length}</p>
@@ -86,7 +96,7 @@ function QualityPreview({file,password,type,dpi,selection,onClose}:{file:File;pa
         </div>
         <Button type="button" variant="outline" size="sm" aria-label={t("Next image")} disabled={index===pages.length-1} onClick={()=>move(1)}><span className="hidden sm:inline"><SiteText source="Next"/></span><ChevronRight className="h-5 w-5"/></Button>
       </div>}
-      <div data-testid="quality-preview-swipe" className="min-h-[180px] space-y-2 rounded-lg bg-secondary/40 p-2" style={{touchAction:"pan-y pinch-zoom"}}
+      <div data-testid="quality-preview-swipe" className="flex min-h-[120px] flex-1 flex-col gap-1 rounded-lg bg-secondary/40 p-2" style={{touchAction:"pan-y pinch-zoom"}}
         onTouchStart={event=>{touch.current=event.touches.length===1?{x:event.touches[0].clientX,y:event.touches[0].clientY}:null;}}
         onTouchMove={event=>{if(event.touches.length!==1)touch.current=null;}}
         onTouchCancel={()=>{touch.current=null;}}
@@ -99,11 +109,11 @@ function QualityPreview({file,password,type,dpi,selection,onClose}:{file:File;pa
         <QualityPreviewImage key={page+":"+dpi+":"+type} file={file} password={password} type={type} dpi={dpi} page={page}/>
       </div>
       {pages.length>1&&<>
-        <p className="text-center text-xs text-muted-foreground"><SiteText source="Swipe left or right to see more images."/></p>
-        {pages.length<=500?<label className="flex items-center gap-2 text-sm"><span className="shrink-0">{t("Preview page")}</span><select className="min-w-0 flex-1 rounded-lg border border-border bg-background p-2" value={index} onChange={event=>setIndex(Number(event.target.value))}>{pages.map((p,i)=><option key={p} value={i}>PDF page {p} ({i+1}/{pages.length})</option>)}</select></label>:null}
-        {pages.length<=12&&<div className="flex flex-wrap justify-center gap-1" aria-label="Preview image position">{pages.map((p,i)=><button type="button" key={p} aria-label={"Go to PDF page "+p} aria-current={i===index?"true":undefined} onClick={()=>setIndex(i)} className={"min-h-9 min-w-9 rounded-md border text-xs font-medium "+(i===index?"border-signal bg-signal text-signal-foreground":"border-border bg-card hover:bg-secondary")}>{p}</button>)}</div>}
+        <p className="shrink-0 text-center text-xs text-muted-foreground"><SiteText source="Swipe left or right to see more images."/></p>
+        {pages.length<=500?<label className="flex shrink-0 items-center gap-2 text-sm"><span className="shrink-0">{t("Preview page")}</span><select className="min-w-0 flex-1 rounded-lg border border-border bg-background p-2" value={index} onChange={event=>setIndex(Number(event.target.value))}>{pages.map((p,i)=><option key={p} value={i}>PDF page {p} ({i+1}/{pages.length})</option>)}</select></label>:null}
+        {pages.length<=12&&<div className="flex shrink-0 justify-start gap-1 overflow-x-auto sm:justify-center" aria-label="Preview image position">{pages.map((p,i)=><button type="button" key={p} aria-label={"Go to PDF page "+p} aria-current={i===index?"true":undefined} onClick={()=>setIndex(i)} className={"min-h-9 min-w-9 shrink-0 rounded-md border text-xs font-medium "+(i===index?"border-signal bg-signal text-signal-foreground":"border-border bg-card hover:bg-secondary")}>{p}</button>)}</div>}
       </>}
-      <Button type="button" variant="outline" onClick={onClose}><SiteText source="Back to page selection"/></Button>
+      <Button type="button" variant="outline" className="shrink-0" onClick={onClose}><SiteText source="Back to page selection"/></Button>
     </DialogContent>
   </Dialog>;
 }
