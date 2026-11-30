@@ -978,7 +978,7 @@ export function Toolbar(props: Props) {
           <SmallButton icon={<Trash2/>} title="Delete annotation" onClick={props.onDelete}/>
           {single?.type==="sticky"&&<><span className="shrink-0 text-xs text-slate-600 dark:text-slate-300">Drag the note's Move handle</span><ColorButton title="Note color" value={single.color} onChange={color=>props.onUpdateElement(single.id,{color})}/></>}
           {multi&&<><SmallButton icon={<AlignLeft/>} title="Align selected left" onClick={()=>props.onAlign("left")}/><SmallButton icon={<AlignCenter/>} title="Align selected center" onClick={()=>props.onAlign("center")}/><SmallButton icon={<AlignRight/>} title="Align selected right" onClick={()=>props.onAlign("right")}/><SmallButton icon={<AlignHorizontalDistributeCenter/>} title="Distribute horizontally" onClick={()=>props.onDistribute("horizontal")}/></>}
-          {single&&<>
+          {single && (<>
             <NumberField label="W" value={Number(single.width.toFixed(1))} min={1} max={14400} onChange={width=>props.onUpdateElement(single.id,resizeElementDimension(single,"width",width))}/>
             <NumberField label="H" value={Number(single.height.toFixed(1))} min={1} max={14400} onChange={height=>props.onUpdateElement(single.id,resizeElementDimension(single,"height",height))}/>
             {elementKeepsAspectRatio(single)&&<span className="shrink-0 text-xs">Ratio locked</span>}
