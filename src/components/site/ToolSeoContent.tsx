@@ -6,6 +6,9 @@ import { getRelatedTools, getPopularTools } from "@/lib/tools-registry";
 import type { ToolSeo } from "@/lib/tool-seo";
 
 const GUIDE_LINKS: Record<string, { slug: string; label: string }[]> = {
+  unlock: [{ slug: "how-to-remove-password-from-pdf", label: "How to remove a known PDF password" }],
+  "word-to-pdf": [{ slug: "convert-word-to-pdf-formatting", label: "Convert DOCX to PDF and check formatting" }],
+  "pdf-to-png": [{ slug: "how-to-convert-pdf-to-png", label: "How to convert PDF pages to PNG" }],
   rotate: [{ slug: "how-to-rotate-pdf-pages-permanently", label: "How to rotate PDF pages permanently" }],
   flatten: [{ slug: "how-to-flatten-a-pdf", label: "How to flatten PDF forms and pages" }],
   repair: [{ slug: "common-pdf-error-messages-explained", label: "Troubleshoot common PDF errors" }, { slug: "pdf-version-differences-explained", label: "Understand PDF version compatibility" }],

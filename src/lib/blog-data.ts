@@ -247,17 +247,33 @@ OCR scans an image, identifies letters, and translates them back into text. Run 
   },
   {
     slug: "convert-word-to-pdf-formatting",
-    title: "How to Convert Word to PDF (And Why You Should)",
-    excerpt: "Lock your Microsoft Word documents into place before emailing them to clients or printing them.",
+    title: "How to Convert DOCX to PDF Without Losing Your Layout",
+    excerpt: "Convert Word DOCX files to PDF and check fonts, tables and page breaks. Learn what to do when formatting shifts or a document is too large.",
     category: "tutorials",
     tags: ["word to pdf", "convert", "formatting"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-08-05",
-    content: `## The formatting disaster
+    updatedAt: "2026-12-01",
+    content: `A DOCX file can look different on another computer if fonts or layout settings change. PDF is useful for sharing a fixed-page copy of a finished document.
 
-You spend hours formatting a resume in Word, but it breaks when your recipient opens it on a Mac. This is why you should always share finished documents as PDFs.
+## Convert DOCX to PDF online
 
-To freeze your document's layout, use our [Word to PDF](/word-to-pdf) tool. It reads the XML structure of the Word file and maps it strictly to the PDF coordinate system locally in your browser.`
+1. Open [Word to PDF](/word-to-pdf) and choose a DOCX document up to 4 MB.
+2. Start conversion. The selected file is sent to our conversion service.
+3. Preview the resulting PDF and compare page breaks, tables, fonts and images with the original.
+4. Download the PDF when satisfied. Keep the DOCX for future editing.
+
+## What if the formatting changes?
+
+Use common fonts, check margins and page size, and simplify floating images or complex fields. Missing fonts and advanced Word features can change the result. For confidential files or files exceeding the service limit, use the PDF export feature in your installed word processor instead.
+
+## Reduce the size after conversion
+
+If an application or email has a size limit, open [Compress PDF](/compress-pdf), choose a target such as 200 KB, 500 KB or 1 MB, and check the actual output. Keep searchable text enabled where it matters, especially for resumes.
+
+## Can I convert a DOC file?
+
+This online converter supports DOCX. Save older DOC documents as DOCX in a compatible word processor first.`
   },
   {
     slug: "pdf-vs-word-which-format-to-use",
@@ -292,17 +308,29 @@ You can drag and drop to reorder, click the trash can to delete, or rotate indiv
   },
   {
     slug: "how-to-remove-password-from-pdf",
-    title: "How to Remove a Password from a PDF",
-    excerpt: "Tired of typing a password every time you open your own bank statement? Learn how to permanently unlock encrypted PDFs.",
+    title: "How to Remove a Known PDF Password Online",
+    excerpt: "Remove a known PDF password in your browser using LazyPDF. Learn how to unlock an authorized document and save a separate unencrypted copy.",
     category: "security",
     tags: ["unlock pdf", "remove password", "encryption"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-08",
-    content: `## The frustration of owned passwords
+    updatedAt: "2026-12-01",
+    content: `If you know the opening password for a PDF that you are authorized to modify, you can create a copy that no longer asks for that password.
 
-If you have a password-protected PDF on your personal hard drive, typing the password daily gets annoying. If you know the password, you can strip the encryption entirely using our [Unlock PDF](/unlock-pdf) tool.
+## Use a PDF password remover
 
-When you type your password, it is never transmitted over the internet. The decryption math happens directly inside your browser's memory.`
+1. Open [Unlock PDF](/unlock-pdf) and choose the encrypted PDF.
+2. Enter its current password.
+3. Start the unlock operation and save the resulting PDF.
+4. Reopen it to confirm it no longer prompts for the password and the content is readable.
+
+The selected PDF and password are processed in your browser. This is not a password recovery or cracking tool; if you do not know the password, contact the document owner.
+
+## Keep sensitive documents secure
+
+An unencrypted copy no longer has the protection of the opening password. Store it securely and avoid sharing financial or personal information with unauthorized recipients. Keep the original encrypted PDF if needed.
+
+If you need to add a new opening password, use [Protect PDF](/protect-pdf). Rewriting a signed PDF may invalidate its digital signature, so preserve the original signed file.`
   },
   {
     slug: "convert-excel-to-pdf-guide",
@@ -661,17 +689,29 @@ Dedicated HTML to PDF conversion tools read the website's CSS exactly as a brows
   },
   {
     slug: "how-to-convert-pdf-to-png",
-    title: "How to Convert PDF to PNG (For Transparent Backgrounds)",
-    excerpt: "Extract vectors and logos from a PDF with absolute pixel clarity and transparency.",
+    title: "How to Convert PDF Pages to PNG Images Online",
+    excerpt: "Convert PDF pages to PNG images, choose selected pages and review image quality. Learn when PNG is a better choice than JPG.",
     category: "tutorials",
     tags: ["pdf to png", "images", "design"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-08-31",
-    content: `## PNG vs JPG for PDF extraction
+    updatedAt: "2026-12-01",
+    content: `PNG is a lossless raster image format. It is useful for rendered diagrams, text and screenshots where JPEG compression artifacts would be distracting. It does not preserve editable PDF vectors or guarantee transparency.
 
-If you are extracting a photograph from a PDF, use [PDF to JPG](/pdf-to-jpg). However, if you are converting a text document, a logo, or a line drawing, you should convert it to PNG. 
+## Convert PDF to PNG
 
-PNG is a lossless format that supports transparent backgrounds. It prevents the text from looking blurry and ensures the crisp edges of vector shapes remain perfect for graphic design use.`
+1. Open [PDF to PNG](/pdf-to-png) and select your document.
+2. Select the pages you want and choose the available image settings.
+3. Convert and preview the output.
+4. Download individual images or the ZIP when exporting multiple pages.
+
+The pages are rendered in your browser. Higher resolution may improve small text but increases image size and memory use.
+
+## PNG versus JPG
+
+Use PNG for sharp rendered text and diagrams. Use [PDF to JPG](/pdf-to-jpg) when smaller image files are important. Neither output retains selectable PDF text as editable text.
+
+If you want the individual photos embedded in a PDF rather than a picture of each entire page, use [Extract Images](/extract-images-from-pdf). Keep the original PDF for vector editing, text searching and interactive forms.`
   },
   {
     slug: "remove-pages-from-pdf-fast",
