@@ -924,7 +924,7 @@ If you want the individual photos embedded in a PDF rather than a picture of eac
 
 If someone sends you a 10-page document but page 2 is completely blank, it looks unprofessional to forward it. 
 
-Load the file into the [Organize PDF](/organize-pdf) module. Hover over the offending page and hit delete. The software automatically re-indexes the document and outputs a clean 9-page file in milliseconds.`
+Load the file into the [Rearrange PDF Pages](/rearrange-pdf-pages) module. Hover over the offending page and hit delete. The software automatically re-indexes the document and outputs a clean 9-page file in milliseconds.`
   },
   {
     slug: "how-to-convert-word-to-pdf-on-mac",
@@ -2033,7 +2033,7 @@ The purpose is straightforward but critical: once applied, any page can be refer
 
 Exhibits typically need to be clearly separated and labeled, often with a cover or divider page identifying each exhibit by letter or number, in addition to their Bates-stamped page range. A clean approach:
 
-1. **Keep each exhibit as its own file** while assembling the overall packet, using [Organize PDF](/organize-pdf) to arrange the sequence visually before combining.
+1. **Keep each exhibit as its own file** while assembling the overall packet, using [Rearrange PDF Pages](/rearrange-pdf-pages) to arrange the sequence visually before combining.
 2. **Insert clear divider pages** between exhibits, labeled distinctly, before applying Bates numbering across the full assembled set.
 3. **Maintain a separate index** (often a simple table) cross-referencing exhibit labels to their Bates page ranges, so anyone reviewing the set later can quickly locate a specific exhibit.
 
@@ -2175,7 +2175,7 @@ If you're creating the document from scratch in Word or Google Docs, using prope
 
 **Using vague or inconsistent labels.** A bookmark labeled "Part 2" is far less useful than one labeled with the actual section title a reader would recognize from the page itself.
 
-**Forgetting to update bookmarks after reordering pages.** If you rearrange pages using [Organize PDF](/organize-pdf) after bookmarks are already in place, double-check that each bookmark still points to the correct page.
+**Forgetting to update bookmarks after reordering pages.** If you rearrange pages using [Rearrange PDF Pages](/rearrange-pdf-pages) after bookmarks are already in place, double-check that each bookmark still points to the correct page.
 
 ## Frequently asked questions
 
@@ -2198,8 +2198,8 @@ export function getAuthor(slug: string) {
 }
 
 export function getRelatedPosts(post: BlogPost, count = 3) {
-  if (post.translationGroup) return [LANGUAGE_ANNOUNCEMENT, ...POSTS.filter(p=>p.category !== "languages").slice(0, Math.max(0,count-1))];
-  return POSTS.filter((p) => p.slug !== post.slug && !p.translationGroup)
+  if (post.translationGroup) return [LANGUAGE_ANNOUNCEMENT, ...POSTS.filter(p=>p.category !== "languages" && !p.noindex).slice(0, Math.max(0,count-1))];
+  return POSTS.filter((p) => p.slug !== post.slug && !p.translationGroup && !p.noindex)
     .sort((a, b) => {
       // Same category first, then by shared tags
       const aScore = (a.category === post.category ? 5 : 0) + a.tags.filter((t) => post.tags.includes(t)).length;
