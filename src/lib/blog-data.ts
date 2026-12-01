@@ -27,7 +27,7 @@ export const AUTHORS: BlogAuthor[] = [
   {
     slug: "lazy-pdf-team",
     name: "The Lazy PDF Team",
-    bio: "We build local-first PDF tools and practical document guides. Most tools process files in the browser; Word and Excel conversion use a server.",
+    bio: "We build local-first PDF tools and practical document guides. Most tools process files in the browser; Word, Excel and PowerPoint to PDF use a server.",
     role: "Product & Engineering",
   },
   {
@@ -128,122 +128,193 @@ For resumes, follow our [job application PDF guide](/blog/compress-pdf-for-job-a
   },
   {
     slug: "best-free-pdf-editor",
-    title: "The Best Free PDF Editor in 2026 (No Sign-Up, No Watermark)",
-    excerpt: "Adobe Acrobat is powerful — and expensive. Here's an honest look at the free PDF editors worth using in 2026.",
+    title: "How to Choose a Free PDF Editor for Everyday Tasks",
+    excerpt: "Compare annotation, page management, privacy and editing limitations before choosing a PDF editor.",
     category: "productivity",
     tags: ["pdf editor", "free", "adobe alternative"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-04-12",
-    content: `## Why "free" usually means "we take your files"
+    updatedAt: "2026-12-01",
+    content: `A PDF editor is useful only when it supports the kind of change you need. Adding a signature or comment is different from rewriting the original text, and neither is the same as permanently removing confidential information.
 
-Most free PDF editors upload your PDF to their servers. In 2026, there's no reason to hand your documents to a stranger's server just to add a signature.
+## Choose the right workflow
 
-## What to look for in a free PDF editor
+- To add a date, note, image, highlight or drawn signature, open [Edit PDF](/edit-pdf).
+- To change the order of pages, use [Rearrange Pages](/rearrange-pdf-pages).
+- To change the original wording of a paragraph, edit the source document if you have it. Otherwise try [PDF to Word](/pdf-to-word), then review the reconstructed text and tables.
+- To remove sensitive information, use a dedicated redaction process rather than covering text with a white shape.
 
-- **In-browser processing.** No uploads.
-- **No account required.** 
-- **No watermarks.** 
+## Example: update a completed application
 
-We built [Lazy PDF](/tools) because we wanted an editor that ticked every box above. Everything runs locally in your browser.
+Keep a copy of the original application. Open the editor, navigate to the page requiring a date, add a text object, and adjust its position and size. Add a visual signature only if the receiving organization accepts it. Export a new PDF and inspect the placement at normal viewing size.
 
-[Browse all tools →](/tools)`
+## What to check before choosing an editor
+
+Check whether processing happens on your device, whether an account is mandatory, whether the exported file has branding, and whether the software can actually perform your required edits. LazyPDF's editor supports adding and manipulating objects; it does not directly rewrite existing embedded PDF text. Office-to-PDF conversions use a separate server-assisted service.
+
+## Before sending the result
+
+Verify page count, legibility, form behavior and any required signatures in a separate PDF viewer. Some edits can invalidate digital signatures. Keep the original file so you can recover if the edited copy is not accepted.`
   },
   {
     slug: "protect-pdf-online-security-guide",
-    title: "How to Protect a PDF Online: A Practical Security Guide",
-    excerpt: "Passwords, permissions, and privacy: everything you need to know about protecting a PDF in 2026.",
+    title: "How to Password-Protect a PDF: A Practical Security Guide",
+    excerpt: "Understand opening passwords, document permissions and how to verify an encrypted PDF before sharing.",
     category: "security",
     tags: ["protect pdf", "password", "privacy"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-03-22",
-    content: `## Passwords aren't the only layer
+    updatedAt: "2026-12-01",
+    content: `A password-protected PDF can limit who opens the document, but it does not replace secure storage or careful sharing. Encrypt only the copy you intend to send and retain an original in a secure location.
 
-When people say "protect this PDF," they usually mean encrypting it or restricting permissions.
+## Protect a document with an opening password
 
-## Step 1: Choose a strong password
+1. Open [Protect PDF](/protect-pdf) and select a readable PDF.
+2. Choose a strong, unique password, preferably a long randomly generated password or passphrase.
+3. Run the protection operation and download the encrypted copy.
+4. Close the document and open the downloaded copy in another PDF viewer. Verify that opening requires the password and that all pages render once unlocked.
 
-For anything sensitive, use a 16+ character password. 
+## Opening passwords versus permissions
 
-## Step 2: Encrypt with a modern cipher
+An opening password encrypts access to a document. Restrictions on printing or copying are a separate feature and may not be enforced consistently by all viewers. Do not rely on permissions alone to protect confidential data.
 
-Lazy PDF's [Protect PDF](/protect-pdf) tool uses AES-256 — the standard PDF encryption used by Adobe Acrobat.
+## Share the password separately
 
-## Step 3: Don't upload the file
+For example, send an encrypted invoice as an email attachment and communicate its password using an agreed separate channel. Confirm the recipient's identity first. Avoid using a predictable password such as a birthday or invoice number.
 
-The whole point of encryption is privacy. Uploading to a cloud converter defeats the purpose. In-browser tools like Lazy PDF never see your file.
+## If a recipient cannot open the PDF
 
-[Protect a PDF now →](/protect-pdf)`
+Check the password carefully, including capitalization, and try a current PDF viewer. If the original is available, create another protected copy rather than attempting to bypass an unknown password. For documents you own or are authorized to modify, [Unlock PDF](/unlock-pdf) can remove a known password.
+
+Protect PDF processes the selected document locally. Review our [privacy policy](/privacy-policy) for how other tools handle files. Encryption cannot prevent an authorized recipient from photographing or redistributing information.`
   },
 
   // --- 16 PREVIOUSLY GENERATED ARTICLES ---
   {
     slug: "how-to-convert-jpg-images-to-pdf",
-    title: "How to Convert JPG Images to PDF (Zero Uploads)",
-    excerpt: "Turn photos of receipts, whiteboard notes, and scanned documents into a single, shareable PDF document instantly.",
+    title: "How to Convert JPG Images to PDF Online",
+    excerpt: "Combine receipt photos and scanned pages into an ordered PDF, with tips for readable output.",
     category: "tutorials",
     tags: ["jpg to pdf", "convert images", "images to pdf"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-01",
-    content: `## The problem with sharing images
+    updatedAt: "2026-12-01",
+    content: `A single PDF is easier to submit than a collection of image attachments. The order and quality of your photos matter more than the conversion itself.
 
-Sending someone ten separate JPG files is inconvenient. Whether you are submitting a visual portfolio or expense receipts, wrapping your images in a single PDF is the professional standard.
+## Prepare your images
 
-## How to convert JPG to PDF in your browser
+Photograph each page in good light, without shadows or cropped corners. Rotate sideways photos before conversion, and give them names that indicate the intended order, such as receipt-01.jpg and receipt-02.jpg. Use the original images rather than compressed messaging-app copies when small text must remain readable.
 
-Using our [JPG to PDF](/jpg-to-pdf) tool, you can do this securely in seconds:
-1. **Select your images:** Drag and drop your JPG/PNG files into the browser.
-2. **Arrange the order:** Drag the thumbnail previews.
-3. **Convert and save:** Click generate. The PDF is created locally.`
+## Convert the images
+
+1. Open [JPG to PDF](/jpg-to-pdf).
+2. Select the JPG files you want to include.
+3. Arrange the images in the intended reading order.
+4. Generate the PDF and download the result.
+
+For PNG source images, use [PNG to PDF](/png-to-pdf). The conversion runs locally in your browser.
+
+## Example: expense reimbursement
+
+For a three-receipt claim, put the oldest receipt first if the form requires chronological order. After converting, check that the PDF has three pages and that the merchant name, date, amount and currency can be read. If a company requires a cover sheet, create it separately and combine it using [Merge PDF](/merge-pdf).
+
+## Reduce the size only when necessary
+
+If an upload portal rejects the file because of size, try [Compress PDF](/compress-pdf) and inspect the result. Strong image compression can blur fine print. A photo-based PDF is not automatically searchable: use [OCR PDF](/ocr-pdf) if you need selectable text, and check recognition errors before relying on it.`
   },
   {
     slug: "how-to-convert-pdf-to-word",
-    title: "How to Convert PDF to Word (Without Breaking Formatting)",
-    excerpt: "Learn how to turn uneditable PDFs back into fully editable Microsoft Word documents while preserving fonts, tables, and layouts.",
+    title: "How to Convert PDF to Word: Editable Text or Visual Layout",
+    excerpt: "Choose between editable text and tables or a visual DOCX, and understand the limits of PDF-to-Word conversion.",
     category: "tutorials",
     tags: ["pdf to word", "convert pdf", "editing"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-02",
-    content: `## Why is editing a PDF so hard?
+    updatedAt: "2026-12-01",
+    content: `A PDF describes how pages look. It often does not contain the original Word paragraphs, tables, fonts or editing structure. Converting to DOCX is therefore a reconstruction, not a recovery of the original file.
 
-PDFs lock formatting in place. If you need to rewrite paragraphs or change a layout, you need to convert the file back to its source format.
+## Choose a conversion mode
 
-## Converting PDF to Word (.docx)
+Open [PDF to Word](/pdf-to-word) and select a readable PDF. Choose the mode based on what you need:
 
-Our [PDF to Word](/pdf-to-word) converter analyzes the text, fonts, and structural elements of your PDF and rebuilds them into an editable document locally. Financial reports and resumes shouldn't sit on a random server. Because LazyPDF runs completely in your browser, your proprietary information stays on your device.`
+- Editable document and tables: uses selectable PDF text and coordinates to infer paragraphs and aligned tables. You can edit the resulting text, but columns, fonts and complex layouts may change.
+- Preserve appearance: places rendered page images in a Word document. The pages look closer to the PDF, but the text within those images is not editable.
+
+Export the DOCX and open it in Word or a compatible document editor.
+
+## Example: reuse a report table
+
+For a report with selectable text, use editable mode. Check the reading order of headings and paragraphs, then compare each table's row labels, column values and totals with the original. If the document contains merged cells or multiple columns, correct the reconstructed structure manually.
+
+## What if the source is a scan?
+
+Try selecting a sentence in the PDF viewer. If there is no selectable text, run [OCR PDF](/ocr-pdf) first to recognize text. OCR can misread names, numbers and unusual fonts. Use visual mode if appearance is more important than editing.
+
+## Check your result
+
+Keep the source PDF, verify page order, compare text and tables, and check whether important images or formatting are missing. No mode guarantees exact reconstruction. If the original Word file is available, edit that instead. LazyPDF's PDF-to-Word workflow runs locally; Word-to-PDF is a separate server-assisted conversion.`
   },
   {
     slug: "how-to-split-pdf-pages",
-    title: "How to Split a PDF or Extract Pages",
-    excerpt: "Break large PDF files into smaller chunks or extract just the pages you need without downloading bulky software.",
+    title: "How to Split a PDF or Extract Selected Pages",
+    excerpt: "Select individual pages or ranges, choose the right output, and check the resulting PDF before sharing.",
     category: "tutorials",
     tags: ["split pdf", "extract pages", "organize"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-03",
-    content: `## Dealing with massive documents
+    updatedAt: "2026-12-01",
+    content: `Splitting a PDF is useful when you need only part of a document, when a portal accepts separate attachments, or when a report contains pages meant for different readers.
 
-Sending an entire 100-page document when you only need one page wastes bandwidth. 
+## Extract or split your document
 
-Using our [Split PDF](/split-pdf) tool, you can:
-1. **Extract Specific Pages:** Pick individual pages (e.g., pages 3, 7).
-2. **Split by Range:** Cut the document into separate files based on page numbers.
+1. Open [Split PDF](/split-pdf) and choose your source file.
+2. Select individual pages or inclusive ranges.
+3. Decide whether you want one combined PDF of the selected pages or separate PDFs for multiple ranges.
+4. Run the operation and download the result. Multiple separate files may be delivered in a ZIP archive.
 
-Because LazyPDF reads the file directly from your local hard drive, you can load a massive document and extract pages in seconds.`
+Page numbers refer to the order in the file, not necessarily the printed numbers on the page. A cover sheet can make printed page 1 correspond to PDF page 2.
+
+## Example: submit only required certificates
+
+Suppose a ten-page application contains certificates on pages 3 and 7–8. Select those pages and export one PDF if the recipient expects one attachment. Open the result and check that all three required pages are present in the correct order. If the recipient wants individual attachments, export separate ranges instead.
+
+## Which tool should you use?
+
+[Extract Pages](/extract-pdf-pages) is useful when creating a new file from a subset. [Delete Pages](/delete-pdf-pages) is useful when you want to retain most of the original. [Rearrange Pages](/rearrange-pdf-pages) changes the reading order.
+
+Splitting is local processing, but does not automatically sanitize metadata or certify a document as safe to share. Keep the original, check the exported file's page count and content, and verify links or signatures if the document relies on them.`
   },
   {
     slug: "what-is-ocr-how-does-it-work",
-    title: "What is OCR? Extracting Text from Scanned PDFs",
-    excerpt: "Optical Character Recognition (OCR) turns flat images of text into searchable, selectable data.",
+    title: "What Is OCR? Making Scanned PDFs Searchable",
+    excerpt: "Learn when to use OCR, how to choose an output, and how to check recognized text for mistakes.",
     category: "pdf-tips",
     tags: ["ocr", "scanned pdf", "extract text"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-04",
-    content: `## The "Image-Only" PDF problem
+    updatedAt: "2026-12-01",
+    content: `Optical character recognition (OCR) identifies letters and numbers in images. A PDF made from scanned paper often contains only page images, so selecting or searching text may not work. OCR creates recognized text that can be exported or added to a searchable copy.
 
-If your cursor draws a blue box over a whole page instead of highlighting text, your PDF is a flat scan.
+## Check whether OCR is needed
 
-## Enter Optical Character Recognition (OCR)
+Open the source in a PDF viewer and try selecting a word or searching for a distinctive name. If the text is already selectable, [Extract Text](/extract-text-from-pdf) may be sufficient. OCR is most useful when pages contain images of text instead.
 
-OCR scans an image, identifies letters, and translates them back into text. Run your document through our [OCR PDF](/ocr-pdf) tool to create an invisible layer of selectable text over the original image. This enables searchability, copy/pasting, and screen-reader accessibility.`
+## Recognize a scanned document
+
+1. Open [OCR PDF](/ocr-pdf) and select your scanned PDF.
+2. Choose the available recognition language that best matches the document.
+3. Choose text output or searchable PDF, depending on whether you need to reuse the text or retain the visible pages.
+4. Run recognition and review the downloaded output.
+
+## Example: a scanned invoice
+
+A clear invoice scan may allow you to search an invoice number in a searchable PDF. Compare the recognized date, invoice number, tax and total with the image. A single misrecognized digit can make the extracted value unusable for accounting.
+
+## Improve recognition quality
+
+Use upright, sharp scans with strong contrast and no cut-off text. Avoid heavy compression before OCR. Handwriting, decorative fonts, mixed languages and poor scans may produce errors. Browser recognition can take longer for large files because the language models and processing run on the device.
+
+A searchable PDF is not necessarily a fully accessible, correctly tagged PDF. OCR can change or omit interactive features, and its output should not be treated as verified transcription.`
   },
   {
     slug: "convert-word-to-pdf-formatting",
@@ -277,34 +348,62 @@ This online converter supports DOCX. Save older DOC documents as DOCX in a compa
   },
   {
     slug: "pdf-vs-word-which-format-to-use",
-    title: "PDF vs. Word: Which Format Should You Use?",
-    excerpt: "Stop using the wrong file type. A breakdown of when to use Microsoft Word and when you absolutely must use a PDF.",
+    title: "PDF vs. Word: Which File Format Should You Use?",
+    excerpt: "Choose an editable document or a fixed-layout PDF based on collaboration, printing and submission requirements.",
     category: "productivity",
     tags: ["pdf vs word", "file formats", "best practices"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-06",
-    content: `## Two different tools for two different jobs
+    updatedAt: "2026-12-01",
+    content: `Word documents and PDFs solve different problems. A Word document is convenient while text and structure are changing. A PDF is usually more suitable when the layout is ready to share or print.
 
-Microsoft Word is designed for *creation and collaboration*. PDF was designed for *presentation and preservation*.
+## When to use Word
 
-- **When to use Word:** Drafting, collaborating, and data extraction.
-- **When to use PDF:** External sharing, commercial printing, and legally binding contracts.
+Use DOCX when colleagues need to edit paragraphs, revise tables or add tracked changes. Keep the editable source as the master file, and export a new PDF when the next revision is approved.
 
-The optimal workflow is to draft in Word, then use a [Word to PDF](/word-to-pdf) converter for the final audience.`
+## When to use PDF
+
+Use PDF for a finalized report, a form accepted by an upload portal, an invoice or a print-ready document. Fonts and pagination can still vary in some viewers, and a PDF is not automatically inaccessible to editing or copying.
+
+## Example: preparing a resume
+
+Maintain your resume as a DOCX with readable heading styles. If an employer requests PDF, export the final version and check page breaks, links and selectable text. If the employer requests DOCX, send that format instead. A scanned image PDF may be harder for automated systems to read.
+
+## Conversion considerations
+
+[Word to PDF](/word-to-pdf) accepts DOCX up to 4 MB and uses a server-assisted conversion service. [PDF to Word](/pdf-to-word) runs locally and can infer editable paragraphs and tables or produce page images in a Word file. Neither conversion guarantees an exact round trip.
+
+If you have confidential source material, follow your organization's rules about external services. Retain both the editable source and the submitted final copy, and review the file after every conversion.`
   },
   {
     slug: "how-to-organize-reorder-pdf-pages",
     title: "How to Reorder and Organize PDF Pages",
-    excerpt: "Delete blank pages, swap the order of chapters, and clean up messy PDFs using a visual dashboard.",
+    excerpt: "Correct a document's page sequence and choose the appropriate page-management tool.",
     category: "tutorials",
     tags: ["organize pdf", "reorder", "delete pages"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-07",
-    content: `## The messy PDF problem
+    updatedAt: "2026-12-01",
+    content: `A scanned report may contain pages in the wrong order, duplicates or missing sections. Before rearranging, compare the existing sequence against the document's intended structure.
 
-When dealing with bulk scans, you might find a blank page or an upside-down appendix. Our [Organize PDF](/organize-pdf) tool gives you a bird's-eye view of your document. 
+## Reorder a PDF
 
-You can drag and drop to reorder, click the trash can to delete, or rotate individual pages. Because it renders locally via WebAssembly, large files export instantly without upload times.`
+1. Open [Rearrange Pages](/rearrange-pdf-pages) and choose the PDF.
+2. Move the page previews into the required sequence.
+3. Export a new PDF and open it in a viewer.
+4. Check the first page, last page and transitions between sections.
+
+## Example: organize a scanned application
+
+If a four-page application contains a cover, form, identity document and declaration, make sure the cover is first and the declaration follows the required supporting pages. The visible printed numbers may differ from the actual PDF page indices. Verify that no page has been unintentionally omitted.
+
+## Other page-management tasks
+
+Use [Rotate PDF](/rotate-pdf) for sideways pages, [Delete Pages](/delete-pdf-pages) for unwanted duplicates, [Extract Pages](/extract-pdf-pages) to create a smaller subset, or [Merge PDF](/merge-pdf) to combine separate files. These dedicated tools are available without requiring the planned all-in-one organizer.
+
+## What to review before sending
+
+Confirm that page numbers, bookmarks, links and signatures still make sense after the changes. Some interactive navigation or digital signatures may not survive page manipulation. Keep a copy of the original document, and check any submission instructions before removing or duplicating pages.`
   },
   {
     slug: "how-to-remove-password-from-pdf",
@@ -334,43 +433,94 @@ If you need to add a new opening password, use [Protect PDF](/protect-pdf). Rewr
   },
   {
     slug: "convert-excel-to-pdf-guide",
-    title: "How to Convert Excel to PDF (Without Cutting Off Columns)",
-    excerpt: "Stop printing spreadsheets that spill over onto 50 different pages. Learn how to convert Excel to PDF cleanly.",
+    title: "How to Convert Excel to PDF Without Cutting Off Columns",
+    excerpt: "Use print layout, orientation and fit settings to export a readable spreadsheet report.",
     category: "tutorials",
     tags: ["excel to pdf", "spreadsheets", "convert"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-09",
-    content: `## The spreadsheet formatting nightmare
+    updatedAt: "2026-12-01",
+    content: `A worksheet can be much wider than a printed page. Before exporting, decide whether the reader should see an entire table across the page or whether a large sheet should be divided into several readable pages.
 
-Spreadsheets are built for infinite scrolling. When converting to PDF, they often cut columns in half. 
+## Prepare the workbook
 
-First, set your Print Area in Excel. Then, drop the file into our [Excel to PDF](/excel-to-pdf) tool. It locks the grids and background colors into a clean, uneditable PDF perfectly suited for sharing monthly financial statements.`
+Check sheet names, remove irrelevant blank rows and columns from the print area, and review formulas and values in your spreadsheet application. Save a copy of the workbook. The LazyPDF [Excel to PDF](/excel-to-pdf) tool accepts XLS and XLSX files up to 4 MB using server-assisted conversion.
+
+## Select a print layout
+
+- Fit to width keeps related columns together while allowing the sheet to continue vertically.
+- Fit to page can be useful for small tables but may make a large worksheet unreadable.
+- Original print settings are appropriate when you have already configured page breaks and print areas in the workbook.
+
+Choose a suitable paper size and portrait or landscape orientation, convert, then open the exported PDF.
+
+## Example: monthly expense report
+
+For a report with twelve columns, try landscape and fit to width. Inspect the first and last column, totals, headings and final page. If text becomes too small, use larger paper or divide the workbook into logical printable sections before converting again.
+
+## What PDF does not preserve
+
+PDF is a static document. Formulas are not editable, filters and interactive spreadsheet controls may not behave as in Excel, and unavailable fonts may be substituted. Retain the workbook for future updates. The selected workbook is sent to the conversion service; use a trusted offline spreadsheet export instead if your organization prohibits uploading it.`
   },
   {
     slug: "how-to-watermark-pdf",
-    title: "How to Add a Watermark to a PDF",
-    excerpt: "Protect your intellectual property, stamp documents as 'Confidential', and brand your files with custom watermarks.",
+    title: "How to Add a Text Watermark to a PDF",
+    excerpt: "Add a clear draft or internal-use watermark while keeping the document readable.",
     category: "security",
     tags: ["watermark pdf", "branding", "protect"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-10",
-    content: `## Why watermark your documents?
+    updatedAt: "2026-12-01",
+    content: `A watermark can communicate a document's status, such as DRAFT, INTERNAL or SAMPLE. It is a visual label rather than access control.
 
-Watermarks stamp a document's status (e.g., "DRAFT") or protect copyright. You can brand documents instantly using our [Watermark PDF](/watermark-pdf) tool.
+## Add a text watermark
 
-Add custom text or upload a transparent PNG logo. For maximum security, combine your watermark with our [Protect PDF](/protect-pdf) tool to lock editing permissions.`
+1. Open [Add Watermark](/add-watermark-to-pdf) and select a PDF.
+2. Enter the text you want to place across the pages.
+3. Adjust the available opacity setting so the mark remains visible without obscuring important information.
+4. Generate and download the watermarked PDF.
+
+The tool overlays diagonal text on each page and processes the document locally.
+
+## Example: review a draft proposal
+
+Use DRAFT as the watermark while colleagues are reviewing the document. Inspect a page with a dense table and a page with a large photograph: a mark that looks reasonable on a blank page may obscure numbers or blend into a dark image. Adjust its opacity and create another copy if necessary.
+
+## Avoid common mistakes
+
+Do not use a watermark to hide personal data, since underlying text may remain accessible. For sensitive material use a suitable redaction process and independently verify that the data has been removed. Do not assume an INTERNAL label prevents copying or sharing. If opening access must be restricted, consider [Protect PDF](/protect-pdf) and a secure distribution channel.
+
+Keep an unwatermarked original, especially if you expect to issue a final version later. Review all pages and confirm the mark does not invalidate a signature or interfere with required form fields.`
   },
   {
     slug: "how-to-convert-pdf-to-powerpoint",
-    title: "How to Convert a PDF into a PowerPoint Presentation",
-    excerpt: "Turn static PDF slides and reports into fully editable PowerPoint (.pptx) presentations for your next meeting.",
+    title: "How to Convert a PDF into PowerPoint Slides",
+    excerpt: "Turn PDF pages into proportional image slides and understand what remains editable.",
     category: "tutorials",
     tags: ["pdf to ppt", "powerpoint", "presentations"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-11",
-    content: `## Recovering lost presentations
+    updatedAt: "2026-12-01",
+    content: `When you receive presentation material as a PDF, converting it into PowerPoint can be helpful for presenting or inserting pages into another deck. It does not necessarily recreate the original PowerPoint objects.
 
-If you lose the original \`.pptx\` file but have the PDF export, you can reconstruct it. Our [PDF to PowerPoint](/pdf-to-powerpoint) tool analyzes the document structure, turning text blocks into editable text boxes and extracting graphics locally in your browser.`
+## Convert the presentation
+
+1. Open [PDF to PowerPoint](/pdf-to-powerpoint) and select the PDF.
+2. Generate the PPTX file.
+3. Open the downloaded file in PowerPoint or a compatible presentation editor.
+4. Check the slide count, page proportions and legibility.
+
+LazyPDF renders each PDF page as an image slide without stretching its original proportions. A portrait page in a landscape presentation may have surrounding blank space.
+
+## Example: present a PDF report
+
+If a five-page report needs to be shown during a meeting, convert it and verify the five slides in presentation mode. Small text designed for reading on paper may be difficult to see from a projector. Create separate summary slides with larger text instead of enlarging a dense page until it is cropped.
+
+## Can I edit the individual elements?
+
+You can use PowerPoint to move or resize the image slide content and add new objects, but original text boxes, charts, animations and tables are not reconstructed as editable elements. If you have the source PPTX, edit that file instead.
+
+The reverse operation, [PowerPoint to PDF](/powerpoint-to-pdf), uses server-assisted conversion. Check fonts, slide layout and content before sharing. Keep the source PDF and the edited presentation separately.`
   },
   {
     slug: "student-pdf-workflows-college",
@@ -388,15 +538,28 @@ If you lose the original \`.pptx\` file but have the PDF export, you can reconst
   },
   {
     slug: "how-to-extract-images-from-pdf",
-    title: "How to Extract High-Quality Images from a PDF",
-    excerpt: "Stop using the snipping tool. Learn how to extract the original, full-resolution images embedded inside any PDF.",
+    title: "How to Extract Embedded Images from a PDF",
+    excerpt: "Choose embedded image extraction or page rendering depending on the image you need.",
     category: "tutorials",
     tags: ["pdf to jpg", "extract images", "images"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-13",
-    content: `## The screenshot problem
+    updatedAt: "2026-12-01",
+    content: `PDF pages can contain photographs, raster logos, vector artwork, text and several overlapping image layers. Extracting an embedded picture is different from taking a screenshot of the full page.
 
-Screenshots are low-resolution. To get high-quality images out of a document, use our [PDF to JPG](/pdf-to-jpg) tool. You can choose to convert entire pages into JPGs or extract only the native, high-resolution image files embedded within the document code.`
+## Extract the embedded pictures
+
+Open [Extract Images](/extract-images-from-pdf), select your PDF, and run the extraction. Supported embedded raster pictures are exported as PNG files in a ZIP archive. Unzip the result and review which images were recovered.
+
+## Example: reuse a product photograph
+
+If you have permission to reuse a photo from a brochure, extraction may return the picture without surrounding headings and captions. Check its dimensions and appearance before placing it into a new document. An embedded image is not necessarily the original high-resolution camera file; the PDF creator may have resized or compressed it.
+
+## When a full page image is better
+
+Vector charts, drawn shapes or text may not exist as separate embedded raster images. For a picture of the entire visible page, use [PDF to PNG](/pdf-to-png) or [PDF to JPG](/pdf-to-jpg) and select the relevant pages. Cropping a rendered page can preserve the visible combination of text and graphics, though it is not equivalent to recovering original artwork.
+
+Some embedded formats, masks and composite images may not extract as expected. Keep the PDF, inspect each exported image and respect the copyright and confidentiality of material you reuse. The extraction workflow runs locally in your browser.`
   },
   {
     slug: "pdf-security-for-small-business",
@@ -456,19 +619,28 @@ LazyPDF is built on WebAssembly (Wasm), allowing heavy software to run directly 
   // --- 20 ARTICLES (BATCH 2) ---
   {
     slug: "how-to-sign-pdf-online-securely",
-    title: "How to Sign a PDF Document Online (Zero Uploads)",
-    excerpt: "Add your electronic signature to contracts and forms safely. Learn why browser-based signing protects your identity.",
+    title: "How to Add a Visual Signature to a PDF",
+    excerpt: "Understand typed and drawn signatures, their limitations, and how to review the signed copy.",
     category: "security",
     tags: ["sign pdf", "e-signature", "contracts"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-17",
-    content: `## The risk of online signing
+    updatedAt: "2026-12-01",
+    content: `Adding a visual signature to a PDF may be sufficient for an informal approval or a form whose recipient accepts it. A visual signature is not the same as a cryptographic digital signature that can verify identity and document integrity.
 
-Signing a contract usually involves sensitive data: your name, address, payment terms, and your actual legal signature. Uploading this to a third-party server creates a major security vulnerability.
+## Add your signature
 
-## Sign locally, stay secure
+Open [Sign PDF](/sign-pdf), select the document and use the typed-signature option for the first page. If you need a signature on a different page or need to adjust its placement, use [Edit PDF](/edit-pdf) to add and position a visual signature object. Export a new copy.
 
-With LazyPDF's [Sign PDF](/sign-pdf) tool, your browser does the work. You can draw your signature, type it, or upload a scan of your physical signature. The tool overlays it onto your document entirely within your local memory. Once applied, the document is flattened to prevent anyone from copying your signature file off the page.`
+## Example: sign a simple authorization form
+
+Check that you are using the correct version of the form and that required fields have been completed. Put the signature in the designated area, verify that it does not cover a date or other required information, then open the exported PDF in a separate viewer.
+
+## When you need something stronger
+
+Ask the recipient whether a typed or drawn visual signature is accepted. Some organizations require a certificate-based signature, identity verification or an approved electronic-signature platform. LazyPDF's visual signing workflow does not provide those assurances. Editing a PDF may also invalidate a pre-existing cryptographic signature.
+
+Keep your unsigned original and store the completed copy securely. Only sign on your own behalf or with proper authorization. The local signing workflow does not require uploading the document to a conversion service.`
   },
   {
     slug: "how-to-add-page-numbers-to-pdf",
@@ -548,35 +720,62 @@ Using our visual [Crop PDF](/edit-pdf) utility, you can draw a bounding box arou
   },
   {
     slug: "how-to-convert-pdf-to-excel-extract-tables",
-    title: "How to Convert PDF to Excel and Extract Tables",
-    excerpt: "Stop manually retyping data. Pull data tables directly out of PDFs and into cleanly formatted spreadsheets.",
+    title: "How to Convert PDF to Excel and Check Extracted Tables",
+    excerpt: "Extract selectable PDF text into inferred spreadsheet rows and columns, then validate the results.",
     category: "tutorials",
     tags: ["pdf to excel", "spreadsheets", "data extraction"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-22",
-    content: `## The manual data entry trap
+    updatedAt: "2026-12-01",
+    content: `A PDF table may look like a spreadsheet but often contains only positioned text. Its original formulas, cell types and merged-cell structure may be absent. Conversion reconstructs a practical starting point, not the original workbook.
 
-When an accountant receives a bank statement as a PDF, getting those numbers into financial software is tedious. Retyping leads to human error.
+## Convert a table
 
-## Automated table extraction
+1. Check that you can select text in the PDF viewer.
+2. Open [PDF to Excel](/pdf-to-excel) and select the document.
+3. Review the inferred rows and columns in the preview.
+4. Export the XLSX file and inspect the worksheets in a spreadsheet application.
 
-Our [PDF to Excel](/pdf-to-excel) tool uses intelligent table-recognition algorithms. It scans the document for grid structures, extracts the numbers and text, and places them into exact cells within a new \`.xlsx\` file. Because it runs locally, even highly sensitive financial data remains completely private.`
+LazyPDF infers rows and columns from text positions and creates a worksheet per PDF page. Scanned pages require OCR before text extraction.
+
+## Example: a statement with three columns
+
+Suppose a report contains Date, Description and Amount. Compare the extracted headers against the source. Check whether long descriptions wrap into another row, negative amounts retain their sign and decimal points appear correctly. Verify totals with a new spreadsheet formula instead of assuming a printed total is a recovered formula.
+
+## Handle complex tables
+
+Multiple tables on the same page, merged cells and inconsistent column spacing may need manual correction. If the source is scanned, use [OCR PDF](/ocr-pdf), then compare the recognized text with the original image. Do not use unverified extracted numbers for tax filings, payments or other consequential decisions.
+
+Keep the source document and use the original spreadsheet when it is available. The PDF-to-Excel tool runs locally; [Excel to PDF](/excel-to-pdf) is a separate server-assisted workflow.`
   },
   {
     slug: "how-to-redact-sensitive-information-pdf",
-    title: "How to Safely Redact Sensitive Information in a PDF",
-    excerpt: "Drawing a black box over text isn't enough. Learn how to truly scrub hidden data from your files.",
+    title: "How to Redact Sensitive Information from a PDF",
+    excerpt: "Understand the difference between hiding text and removing it, with practical verification steps.",
     category: "security",
     tags: ["redact pdf", "privacy", "security"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-23",
-    content: `## The black box mistake
+    updatedAt: "2026-12-01",
+    content: `A black rectangle drawn over text may look like redaction but still leave the original information searchable or selectable. Redaction should remove the information from the copy you intend to distribute.
 
-Many users think they can just draw a black rectangle over a Social Security Number in a PDF editor. The problem? The text still exists underneath the shape. Anyone can drag their cursor over the box, copy the hidden text, and paste it elsewhere.
+## Prepare a separate copy
 
-## True redaction
+Identify every occurrence of the sensitive information, including names in headers, repeated account numbers, attachments, comments and metadata. Work on a copy and retain the original in an appropriately protected location.
 
-True redaction requires wiping the text from the file's underlying code. When using proper redaction tools, the text characters are permanently deleted and replaced by a visual black box, making recovery impossible.`
+## Redact and inspect
+
+The [Redact PDF](/redact-pdf) tool rasterizes a selected page and blacks out the specified area; other pages are copied. Select the relevant page and area, export the result, and inspect the file. Repeat for other areas as needed, always checking that the intended redactions remain present.
+
+## Example: share a proof of purchase
+
+If you need to share a receipt without exposing an account number, mark the full number and any related QR code or barcode that contains the same information. Search the exported PDF for the sensitive value, attempt to select text in the area, and inspect the other pages.
+
+## Limits and additional checks
+
+Rasterizing a page can remove its searchability and interactive features. Metadata and information elsewhere in the document may still reveal sensitive information. [Remove Metadata](/remove-pdf-metadata) clears common document properties but is not a complete forensic sanitization process.
+
+For regulated, legal or highly confidential documents, follow your organization's approved redaction and verification procedure. Do not rely solely on visual inspection or a single online tool for irreversible disclosure decisions.`
   },
   {
     slug: "how-to-compare-two-pdf-files",
