@@ -5,6 +5,15 @@ import type { ToolMeta } from "@/lib/tools-registry";
 import { getRelatedTools, getPopularTools } from "@/lib/tools-registry";
 import type { ToolSeo } from "@/lib/tool-seo";
 
+const GUIDE_LINKS: Record<string, { slug: string; label: string }[]> = {
+  rotate: [{ slug: "how-to-rotate-pdf-pages-permanently", label: "How to rotate PDF pages permanently" }],
+  flatten: [{ slug: "how-to-flatten-a-pdf", label: "How to flatten PDF forms and pages" }],
+  repair: [{ slug: "common-pdf-error-messages-explained", label: "Troubleshoot common PDF errors" }, { slug: "pdf-version-differences-explained", label: "Understand PDF version compatibility" }],
+  protect: [{ slug: "can-you-stop-someone-from-screenshotting-a-pdf", label: "Understand the limits of PDF screenshot protection" }],
+  "powerpoint-to-pdf": [{ slug: "how-to-convert-powerpoint-to-pdf", label: "How to convert PPTX slides to PDF" }],
+  "pdf-to-jpg": [{ slug: "convert-pdf-to-instagram-carousel-images", label: "Convert a PDF into Instagram carousel images" }],
+};
+
 interface Props {
   tool: ToolMeta;
   seo: ToolSeo;
@@ -13,6 +22,7 @@ interface Props {
 export function ToolSeoContent({ tool, seo }: Props) {
   const related = getRelatedTools(tool);
   const popular = getPopularTools();
+  const guides = GUIDE_LINKS[tool.slug] ?? [];
 
   return (
     <div className="mt-16 space-y-16">
@@ -47,6 +57,13 @@ export function ToolSeoContent({ tool, seo }: Props) {
           <a href="/blog/compress-pdf-without-losing-quality" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"How to reduce PDF size while preserving quality"}/></a>
           <a href="/blog/compress-pdf-for-job-application-email" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"Compress a resume for job applications"}/></a>
         </div>
+      </section>}
+
+      {guides.length > 0 && <section aria-labelledby="tool-guides">
+        <h2 id="tool-guides" className="font-display text-2xl tracking-tight">Step-by-step PDF guides</h2>
+        <ul className="mt-3 space-y-2">
+          {guides.map(guide => <li key={guide.slug}><Link to="/blog/$slug" params={{slug: guide.slug}} className="font-medium text-signal underline underline-offset-4">{guide.label}</Link></li>)}
+        </ul>
       </section>}
 
       {/* Benefits */}

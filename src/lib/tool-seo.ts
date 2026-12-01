@@ -155,9 +155,13 @@ function lower(s: string) {
 type OverrideFn = (base: ToolSeo, tool: ToolMeta) => Partial<ToolSeo>;
 
 const OVERRIDES: Record<string, OverrideFn> = {
+  unlock: () => ({
+    metaTitle: "Unlock PDF Online Free – Remove Known Password | LazyPDF",
+    metaDescription: "Remove a known PDF password locally in your browser. Open a document you are authorized to unlock and save an unencrypted copy. No account required.",
+  }),
   rotate: () => ({
     h1: "Rotate PDF Online Free",
-    metaTitle: "Rotate PDF Online Free – Fix Sideways PDF Pages | Lazy PDF",
+    metaTitle: "Rotate PDF Online Free – Save Rotation | LazyPDF",
     metaDescription: "Rotate PDF pages by 90°, 180° or 270° online for free. Fix sideways or upside-down documents and save a corrected PDF without uploading your file.",
     intro: "Fix sideways scans and upside-down PDF documents by rotating pages 90°, 180° or 270°. Lazy PDF processes the document in your browser without uploading it. Download a corrected copy and check its orientation before sharing or printing.",
     benefits: [{ title: "Private processing", body: "Your document is processed locally in your browser." }, { title: "Permanent rotation", body: "Save a corrected PDF rather than temporarily rotating the view in a reader." }],
@@ -171,7 +175,7 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   flatten: () => ({
     h1: "Flatten PDF Online Free",
-    metaTitle: "Flatten PDF Online Free – Flatten PDF Forms | Lazy PDF",
+    metaTitle: "Flatten PDF Online Free – Flatten Forms | LazyPDF",
     metaDescription: "Flatten interactive PDF form fields into regular page content for free. Save completed forms as a PDF copy with non-editable fields, locally in your browser.",
     intro: "Flatten a completed PDF form to turn interactive form field values into regular page content. This is useful when sharing a filled form that recipients should not accidentally change. Processing takes place locally in your browser. This tool is not a security lock or a way to flatten every type of annotation.",
     benefits: [{ title: "Preserve filled values", body: "Convert supported interactive form fields into page content." }, { title: "Private processing", body: "The selected PDF is processed locally." }],
@@ -203,8 +207,8 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   compress: (base) => ({
     h1: "Compress PDF Online — Reduce PDF Size in KB or MB",
-    metaTitle: "Compress PDF Online Free to 50 KB, 100 KB & More | Lazy PDF",
-    metaDescription: "Reduce PDF size locally. Choose a target in KB or MB, automatic stronger compression or text-preserving settings. Preview before downloading.",
+    metaTitle: "Compress PDF to 50KB, 100KB, 200KB Online | LazyPDF",
+    metaDescription: "Compress PDF online free to a target such as 50 KB, 100 KB or 200 KB. No upload required. Choose a method, check the actual size and download.",
     intro: "Reduce PDF file size for email, applications or storage. Choose a target such as 10 KB, 50 KB, 100 KB or 200 KB, or enter a custom size. The compressor tries to meet your limit without uploading your document. Results depend on document complexity and the compression method.",
     benefits: [
       { title: "Private processing", body: "Compression runs in your browser. No document upload is needed." },

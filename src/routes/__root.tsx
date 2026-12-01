@@ -87,15 +87,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Merge, split, compress, rotate, convert, and edit PDFs directly in your browser. Free, no sign-up. Most tools process files locally; Word and Excel conversion use a server.",
+          "Merge, split, compress, rotate, convert, and edit PDFs directly in your browser. Free, no sign-up. Most tools process files locally; Word, Excel and PowerPoint to PDF use a server.",
       },
       { name: "theme-color", content: "#f8f9fb" },
       { name: "google-adsense-account", content: "ca-pub-6792701571942108" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Lazy PDF" },
+      { name: "apple-mobile-web-app-title", content: "LazyPDF" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "format-detection", content: "telephone=no" },
-      { property: "og:site_name", content: "Lazy PDF" },
+      { property: "og:site_name", content: "LazyPDF" },
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "en_US" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -103,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/lazy-pdf-favicon.svg?v=3", type: "image/svg+xml" },
+      { rel: "icon", href: "/lazy-pdf-favicon.svg", type: "image/svg+xml" },
    { rel: "icon", href: "/favicon.ico?v=3", sizes: "any" },
       { rel: "manifest", href: "/manifest.json?v=3" },
       {
@@ -119,7 +119,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
-          name: "Lazy PDF",
+          name: "LazyPDF",
+          logo: "https://www.lazypdf.in/lazy-pdf-favicon.svg",
           url: "https://www.lazypdf.in/",
           description:
             "Free PDF toolkit for merging, splitting, compressing, converting and editing PDFs. Most tools process files locally.",
@@ -131,7 +132,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "Lazy PDF",
+          name: "LazyPDF",
+          alternateName: ["Lazy PDF", "lazypdf.in"],
           url: "https://www.lazypdf.in/",
         }),
       },
