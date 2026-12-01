@@ -605,15 +605,28 @@ A 90-degree rotation fixes a sideways scan. It does not straighten a skewed scan
   },
   {
     slug: "why-browser-based-pdf-tools-are-safer",
-    title: "Why Browser-Based PDF Tools are the Future of Privacy",
-    excerpt: "Understand the technology that allows LazyPDF to process your documents without ever uploading them to a cloud server.",
+    title: "Browser-Based PDF Tools: What Local Processing Means for Privacy",
+    excerpt: "Understand local document processing, server-assisted exceptions and practical privacy checks.",
     category: "security",
     tags: ["privacy", "webassembly", "security"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-16",
-    content: `## The new way: WebAssembly
+    updatedAt: "2026-12-01",
+    content: `A browser-based tool can either process a file on your device or send it to a remote service. The fact that a tool opens in a browser does not tell you which approach it uses.
 
-LazyPDF is built on WebAssembly (Wasm), allowing heavy software to run directly inside your web browser. When you use our tools, no file is ever uploaded. The file is read from your hard drive, edited in your RAM, and saved back to your hard drive, ensuring absolute privacy and lightning-fast speeds.`
+## How local processing works
+
+For local operations, the browser reads a selected file into memory, performs the operation using JavaScript or WebAssembly, and creates a downloadable result. This can avoid transferring the document itself to a conversion server. Performance depends on the device, available memory and document complexity.
+
+## Which LazyPDF operations are local?
+
+Tools such as [Merge PDF](/merge-pdf), [Split PDF](/split-pdf) and [PDF to Word](/pdf-to-word) are designed for local document processing. Word, Excel and PowerPoint to PDF use a conversion service, so the selected Office file is transmitted for processing. Editor drafts can also remain in local browser storage.
+
+## Check privacy before processing files
+
+Read the tool's processing notice and the [privacy policy](/privacy-policy). Avoid using untrusted extensions, shared devices or software disallowed by your organization. Optional analytics are separate from document processing and can be controlled using Privacy choices in the footer.
+
+Local processing can reduce exposure but does not guarantee absolute security. Protect your device, verify downloaded files and use a secure sharing method afterward.`
   },
 
   // --- 20 ARTICLES (BATCH 2) ---
@@ -660,19 +673,28 @@ Instead of going back to the source Word file, use our [Add Page Numbers](/edit-
   },
   {
     slug: "what-is-pdf-a-archiving",
-    title: "The Ultimate Guide to PDF/A for Document Archiving",
-    excerpt: "Why legal systems and libraries require PDF/A formats for long-term document storage.",
+    title: "What Is PDF/A? A Practical Guide to Long-Term Document Archiving",
+    excerpt: "Understand archival PDF profiles, their limitations and why validation matters.",
     category: "pdf-tips",
     tags: ["pdf/a", "archiving", "compliance"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-19",
-    content: `## Built to last forever
+    updatedAt: "2026-12-01",
+    content: `PDF/A is a family of ISO-standardized PDF profiles intended to support long-term preservation. Unlike ordinary PDF, archival profiles impose requirements on fonts, color information, encryption and other features. Different versions and conformance levels have different requirements.
 
-Standard PDFs are great, but they can include dynamic content like audio, video, or external font references. If you open a standard PDF 50 years from now and the font no longer exists on computers, the document breaks.
+## When you may need PDF/A
 
-## Enter PDF/A
+An archive, court, library or records-management system may specify a particular PDF/A profile. Ask which version and conformance level is required before preparing the document. A file that opens in a PDF viewer is not necessarily a valid archival PDF.
 
-PDF/A is a standardized version of the Portable Document Format designed strictly for archiving. It forces all fonts to be embedded, forbids audio/video, and removes encryption to ensure future readability. If you are preparing legal records, using a PDF/A converter ensures absolute compliance.`
+## Prepare and validate your document
+
+Keep the original editable file and export through software that explicitly supports the required PDF/A profile. Check the page count, embedded fonts, visual appearance and text accessibility as required. Use an appropriate PDF/A validator to check conformance before depositing the file.
+
+## What LazyPDF currently supports
+
+LazyPDF's dedicated PDF/A conversion tool is planned, not available. [Word to PDF](/word-to-pdf) and other standard PDF exports are not guarantees of PDF/A conformance. For a mandatory archival submission, use an approved converter and validator rather than renaming a regular PDF or assuming that flattening creates an archival file.
+
+PDF/A conformance does not by itself establish legal compliance, authenticity, or an organization's retention requirements.`
   },
   {
     slug: "how-to-flatten-a-pdf",
@@ -779,17 +801,28 @@ For regulated, legal or highly confidential documents, follow your organization'
   },
   {
     slug: "how-to-compare-two-pdf-files",
-    title: "How to Compare Two PDF Files for Differences",
-    excerpt: "Spot contract changes, revised layouts, and hidden alterations quickly using document comparison.",
+    title: "How to Compare Two PDF Files for Text Differences",
+    excerpt: "Compare extracted text, then manually review layout, images and other changes.",
     category: "productivity",
     tags: ["compare pdf", "revisions", "workflow"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-24",
-    content: `## Finding the hidden edits
+    updatedAt: "2026-12-01",
+    content: `When reviewing revisions, a text comparison can help identify changes in wording, dates, prices and other textual details. It is not a complete substitute for reviewing the actual pages.
 
-If a client sends back a 40-page contract, how do you know what they changed if they didn't track their edits? Reading it line-by-line takes hours.
+## Compare the documents
 
-Advanced PDF comparison tools layer the two documents over each other, highlighting deleted text in red and inserted text in green. This side-by-side visual diffing guarantees you won't miss a subtly altered clause before signing.`
+Open [Compare PDF](/compare-pdf) and select the original and revised files. Run the comparison and inspect the extracted text differences. Download the report if you need a record of the comparison.
+
+## Example: review a revised proposal
+
+If a supplier sends an updated proposal, compare the versions and inspect changed quantities, payment terms and dates. Open both PDFs side by side to confirm that the changes reported by the text comparison occur in the correct context.
+
+## What the comparison may miss
+
+LazyPDF compares extracted text, not a pixel-by-pixel visual overlay. Changes to diagrams, colors, signatures, spacing, annotations or images may not be detected. Text extraction can also report differences caused by reading order rather than a genuine change in wording. Scanned documents may require [OCR PDF](/ocr-pdf) first; OCR errors can create misleading differences.
+
+For consequential documents, retain both originals and perform a complete review, including any non-text features. Do not rely on an automated comparison as proof that a contract or report is unchanged.`
   },
   {
     slug: "why-are-my-pdf-files-so-large",
@@ -846,17 +879,30 @@ If some pages are readable, try [Extract Pages](/extract-pdf-pages) or [PDF to W
   },
   {
     slug: "how-to-convert-epub-to-pdf",
-    title: "How to Convert ePub Books to PDF",
-    excerpt: "Make your digital books readable on any device by converting ePub formats to universal PDFs.",
+    title: "How to Convert EPUB Books to PDF",
+    excerpt: "Convert supported EPUB chapters to fixed pages, with notes on layout and protected books.",
     category: "tutorials",
     tags: ["epub to pdf", "ebooks", "convert"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-28",
-    content: `## The ePub limitation
+    updatedAt: "2026-12-01",
+    content: `EPUB is a reflowable ebook format that adapts to the reader's screen and font settings. PDF fixes content into pages, so page breaks and the reading experience may change during conversion.
 
-The \`.epub\` format is standard for e-readers, but it's terrible if you want to print a chapter or annotate a book on a standard PC without dedicated software. 
+## Prepare the ebook
 
-Converting ePub to PDF locks the reflowable text into fixed pages. This makes it infinitely easier to cite page numbers for academic papers or share a specific diagram with a colleague.`
+Use a book you own or are authorized to convert. Keep the EPUB file as your original. Encrypted or DRM-protected EPUBs and complex fixed-layout books are not supported by LazyPDF's converter.
+
+## Convert to PDF
+
+Open [EPUB to PDF](/epub-to-pdf) and select a supported EPUB. Inspect the preview to check chapter order, headings and images. Use the available printing or image PDF output option, then open the exported file.
+
+## Example: prepare a chapter for offline reference
+
+Check that the chapter begins at the expected heading, that diagrams are visible and that any tables fit within the printable area. Adjust print settings where appropriate. If you only need part of the exported PDF, [Split PDF](/split-pdf) can extract a range after conversion.
+
+## What may change
+
+EPUB fonts and embedded styles may render differently depending on available resources and browser support. Links, interactive elements and ebook navigation may not carry over. PDF page numbers may not match another edition of the book, so use the citation method required by your institution. Review the result before relying on it.`
   },
   {
     slug: "how-to-convert-pdf-to-text",
@@ -874,17 +920,30 @@ A PDF to Text converter aggressively strips all visual formatting and outputs a 
   },
   {
     slug: "how-to-convert-html-webpage-to-pdf",
-    title: "How to Convert a Webpage (HTML) to PDF",
-    excerpt: "Capture receipts, articles, and web dashboards perfectly without relying on the messy browser print function.",
+    title: "How to Convert HTML to PDF: Print and Image Options",
+    excerpt: "Prepare self-contained HTML, preview its layout and choose a suitable PDF output.",
     category: "tutorials",
     tags: ["html to pdf", "webpage", "convert"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-30",
-    content: `## The browser print problem
+    updatedAt: "2026-12-01",
+    content: `HTML is designed to adapt to screen sizes, while PDF pages have fixed dimensions. Conversion can change line wrapping, page breaks, images and other layout features.
 
-Pressing \`Ctrl+P\` to print a webpage to PDF often results in broken layouts, missing background colors, and awkwardly split images.
+## Prepare the HTML
 
-Dedicated HTML to PDF conversion tools read the website's CSS exactly as a browser does, but they map it intelligently to paper dimensions. This ensures your digital receipts, news articles, and analytic dashboards look exactly like they do on screen.`
+Save the content you want to convert as an HTML file or prepare an HTML snippet. Where possible, use self-contained content and styles rather than depending on scripts or external resources. LazyPDF blocks external resources and active content in its isolated preview.
+
+## Convert the document
+
+Open [HTML to PDF](/html-to-pdf), provide the HTML, and inspect its preview. You can use browser printing for a PDF that may preserve selectable text, or download an image-based PDF for visual output. Choose print settings such as paper size and orientation when available.
+
+## Example: export a simple receipt
+
+Use an HTML receipt with a clear heading, a table of items and a total. Preview the result and check that the table fits within the page. If the right-hand column is cut off, adjust the layout or paper orientation and try again.
+
+## Limitations
+
+A dynamic dashboard, authenticated webpage or externally hosted stylesheet may not reproduce in the isolated preview. Printing the original webpage directly in the browser may be more appropriate for those cases. Image-based output is not searchable text, and identical layout is not guaranteed. Check the full PDF before sharing it.`
   },
   {
     slug: "how-to-convert-pdf-to-png",
@@ -928,59 +987,105 @@ Load the file into the [Rearrange PDF Pages](/rearrange-pdf-pages) module. Hover
   },
   {
     slug: "how-to-convert-word-to-pdf-on-mac",
-    title: "How to Convert Word to PDF on a Mac",
-    excerpt: "The fastest, OS-agnostic way to lock your Word documents on Apple devices.",
+    title: "How to Convert a Word Document to PDF on a Mac",
+    excerpt: "Compare native Mac export and online DOCX conversion, with layout and privacy checks.",
     category: "productivity",
     tags: ["mac", "word to pdf", "apple"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-02",
-    content: `## Bypassing native limitations
+    updatedAt: "2026-12-01",
+    content: `If you have a Word document on a Mac, exporting directly from the application that created it is often the best starting point. That application is more likely to have the original fonts and layout information.
 
-While Mac's "Preview" app is great, converting complex Microsoft Word formatting on macOS can sometimes yield weird margin shifts if you don't have Office installed.
+## Export from Word or Pages
 
-Using a browser-based [Word to PDF](/word-to-pdf) tool bypasses the operating system entirely. Whether you are on an M2 MacBook, a Windows PC, or a Linux machine, the conversion engine runs identically, guaranteeing exact formatting.`
+In Word, use its save or export options to select PDF. In Pages, open a compatible document and use the PDF export option. Inspect the document before export because importing a DOCX into another editor can change layout.
+
+## Use LazyPDF when you need a browser option
+
+Open [Word to PDF](/word-to-pdf), select a DOCX file up to 4 MB and start conversion. This is a server-assisted workflow: the selected file is sent to the conversion service. Use a local export instead if the file contains information that you are not authorized to upload.
+
+## Example: check a two-page resume
+
+Compare the resulting PDF with your Word document. Check that the last heading has not moved to a new page, tables fit the page width, contact links work and special characters are present. Font substitution can change line breaks and pagination.
+
+Keep the original DOCX for future editing. No converter guarantees an exact match across all fonts, documents and operating systems. The final PDF should be checked in a separate viewer before submission.`
   },
   {
     slug: "how-to-add-background-color-pdf",
-    title: "How to Add a Background Color to a PDF",
-    excerpt: "Change the harsh white background of your PDFs for better nighttime reading and brand consistency.",
+    title: "How to Change a PDF Background or Reading Color",
+    excerpt: "Distinguish viewer color settings from permanently changing a document's design.",
     category: "pdf-tips",
     tags: ["background", "design", "reading"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-03",
-    content: `## Eye strain and aesthetics
+    updatedAt: "2026-12-01",
+    content: `There are two different reasons to change the background of a PDF. You may want a more comfortable reading appearance on your screen, or you may want the exported document itself to have a different background.
 
-Reading a glaring white PDF on a monitor at night causes eye strain. Adding a soft sepia or dark gray background instantly improves readability.
+## For reading on your own device
 
-You can also use this for branding—adding your company's hex color to a plain text document before sharing it. This can be achieved by utilizing watermarking or background-layering tools directly within advanced PDF editors.`
+Check your PDF viewer for accessibility or page color settings. Some viewers can replace white backgrounds or invert colors without modifying the underlying file. This is helpful when you want to keep the document unchanged for printing or sharing.
+
+## For a document you plan to publish
+
+If you have the original Word or design file, change the page background there and export a fresh PDF. Review contrast between foreground text, links, diagrams and the new background. The resulting document should also be readable when printed in grayscale.
+
+## Working with an existing PDF
+
+LazyPDF does not currently offer a dedicated background replacement tool. [Edit PDF](/edit-pdf) supports adding objects, but placing a filled shape over existing text is not the same as changing the background and can obscure information. A specialized desktop PDF editor may be needed for existing page content.
+
+Always keep the original. Inspect each page and print a sample when appearance matters. Do not use background changes as a substitute for permanent redaction.`
   },
   {
     slug: "is-it-safe-to-merge-medical-records-online",
-    title: "Is it Safe to Merge Medical Records Online?",
-    excerpt: "HIPAA, privacy, and the dangers of uploading health data to free PDF websites.",
+    title: "How to Handle Sensitive PDF Records When Merging Documents",
+    excerpt: "Practical privacy precautions for combining confidential documents, including medical records.",
     category: "security",
     tags: ["medical", "privacy", "merge pdf"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-04",
-    content: `## Health data is highly targeted
+    updatedAt: "2026-12-01",
+    content: `Medical records often contain sensitive personal information. Whether you can use an online tool depends on the information, your organization's rules and the privacy and security properties of the service. Local processing can reduce upload exposure, but it does not establish compliance with every applicable privacy obligation.
 
-If you are combining medical records or lab results to send to a specialist, you must avoid traditional cloud-based PDF tools. Uploading health data to unverified servers violates basic privacy practices.
+## Minimize the information you share
 
-Use our local [Merge PDF](/merge-pdf) engine. Because it utilizes WebAssembly, the files are stitched together within your own RAM. They never leave your device, ensuring maximum confidentiality for sensitive medical information.`
+Ask the recipient which documents and dates are required. Avoid combining unrelated records just because they are available. Keep the originals in an appropriately protected location and work on copies.
+
+## Choose an approved workflow
+
+If you are handling records for an organization, use the software and transfer method it approves. If it prohibits browser services, use approved offline software instead. LazyPDF's [Merge PDF](/merge-pdf) tool processes selected PDF files locally; Office conversion is a different server-assisted service. Read the [privacy policy](/privacy-policy) before choosing a tool.
+
+## Check the merged copy
+
+Verify the order, page count and recipient. Remove unrelated pages and inspect for unintended information. Be aware that a merged file can retain metadata and other document features. Send records through the recipient's approved secure channel rather than assuming an email attachment is appropriate.
+
+Local processing does not guarantee absolute confidentiality or legal compliance. Device security, browser extensions, local drafts and the way you store or share the exported file also matter.`
   },
   {
     slug: "how-to-make-pdf-read-only",
-    title: "How to Make a PDF Read-Only",
-    excerpt: "Lock your documents so recipients can view and print, but cannot alter the text.",
+    title: "Can You Make a PDF Read-Only? Passwords and Editing Limits",
+    excerpt: "Understand the difference between encryption, viewer restrictions, flattening and document integrity.",
     category: "security",
     tags: ["read only", "protect pdf", "permissions"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-05",
-    content: `## Restricting permissions
+    updatedAt: "2026-12-01",
+    content: `A read-only document usually means that its recipient is expected to view it rather than change it. No ordinary PDF can guarantee that an authorized reader will never reproduce or alter information outside the original file.
 
-When sending out a price list or a policy guide, you want to guarantee nobody can edit the numbers. 
+## Choose the protection that matches your goal
 
-Using our [Protect PDF](/protect-pdf) tool, you can apply a permissions password. This is different from a document-open password. The recipient can open the file normally without typing anything, but the software will gray out all editing, copying, and form-filling capabilities.`
+- For confidential information, an opening password can restrict access to the encrypted file.
+- For a finalized form, flattening fields can make them noninteractive, but does not prevent all editing.
+- For verification of authenticity and changes, use an appropriate certificate-based digital signature or a controlled document-distribution system.
+
+## What LazyPDF can do
+
+[Protect PDF](/protect-pdf) encrypts a PDF using an opening password. It is not a general-purpose rights-management system. [Flatten PDF](/flatten-pdf) can flatten form fields or create an image-based copy of regular pages. Image-based flattening removes searchable text and may change accessibility and other interactive features.
+
+## Example: distribute a price list
+
+Keep the original editable document, export a PDF and label it with a revision date. Publish the approved copy from a trusted location. If the price list is confidential, use encryption and a secure sharing channel. A recipient who can read the prices may still copy or recreate them.
+
+Always verify the exported file in another viewer. Do not promise that editing, printing, copying or screenshots are impossible.`
   },
   // --- 20 NEW ARTICLES (BATCH 3) ---
   {
