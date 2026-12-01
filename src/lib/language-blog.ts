@@ -18,6 +18,7 @@ export const LANGUAGE_ANNOUNCEMENT: BlogPost = {
   tags: ["LazyPDF", "multilingual PDF tools", "free PDF tools", "Indian languages"],
   authorSlug: "lazy-pdf-team",
   publishedAt: DATE,
+  updatedAt: "2026-12-01",
   language: "en",
   content: [
     "A PDF tool is more useful when you can understand its buttons. LazyPDF is a free online toolkit for converting, organizing and reducing the size of everyday documents. Our language catalog contains " + LANGUAGE_CATALOG.length + " entries, including all 22 constitutionally scheduled Indian languages. " + published.length + " language options (including English and two Chinese script variants) have translated directories and key workflow controls. Nine have provisional core labels and are not yet complete language versions.",
@@ -25,7 +26,7 @@ export const LANGUAGE_ANNOUNCEMENT: BlogPost = {
     "Select the globe in the website header, search for a language by its English or native name, and choose it. The selection is saved in your browser. The eight priority tool names and key buttons are translated for the available languages; advanced settings, errors, navigation and detailed help may still appear in English. Arabic, Urdu, Persian and Hebrew have right-to-left directory layouts. A language choice does not translate the contents of your documents.",
     "## Eight useful PDF tools",
     "- [JPG to PDF](/jpg-to-pdf): combine photos or scans into a PDF, with one page per image.\n- [PDF to Word](/pdf-to-word): choose editable text paragraphs or a visual DOCX using page images. Exact layout reconstruction is not supported.\n- [PDF to JPG](/pdf-to-jpg): render every PDF page as a JPEG in a ZIP archive.\n- [Merge PDF](/merge-pdf): combine PDFs in your chosen order.\n- [Word to PDF](/word-to-pdf): convert a DOCX up to 4 MB using our conversion service.\n- [Excel to PDF](/excel-to-pdf): convert an XLS or XLSX workbook up to 4 MB, with print layout options.\n- [Compress PDF](/compress-pdf): reduce file size while balancing readability and features; arbitrary size targets are not guaranteed.\n- [Split PDF](/split-pdf): extract an inclusive page range into a separate document.",
-    "Most tools process files inside the browser. Word and Excel conversion send selected files to a conversion service. Keep the source file and check all pages, fonts, images and any required links or forms before submitting or sharing a result. Format conversion can change document appearance and interactive features.",
+    "Most tools process files inside the browser. Word, Excel and PowerPoint to PDF send selected files to a conversion service. Keep the source file and check all pages, fonts, images and any required links or forms before submitting or sharing a result. Format conversion can change document appearance and interactive features.",
     "## Available Indian language options (" + published.filter(l=>l.group==="in").length + ")",
     listLanguages(published.filter(l=>l.group==="in")),
     "## Available international language options (" + published.filter(l=>l.group==="global").length + ")",
@@ -52,11 +53,11 @@ export const LANGUAGE_GUIDES: BlogPost[] = LANGUAGE_CATALOG.map(language => {
   return {
     slug: LANGUAGE_GUIDE_PREFIX + language.code,
     title, excerpt: intro, category: "languages", tags: ["LazyPDF", language.native, "PDF"],
-    authorSlug: "lazy-pdf-team", publishedAt: DATE, language: language.code, translationGroup: "lazy-pdf-intro",
+    authorSlug: "lazy-pdf-team", publishedAt: DATE, ...(available ? { updatedAt: "2026-12-01" } : {}), language: language.code, translationGroup: "lazy-pdf-intro",
     noindex: !available,
     content: [
       intro, workflow, tools, limits,
-      ...(!available ? ["**Translation draft — review required.** This language is planned for complete localization; only provisional core labels are available. Use the English tools for now. Most tools process files in the browser; Word and Excel to PDF send files up to 4 MB to the conversion service. PDF to Word offers editable text export or visual page images; neither guarantees exact layout reconstruction. Keep your source and review all output pages."] : []),
+      ...(!available ? ["**Translation draft — review required.** This language is planned for complete localization; only provisional core labels are available. Use the English tools for now. Most tools process files in the browser; Word, Excel and PowerPoint to PDF send files up to 4 MB to the conversion service. PDF to Word offers editable text export or visual page images; neither guarantees exact layout reconstruction. Keep your source and review all output pages."] : []),
       links
     ].join("\n\n")
   };
