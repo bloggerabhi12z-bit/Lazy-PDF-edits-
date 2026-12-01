@@ -13,7 +13,7 @@ export const Route = createFileRoute("/blog/")({
     return {
       meta: [
         { title: "PDF Blog — Tutorials, Tips & Guides | Lazy PDF" },
-        { name: "description", content: "Tutorials, comparison guides, and productivity tips for working with PDFs in 2026. All content by the Lazy PDF team." },
+        { name: "description", content: "Tutorials, comparison guides, and productivity tips for working with PDFs in 2026. Practical guides from LazyPDF." },
         { property: "og:title", content: "PDF Blog — Lazy PDF" },
         { property: "og:description", content: "Tutorials, comparison guides, and productivity tips for working with PDFs." },
         { property: "og:url", content: canonical },
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/blog/")({
 });
 
 function BlogIndex() {
-  const sorted = POSTS.filter(p=>!p.translationGroup).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const sorted = POSTS.filter(p=>!p.translationGroup && !p.noindex).sort((a, b) => (b.updatedAt ?? b.publishedAt).localeCompare(a.updatedAt ?? a.publishedAt));
 
   return (
     <div className="min-h-screen">
@@ -74,7 +74,7 @@ function BlogIndex() {
           ))}
         </div>
 
-        <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="language-guides-heading"><h2 id="language-guides-heading" className="font-display text-2xl">Read about LazyPDF in your language</h2><p className="mt-2 text-sm text-muted-foreground">64 available language options; nine planned translations. Read the guide for your language or the full announcement.</p><Link to="/blog/$slug" params={{slug:LANGUAGE_ANNOUNCEMENT_SLUG}} className="mt-3 inline-block font-semibold text-signal underline">Explore 60+ language options</Link>{(["in","global"] as const).map(group=><div key={group} className="mt-5"><h3 className="font-semibold text-sm">{group==="in"?"Indian languages":"International languages"}</h3><div className="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">{LANGUAGE_CATALOG.filter(l=>l.group===group).map(l=><Link key={l.code} to="/blog/$slug" params={{slug:LANGUAGE_GUIDE_PREFIX+l.code}} className="rounded-lg border border-border p-2.5 text-sm hover:border-signal"><span lang={l.code} dir={l.dir} className="block font-semibold">{l.native}</span><span className="block text-xs text-muted-foreground">{l.name}{!l.title?" · Planned":""}</span></Link>)}</div></div>)}</section>
+
         <div className="mt-12 grid gap-8 md:grid-cols-2">
           {sorted.map((post) => {
             const author = getAuthor(post.authorSlug);
@@ -108,6 +108,7 @@ function BlogIndex() {
             );
           })}
         </div>
+        <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="language-guides-heading"><h2 id="language-guides-heading" className="font-display text-2xl">Read about LazyPDF in your language</h2><p className="mt-2 text-sm text-muted-foreground">64 available language options; nine planned translations. Read the guide for your language or the full announcement.</p><Link to="/blog/$slug" params={{slug:LANGUAGE_ANNOUNCEMENT_SLUG}} className="mt-3 inline-block font-semibold text-signal underline">Explore 60+ language options</Link>{(["in","global"] as const).map(group=><div key={group} className="mt-5"><h3 className="font-semibold text-sm">{group==="in"?"Indian languages":"International languages"}</h3><div className="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">{LANGUAGE_CATALOG.filter(l=>l.group===group).map(l=><Link key={l.code} to="/blog/$slug" params={{slug:LANGUAGE_GUIDE_PREFIX+l.code}} className="rounded-lg border border-border p-2.5 text-sm hover:border-signal"><span lang={l.code} dir={l.dir} className="block font-semibold">{l.native}</span><span className="block text-xs text-muted-foreground">{l.name}{!l.title?" · Planned":""}</span></Link>)}</div></div>)}</section>
       </main>
       <Footer />
     </div>
