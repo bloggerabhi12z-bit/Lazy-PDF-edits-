@@ -49,11 +49,11 @@ function LandingPage() {
         <p className="mt-2 text-sm text-muted-foreground">Find the right tool for common document problems, then follow the steps to check your result.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["compress-pdf-for-job-application-email", "Compress a resume or application PDF", "Meet an upload size limit while keeping text readable."],
-            ["how-to-rotate-pdf-pages-permanently", "Rotate PDF pages permanently", "Fix sideways scans and save the corrected orientation."],
-            ["how-to-flatten-a-pdf", "Flatten PDF forms", "Understand form flattening and when to keep the editable original."],
-            ["common-pdf-error-messages-explained", "Fix common PDF errors", "Troubleshoot damaged files, fonts and password prompts."],
-          ].map(([slug, title, description]) => <Link key={slug} to="/blog/$slug" params={{slug}} className="rounded-xl border border-border bg-card p-4 hover:border-signal"><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm text-muted-foreground">{description}</p><span className="mt-3 inline-flex items-center text-sm font-medium text-signal">Read guide <ArrowRight className="ml-1 h-4 w-4"/></span></Link>)}
+            ["compress-pdf-for-job-application-email", "Compress a resume or application PDF", "Meet an upload size limit while keeping text readable.", "compress-pdf", "Compress PDF"],
+            ["how-to-rotate-pdf-pages-permanently", "Rotate PDF pages permanently", "Fix sideways scans and save the corrected orientation.", "rotate-pdf", "Rotate PDF"],
+            ["how-to-flatten-a-pdf", "Flatten PDF forms", "Understand form flattening and when to keep the editable original.", "flatten-pdf", "Flatten PDF"],
+            ["common-pdf-error-messages-explained", "Fix common PDF errors", "Troubleshoot damaged files, fonts and password prompts.", "repair-pdf", "Repair PDF"],
+          ].map(([slug, title, description, toolSlug, toolName]) => <article key={slug} className="flex flex-col rounded-xl border border-border bg-card p-4 hover:border-signal"><h3 className="font-semibold">{title}</h3><p className="mt-2 flex-1 text-sm text-muted-foreground">{description}</p><div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2"><Link to="/$slug" params={{slug: toolSlug}} className="inline-flex min-h-10 items-center text-sm font-semibold text-signal underline underline-offset-4">{toolName} <ArrowRight aria-hidden="true" className="ml-1 h-4 w-4"/></Link><Link to="/blog/$slug" params={{slug}} className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-foreground underline underline-offset-4" aria-label={`Read guide: ${title}`}>Read guide</Link></div></article>)}
         </div>
         <Link to="/blog" className="mt-4 inline-flex text-sm font-medium text-signal underline underline-offset-4">Browse all PDF guides</Link>
       </section>
