@@ -29,6 +29,16 @@ type GoogleWindow = Window & {
 
 let initialized = false;
 let lastPage = "";
+let currentPageReferrer = "";
+
+// Retain only the referring origin for attribution; never transmit its path,
+// query, credentials or fragment (which may contain personal information).
+function safeReferrerOrigin(referrer: string): string {
+  try {
+    const url = new URL(referrer);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin + "/" : "";
+  } catch { return ""; }
+}
 const deniedAds = { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" } as const;
 
 export function applyAnalyticsChoice(choice: AnalyticsChoice | null): void {
@@ -37,6 +47,7 @@ export function applyAnalyticsChoice(choice: AnalyticsChoice | null): void {
     w[`ga-disable-${ANALYTICS_ID}`] = true;
     if (initialized) w.gtag?.("consent", "update", { ...deniedAds, analytics_storage: "denied" });
     lastPage = "";
+    currentPageReferrer = "";
     // Remove only Google Analytics first-party cookies, not login or editor data.
     try {
       for (const cookie of document.cookie.split(";")) {
@@ -62,6 +73,8 @@ export function applyAnalyticsChoice(choice: AnalyticsChoice | null): void {
   w.gtag("js", new Date());
   w.gtag("config", ANALYTICS_ID, {
     send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+    page_location: w.location.origin + w.location.pathname,
+    page_referrer: safeReferrerOrigin(document.referrer),
   });
   const script = document.createElement("script");
   script.id = "lazy-pdf-consented-analytics";
@@ -76,11 +89,12 @@ export function trackConsentedPage(pathname: string): void {
   if (!initialized || w[`ga-disable-${ANALYTICS_ID}`] || lastPage === pathname) return;
   // No query strings, hashes, file names or document contents in manual page views.
   if (/^\/(?:dashboard|auth|account|login|sign-in|api)(?:\/|$)/i.test(pathname)) return;
+  currentPageReferrer = lastPage ? w.location.origin + "/" : safeReferrerOrigin(document.referrer);
   lastPage = pathname;
   w.gtag?.("event", "page_view", {
     page_location: window.location.origin + pathname,
     page_title: document.title,
-    page_referrer: "",
+    page_referrer: currentPageReferrer,
   });
 }
 
@@ -104,7 +118,7 @@ export function trackToolEvent(
       tool_name: toolSlug,
       send_to: ANALYTICS_ID,
       page_location: w.location.origin + "/" + (toolSlug==="compress"?"compress-pdf":toolSlug==="merge"?"merge-pdf":toolSlug==="split"?"split-pdf":toolSlug==="rotate"?"rotate-pdf":toolSlug==="flatten"?"flatten-pdf":toolSlug),
-      page_referrer: "",
+      page_referrer: currentPageReferrer || safeReferrerOrigin(document.referrer),
     };
     if (event === "compression_completed" && compression) {
       const savings = Math.max(0, Math.min(100, compression.savings));
