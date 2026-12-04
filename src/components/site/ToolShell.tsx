@@ -11,6 +11,7 @@ import type { ToolMeta } from "@/lib/tools-registry";
 import { getToolSeo } from "@/lib/tool-seo";
 import { trackToolEvent } from "@/lib/privacy-consent";
 import { useToolLanguage } from "@/lib/use-tool-language";
+import { legacyNetlifyEnabled } from "@/lib/deployment-features";
 
 function DeferredResultPreview() {
   const result = useLastResult();
@@ -71,7 +72,7 @@ export function ToolShell({
 
         <div className="mx-auto mt-4 flex max-w-3xl items-start justify-center gap-2 px-2 text-center text-xs leading-relaxed text-muted-foreground sm:items-center">
           {serverAssisted ? <Server aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}
-          <span><SiteText source={serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : tool.slug === "compress" ? "Local compression · PDF contents stay on your device. Input limit: 50 MB." : "Processing depends on the selected tool. Optional cloud imports use our server."}/></span>
+          <span><SiteText source={serverAssisted ? "Server-assisted conversion · Files up to 4 MB are sent to our conversion service." : tool.slug === "compress" ? "Local compression · PDF contents stay on your device. Input limit: 50 MB." : legacyNetlifyEnabled ? "Local document processing. Optional cloud imports use our server." : "Local document processing · Selected files stay on your device."}/></span>
         </div>
 
         <div onClickCapture={(event) => {
