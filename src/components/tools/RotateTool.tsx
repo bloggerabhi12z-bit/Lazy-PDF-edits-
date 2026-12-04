@@ -92,12 +92,17 @@ export function RotateTool() {
             const canvas = document.createElement("canvas");
             canvas.width = Math.ceil(viewport.width);
             canvas.height = Math.ceil(viewport.height);
-            const ctx = canvas.getContext("2d");
-            if (!ctx) continue;
-            await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-            const url = canvas.toDataURL("image/jpeg", 0.7);
-            if (!cancelled) {
-              setPages((prev) => prev.map((p) => (p.index === i ? { ...p, thumbnail: url } : p)));
+            try {
+              const ctx = canvas.getContext("2d");
+              if (!ctx) continue;
+              await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+              if (!cancelled) {
+                const url = canvas.toDataURL("image/jpeg", 0.7);
+                setPages((prev) => prev.map((p) => (p.index === i ? { ...p, thumbnail: url } : p)));
+              }
+            } finally {
+              canvas.width = 0;
+              canvas.height = 0;
             }
           } catch {
             // skip thumbnails that fail
@@ -246,7 +251,7 @@ export function RotateTool() {
             </div>
             <div>
               <h2 className="text-xl font-semibold text-foreground">PDF Rotated Successfully</h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="break-all text-sm text-muted-foreground">
                 {result.filename} · {formatBytes(result.blob.size)} · {pageCount} pages
               </p>
             </div>
