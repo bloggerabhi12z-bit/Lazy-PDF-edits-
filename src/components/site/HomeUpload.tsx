@@ -27,7 +27,7 @@ export function HomeUpload() {
     if (!route) { toast.error("Choose one document, multiple PDFs, or images of the same format. Use separate conversions for mixed file types."); return; }
     const tool = getTool(route);
     if (!tool || tool.status !== "ready") { toast.error("This conversion is not available yet."); return; }
-    if (["word-to-pdf", "excel-to-pdf"].includes(tool.slug) && (selected[0].size > 4 * 1024 * 1024)) { toast.error("Office conversion supports files up to 4 MB."); return; }
+    if (["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug) && (selected[0].size > 4 * 1024 * 1024)) { toast.error("Office conversion supports files up to 4 MB."); return; }
     stageFiles(selected);
     await navigate({ to: "/$slug", params: { slug: tool.seoSlug } });
   };
@@ -53,12 +53,12 @@ export function HomeUpload() {
   return (
     <>
       <div className="glass-card rounded-[2rem] p-3 sm:p-5">
-        {files.length === 0 ? <DropZone onFiles={setFiles} accept={{ "application/pdf": [".pdf"], "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"], "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"], "text/html": [".html", ".htm"] }} hint="PDF, JPG, PNG, Word, Excel, PowerPoint, and HTML · up to 200 MB" /> : <div className="space-y-4"><FileList files={files} onRemove={(index) => setFiles((items) => items.filter((_, itemIndex) => itemIndex !== index))} /><Button size="lg" className="w-full" onClick={() => void continueToTool()}><FileCheck2 className="mr-2 h-5 w-5" />Continue with the best tool</Button></div>}
+        {files.length === 0 ? <DropZone onFiles={setFiles} accept={{ "application/pdf": [".pdf"], "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"], "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"], "text/html": [".html", ".htm"] }} hint="PDF, JPG, PNG, Word, Excel, PowerPoint, and HTML · local tools up to 200 MB; Office up to 4 MB" /> : <div className="space-y-4"><FileList files={files} onRemove={(index) => setFiles((items) => items.filter((_, itemIndex) => itemIndex !== index))} /><Button size="lg" className="w-full" onClick={() => void continueToTool()}><FileCheck2 className="mr-2 h-5 w-5" />Continue with the best tool</Button></div>}
         {legacyNetlifyEnabled ? <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <Button variant="outline" onClick={() => setCloudOpen(true)}><Cloud className="mr-2 h-4 w-4" />Upload from Google Drive</Button>
           <Button variant="outline" onClick={() => setCloudOpen(true)}><FolderOpen className="mr-2 h-4 w-4" />Upload from Dropbox</Button>
         </div> : <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">Using Google Drive or Dropbox? Download the file to your device, then choose it here.</p>}
-        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-signal" />Most tools process files locally. Word and Excel conversion use a server.</div>
+        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-signal" />Most tools process files locally. Word, Excel and PowerPoint to PDF use a server.</div>
       </div>
       <Dialog open={cloudOpen} onOpenChange={setCloudOpen}><DialogContent><DialogHeader><DialogTitle>Import a shared cloud file</DialogTitle><DialogDescription>Paste a public Google Drive or Dropbox file link. The file is streamed once and immediately handed to your browser.</DialogDescription></DialogHeader><div className="grid gap-3"><Label htmlFor="cloud-url">Shared file URL</Label><Input id="cloud-url" type="url" value={cloudUrl} onChange={(event) => setCloudUrl(event.target.value)} placeholder="https://drive.google.com/file/d/..." /><Button onClick={() => void importCloudFile()} disabled={importing || !cloudUrl}>{importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Import file</Button></div></DialogContent></Dialog>
     </>
