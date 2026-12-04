@@ -173,9 +173,12 @@ function ImageArchivePreview({url}:{url:string}) {
     <p className="font-semibold">Converted images {names.length>0&&"("+names.length+")"}</p>
     <p className="text-xs text-muted-foreground">Preview and download each converted page separately, or download the ZIP to save all converted images at once.</p>
     {names.length>0&&<div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous</Button><label className="min-w-0 flex-1"><span className="sr-only">Preview page</span><select className="w-full rounded-lg border border-border bg-background p-2 text-sm" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{names.map((name,i)=><option key={name} value={i}>{name.includes("-image-")?name.replace(/\.png$/,""): "Page "+sourcePage(name)} ({i+1} of {names.length})</option>)}</select></label><Button type="button" variant="outline" size="sm" disabled={selected===names.length-1} onClick={()=>setSelected(i=>i+1)}>Next</Button></div>}
-    {loading&&<p role="status" className="py-8 text-center text-sm text-muted-foreground">Preparing image preview…</p>}
-    {failed&&<p role="status" className="text-sm text-muted-foreground">Image preview is unavailable. You can still download the converted images in the ZIP.</p>}
-    {!loading&&!failed&&image&&<><div className="grid min-h-[160px] place-items-center rounded-lg bg-white p-2"><img src={image.url} alt={"Converted page "+sourcePage(image.name)} className="max-h-[55vh] w-full object-contain"/></div><p className="break-all text-xs text-muted-foreground">{image.name} · {formatBytes(image.size)}</p><Button asChild variant="outline" className="w-full"><a href={image.url} download={image.name}><Download className="mr-2 h-4 w-4"/>Download this image</a></Button></>}
+    <div className="relative grid h-[min(45dvh,420px)] min-h-[160px] place-items-center overflow-hidden rounded-lg bg-white p-2" aria-busy={loading}>
+      {loading ? <p role="status" className="text-center text-sm text-slate-600">Preparing image preview…</p> : failed ? <p role="status" className="px-3 text-center text-sm text-slate-600">Image preview is unavailable. You can still download the converted images in the ZIP.</p> : image ? <img src={image.url} alt={"Converted page "+sourcePage(image.name)} className="absolute inset-0 h-full w-full object-contain p-2"/> : null}
+    </div>
+    <div className="min-h-20 space-y-2">
+      {!loading&&!failed&&image&&<><p className="break-all text-xs text-muted-foreground">{image.name} · {formatBytes(image.size)}</p><Button asChild variant="outline" className="w-full"><a href={image.url} download={image.name}><Download className="mr-2 h-4 w-4"/>Download this image</a></Button></>}
+    </div>
   </div>;
 }
 
