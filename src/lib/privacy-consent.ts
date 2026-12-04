@@ -1,3 +1,5 @@
+import { getTool, getToolBySeoSlug } from "./tools-registry";
+
 export const PRIVACY_SETTINGS_EVENT = "lazy-pdf:privacy-settings";
 export const PRIVACY_STORAGE_KEY = "lazy-pdf:analytics-consent:v1";
 export const ANALYTICS_ID = "G-48LFDBW3WE";
@@ -96,10 +98,14 @@ export function trackConsentedPage(pathname: string): void {
     page_title: document.title,
     page_referrer: currentPageReferrer,
   });
+  const parts = pathname.split("/").filter(Boolean);
+  const tool = parts.length === 1 ? getToolBySeoSlug(parts[0]) :
+    parts.length === 2 && parts[0] === "tools" ? getTool(parts[1]) : undefined;
+  if (tool?.status === "ready") trackToolEvent("tool_opened", tool.slug);
 }
 
 
-export type ToolAnalyticsEvent = "file_selected" | "tool_started" | "tool_completed" | "tool_failed" | "tool_cancelled" | "tool_download_clicked" | "compression_completed";
+export type ToolAnalyticsEvent = "tool_opened" | "file_rejected" | "file_selected" | "tool_started" | "tool_completed" | "tool_failed" | "tool_cancelled" | "tool_download_clicked" | "compression_completed";
 
 // Send only fixed event names and controlled tool identifiers. Do not pass file
 // names, document text, passwords, download URLs or arbitrary error messages.
@@ -113,11 +119,12 @@ export function trackToolEvent(
     const w = window as unknown as GoogleWindow;
     if (w.location.hostname !== "lazypdf.in" && w.location.hostname !== "www.lazypdf.in") return;
     if (w[`ga-disable-${ANALYTICS_ID}`] || !w.gtag) return;
-    if (!/^[a-z0-9-]{1,60}$/.test(toolSlug)) return;
+    const tool = getTool(toolSlug) ?? getToolBySeoSlug(toolSlug);
+    if (!tool || tool.status !== "ready") return;
     const params: Record<string, string | number> = {
-      tool_name: toolSlug,
+      tool_name: tool.slug,
       send_to: ANALYTICS_ID,
-      page_location: w.location.origin + "/" + (toolSlug==="compress"?"compress-pdf":toolSlug==="merge"?"merge-pdf":toolSlug==="split"?"split-pdf":toolSlug==="rotate"?"rotate-pdf":toolSlug==="flatten"?"flatten-pdf":toolSlug),
+      page_location: w.location.origin + "/" + tool.seoSlug,
       page_referrer: currentPageReferrer || safeReferrerOrigin(document.referrer),
     };
     if (event === "compression_completed" && compression) {
