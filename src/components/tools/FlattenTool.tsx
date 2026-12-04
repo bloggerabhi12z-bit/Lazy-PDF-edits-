@@ -99,7 +99,7 @@ export function FlattenTool() {
       {notice && <p role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">{notice}</p>}
       {progress && <p role="status" className="text-sm text-muted-foreground">{progress}</p>}
       <div className="flex justify-end">
-        <Button variant="action" size="xl" onClick={run} disabled={!file || busy}>
+        <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Flatten PDF
         </Button>
