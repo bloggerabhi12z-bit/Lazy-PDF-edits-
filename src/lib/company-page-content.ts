@@ -106,7 +106,7 @@ For anything else related to security, reach out via our [Contact Us](/contact) 
 
 export const PRIVACY_POLICY = `# Privacy Policy
 
-Last updated: November 28, 2026
+Last updated: December 4, 2026
 
 This Privacy Policy explains how Lazy PDF ("Lazy PDF," "we," "us," or "our") handles information when you use www.lazypdf.in (the "Service").
 
@@ -130,7 +130,7 @@ Cloud-link imports are currently unavailable on Cloudflare hosting. You can down
 
 ### d) Usage and device data
 
-We use Google Analytics to understand page visits and usage only after you opt in through our privacy choices. You can decline or change your analytics choice using the Privacy choices button in the footer. Declining does not affect access to the PDF tools. Google and our hosting providers may process technical information such as device or browser characteristics, IP addresses, approximate location, page URLs and cookie or device identifiers, depending on the service and settings. See [how Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites). Cloudflare delivers the website, and server-assisted Office conversions use a Render-hosted conversion service.
+We use Google Analytics to understand page visits and usage only after you opt in through our privacy choices. Our manual tool events measure tool opens, file selection or validation failures, processing outcomes, download clicks and coarse compression outcomes. These events do not include document contents, file names, passwords, download URLs or raw error messages. You can decline or change your analytics choice using the Privacy choices button in the footer. Declining does not affect access to the PDF tools. Google and our hosting providers may process technical information such as device or browser characteristics, IP addresses, approximate location, page URLs and cookie or device identifiers, depending on the service and settings. See [how Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites). Cloudflare delivers the website, and server-assisted Office conversions use a Render-hosted conversion service.
 
 ### e) Cookies
 
