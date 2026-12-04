@@ -18,10 +18,10 @@ interface DropZoneProps {
 
 const DEFAULT_MAX_SIZE = 200 * 1024 * 1024;
 
-function trackSelection() {
+function trackSelection(event: "file_selected" | "file_rejected" = "file_selected") {
   const parts = window.location.pathname.split("/").filter(Boolean);
   const tool = parts.length === 1 ? getToolBySeoSlug(parts[0]) : parts.length === 2 && parts[0] === "tools" ? getTool(parts[1]) ?? getToolBySeoSlug(parts[1]) : undefined;
-  if (tool?.status === "ready") trackToolEvent("file_selected", tool.slug);
+  if (tool?.status === "ready") trackToolEvent(event, tool.slug);
 }
 
 export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
@@ -31,11 +31,12 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     const staged = takeStagedFiles();
     if (!staged.length) return;
     const accepted = staged.filter(file => file.size > 0 && file.size <= maxSize && (!accept || Object.entries(accept).some(([mime, extensions]) => file.type === mime || (mime.endsWith("/*") && file.type.startsWith(mime.slice(0, -1))) || extensions.some(ext => file.name.toLowerCase().endsWith(ext.toLowerCase())))));
-    if (accepted.length !== staged.length) toast.error("Some files were empty, unsupported, or exceeded this tool’s size limit.");
+    if (accepted.length !== staged.length) { trackSelection("file_rejected"); toast.error("Some files were empty, unsupported, or exceeded this tool’s size limit."); }
     if (accepted.length) { trackSelection(); onFiles(multiple ? accepted : accepted.slice(0, 1)); }
   }, [multiple, onFiles, accept, maxSize]);
 
   const handleRejected = (rejections: FileRejection[]) => {
+    if (rejections.length) trackSelection("file_rejected");
     const first = rejections[0];
     const message = first?.errors[0]?.code === "file-too-large"
       ? `Files must be smaller than ${Math.round(maxSize / 1024 / 1024)} MB.`
