@@ -15,7 +15,15 @@ async function timedFetch(url: string, init: RequestInit, ms: number, parent?: A
   if (parent?.aborted) abort();
   else parent?.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), ms);
-  try { return await fetch(url, { ...init, signal: controller.signal }); }
+  try {
+    const incoming = await fetch(url, { ...init, signal: controller.signal });
+    // Health checks have a small response. Keep the timeout active until the
+    // body is received, not just until headers arrive.
+    const bytes = await incoming.arrayBuffer();
+    return new Response(bytes.byteLength ? bytes : null, {
+      status: incoming.status, statusText: incoming.statusText, headers: incoming.headers,
+    });
+  }
   finally { clearTimeout(timer); parent?.removeEventListener("abort", abort); }
 }
 
@@ -85,13 +93,18 @@ async function submitOfficeConversion(endpoint: string, form: FormData): Promise
   const retryUntil = Date.now() + 30_000;
   for (;;) {
     const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(),65_000);
+    const timer = setTimeout(() => controller.abort(new DOMException("Conversion timed out", "TimeoutError")), 65_000);
     let response: Response;
     try {
       const incoming=await fetch(endpoint,{method:"POST",body:form,signal:controller.signal});
       // Include response-body download in the timeout, including older Safari.
       const bytes=await incoming.arrayBuffer();
       response=new Response(bytes.byteLength?bytes:null,{status:incoming.status,statusText:incoming.statusText,headers:incoming.headers});
+    } catch (error) {
+      // Normalize older browsers that reject fetch with AbortError instead of
+      // propagating the abort reason. Never automatically re-upload on timeout.
+      if (controller.signal.aborted) throw new DOMException("Conversion timed out", "TimeoutError");
+      throw error;
     } finally {clearTimeout(timer);}
     if (response.status !== 503 || Date.now() >= retryUntil) return response;
     const info = await response.clone().json().catch(() => null);
