@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
-    "@capacitor/cli": "^8.6.3",
+    "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.6.3",
     "@hookform/resolvers": "^5.2.2",
     "@netlify/database": "^1.1.0",
@@ -125,11 +125,15 @@
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^6.1.5"
     },
-    "glob@13.0.7": {
-      "minimatch": "^11.0.1"
-    },
     "pptxgenjs": {
       "image-size": "^2.0.3"
+    },
+    "@capacitor/cli": {
+      "tar": "^8.0.2",
+      "rimraf": "^6.1.4"
+    },
+    "rimraf": {
+      "glob": "^14.0.9"
     }
   }
 }
