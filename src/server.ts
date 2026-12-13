@@ -48,6 +48,15 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // Canonicalize only our production apex host. Preserve paths and queries,
+      // and never redirect uploads or other non-idempotent requests.
+      const url = new URL(request.url);
+      if (url.hostname === "lazypdf.in" && (request.method === "GET" || request.method === "HEAD")) {
+        url.protocol = "https:";
+        url.hostname = "www.lazypdf.in";
+        url.port = "";
+        return Response.redirect(url.toString(), 308);
+      }
       const handler = await getServerEntry();
       const response = await withOfficeBindings(request, env, () => handler.fetch(request, env, ctx));
       return await normalizeCatastrophicSsrResponse(response);
