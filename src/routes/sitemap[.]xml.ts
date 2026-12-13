@@ -8,13 +8,13 @@ const BASE_URL = "https://www.lazypdf.in";
 // Dates of substantive tool updates, not build timestamps. Update only when
 // the page content or functionality actually changes.
 const TOOL_LASTMOD: Record<string, string> = {
-  "jpg-to-pdf": "2026-11-29",
+  "jpg-to-pdf": "2026-12-13",
   "png-to-pdf": "2026-11-29",
   "pdf-to-word": "2026-11-29",
   "pdf-to-jpg": "2026-12-01",
   "pdf-to-png": "2026-12-01",
   "word-to-pdf": "2026-12-01",
-  "excel-to-pdf": "2026-11-29",
+  "excel-to-pdf": "2026-12-13",
   "compress-pdf": "2026-12-01",
   "rotate-pdf": "2026-12-04",
   "flatten-pdf": "2026-12-04",
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
 
         const staticEntries: Entry[] = [
-          { path: "/", lastmod: "2026-12-04", changefreq: "weekly", priority: "1.0" },
+          { path: "/", lastmod: "2026-12-13", changefreq: "weekly", priority: "1.0" },
           { path: "/tools", changefreq: "weekly", priority: "0.9" },
           { path: "/blog", changefreq: "weekly", priority: "0.8" },
           ...["/about", "/contact", "/security", "/privacy-policy", "/terms-and-conditions", "/cookies", "/press"].map(path => ({ path, ...(path === "/privacy-policy" ? { lastmod: "2026-12-04" } : {}) })),
