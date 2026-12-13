@@ -32,6 +32,7 @@ type GoogleWindow = Window & {
 let initialized = false;
 let lastPage = "";
 let currentPageReferrer = "";
+const toolStartedAt = new Map<string, number>();
 
 // Retain only the referring origin for attribution; never transmit its path,
 // query, credentials or fragment (which may contain personal information).
@@ -50,6 +51,7 @@ export function applyAnalyticsChoice(choice: AnalyticsChoice | null): void {
     if (initialized) w.gtag?.("consent", "update", { ...deniedAds, analytics_storage: "denied" });
     lastPage = "";
     currentPageReferrer = "";
+    toolStartedAt.clear();
     // Remove only Google Analytics first-party cookies, not login or editor data.
     try {
       for (const cookie of document.cookie.split(";")) {
@@ -127,6 +129,17 @@ export function trackToolEvent(
       page_location: w.location.origin + "/" + tool.seoSlug,
       page_referrer: currentPageReferrer || safeReferrerOrigin(document.referrer),
     };
+    // Measure elapsed time only for paired, consented operations in this tab.
+    // Do not send filenames, sizes, document contents, or exception text.
+    if (event === "tool_started") toolStartedAt.set(tool.slug, performance.now());
+    if (event === "tool_completed" || event === "tool_failed" || event === "tool_cancelled") {
+      const startedAt = toolStartedAt.get(tool.slug);
+      toolStartedAt.delete(tool.slug);
+      if (startedAt !== undefined) {
+        const duration = Math.round(performance.now() - startedAt);
+        if (duration >= 0 && duration <= 3_600_000) params.processing_duration_ms = duration;
+      }
+    }
     if (event === "compression_completed" && compression) {
       const savings = Math.max(0, Math.min(100, compression.savings));
       params.savings_band = savings >= 90 ? "90_plus" : savings >= 75 ? "75_89" : savings >= 50 ? "50_74" : savings >= 10 ? "10_49" : "under_10";
