@@ -6,6 +6,9 @@ import { getRelatedTools, getPopularTools } from "@/lib/tools-registry";
 import type { ToolSeo } from "@/lib/tool-seo";
 
 const GUIDE_LINKS: Record<string, { slug: string; label: string }[]> = {
+  "excel-to-pdf": [{ slug: "convert-excel-to-pdf-guide", label: "Convert Excel to PDF without cutting off columns" }],
+  "jpg-to-pdf": [{ slug: "how-to-convert-jpg-images-to-pdf", label: "Turn JPG photos and scanned pages into a PDF" }],
+  "pdf-to-excel": [{ slug: "how-to-convert-pdf-to-excel-extract-tables", label: "Check tables extracted from a PDF" }],
   unlock: [{ slug: "how-to-remove-password-from-pdf", label: "How to remove a known PDF password" }],
   "word-to-pdf": [{ slug: "convert-word-to-pdf-formatting", label: "Convert DOCX to PDF and check formatting" }],
   "pdf-to-png": [{ slug: "how-to-convert-pdf-to-png", label: "How to convert PDF pages to PNG" }],
@@ -60,6 +63,21 @@ export function ToolSeoContent({ tool, seo }: Props) {
           <a href="/blog/compress-pdf-without-losing-quality" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"How to reduce PDF size while preserving quality"}/></a>
           <a href="/blog/compress-pdf-for-job-application-email" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"Compress a resume for job applications"}/></a>
         </div>
+      </section>}
+
+      {tool.slug === "excel-to-pdf" && <section aria-labelledby="excel-print-layout">
+        <h2 id="excel-print-layout" className="font-display text-2xl tracking-tight sm:text-3xl"><SiteText source="Excel to PDF: choose a readable print layout"/></h2>
+        <p className="mt-3 text-muted-foreground"><SiteText source="The right settings depend on how wide and long your workbook is. The PDF represents printed pages, not an editable spreadsheet."/></p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          {[
+            ["Wide tables", "Choose landscape and fit to width for reports with many columns. If text is still too small, try a larger paper size."],
+            ["Long reports", "Fit to width lets rows continue on later pages. Avoid shrinking a long table onto one page just to reduce the page count."],
+            ["Prepared workbooks", "Use original print settings when you have already defined print areas and page breaks in Excel. Check the resulting PDF against your workbook."],
+          ].map(([title, body]) => <div key={title} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold"><SiteText source={title}/></h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground"><SiteText source={body}/></p></div>)}
+        </div>
+        <h3 className="mt-5 font-semibold"><SiteText source="Before sharing your exported PDF"/></h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><SiteText source="Check that the first and last columns, sheet headings, totals and final rows are visible. If the file exceeds the 4 MB Office input limit, save a smaller copy of the workbook with only the sheets you need. Files are sent to the conversion service; do not upload confidential workbooks unless you are authorized to do so."/></p>
+        <p className="mt-3 text-sm"><Link to="/$slug" params={{slug:"pdf-to-excel"}} className="font-medium text-signal underline underline-offset-4"><SiteText source="Need to extract a table from a PDF instead? Try PDF to Excel."/></Link></p>
       </section>}
 
       {guides.length > 0 && <section aria-labelledby="tool-guides">
