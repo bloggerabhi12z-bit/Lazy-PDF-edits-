@@ -9,10 +9,11 @@
 - Configure Google's certified advertising CMP in AdSense > Privacy & messaging > European regulations > Create message. Select lazypdf.in, privacy policy URL https://www.lazypdf.in/privacy-policy, consent/decline/manage options where offered, publish after reviewing. Review applicable US state privacy messages and other local requirements. Confirm consent mode integration and avoid conflicting consent signals before enabling ads. Test using Google's preview and Tag Assistant. Keep ads disabled until approval and consent configuration are verified.
 - Confirm the policy text reflects actual practices, including service providers and any changes when ads are enabled.
 
-## Verification (no ad-serving script needed for this step)
-- In AdSense add lazypdf.in and obtain the real publisher ID and verification instructions.
-- Use Google's verification meta tag or ads.txt method as offered. Do not publish placeholder IDs. If using ads.txt, publish the exact authorized seller line provided in the account at /ads.txt, and verify crawler access on the root and www hostnames.
-- Request review. Do not claim approval until Sites shows Ready.
+## Verification and review
+
+- The site publishes a Google AdSense verification meta tag and the matching direct seller record in `public/ads.txt`. Run `node scripts/check-production.mjs` after deployment. It checks both domains over HTTP and HTTPS.
+- In AdSense, compare the publisher ID with the entry shown at https://lazypdf.in/ads.txt. If the account matches and the status is stale, use Sites → lazypdf.in → Check for updates if offered. Avoid removing the site or rewriting a valid file while waiting for a crawl.
+- Complete account tasks and request review from the site details page. Review status and ads.txt authorization are separate checks. Wait for Ready before serving ads.
 
 ## Initial ad placement after approval and consent configuration
 - Prefer manually placed, responsive ad units within substantial public informational content (homepage and reviewed blog guides first).
@@ -20,7 +21,7 @@
 - Do not use interstitials, download-like ads, overlays on controls, or ads that prevent access to the free tools. Do not use document contents, file names or previews for targeting.
 - Reserve space to reduce layout shifts, defer unnecessary third-party scripts, monitor mobile performance and accidental clicks, never click your own ads or ask visitors to click them.
 - Keep Auto ads off initially and assess placements manually.
-- No advertising script or placeholder ads.txt is installed by this preparation change.
+- The verification tag and seller record do not request or display ads.
 
 Official references:
 https://support.google.com/adsense/answer/9724

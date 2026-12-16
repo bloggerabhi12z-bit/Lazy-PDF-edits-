@@ -484,8 +484,8 @@ class DocxParser {
         } else if (tName === "br") {
           tokens.push({ type: "text", text: attr(tNode, "type") === "page" ? "\f" : "\n", style });
         } else if (tName === "drawing" || tName === "pict") {
-          let extent = child(child(child(tNode, "inline") || child(tNode, "anchor"), "extent"), "extent") || child(child(tNode, "inline") || child(tNode, "anchor"), "extent");
-          let blip = child(child(child(child(tNode, "inline") || child(tNode, "anchor"), "graphic"), "graphicData"), "pic");
+          const extent = child(child(child(tNode, "inline") || child(tNode, "anchor"), "extent"), "extent") || child(child(tNode, "inline") || child(tNode, "anchor"), "extent");
+          const blip = child(child(child(child(tNode, "inline") || child(tNode, "anchor"), "graphic"), "graphicData"), "pic");
           if (!blip) return;
 
           const embedId = attr(child(child(blip, "blipFill"), "blip"), "embed") || attr(blip, "id");
@@ -1214,7 +1214,7 @@ export async function renderWordToPdfV2(file: File): Promise<Blob> {
      });
 
      const html2canvasModule = await import("html2canvas");
-     const html2canvas = (html2canvasModule as any).default ?? html2canvasModule;
+     const html2canvas = html2canvasModule.default;
      const rendered = await html2canvas(surface, {
        scale: 2,
        backgroundColor: "#ffffff",

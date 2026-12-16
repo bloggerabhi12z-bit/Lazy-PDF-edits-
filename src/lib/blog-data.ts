@@ -704,15 +704,21 @@ PDF/A conformance does not by itself establish legal compliance, authenticity, o
     tags: ["flatten pdf", "security", "forms"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-12-01",
+    updatedAt: "2026-12-16",
     content: `Flattening a PDF can make completed form fields part of the visible page rather than leaving them interactive. It is useful when sending a completed application, but it is not encryption or a guarantee that nobody can edit the file.
 
 ## How to flatten a PDF online
 
-1. Open [Flatten PDF](/flatten-pdf) and select your PDF.
-2. For a fillable document, use form flattening to turn supported field values into static page content. Check that all values remain visible.
-3. For a regular PDF, an image-based copy can preserve the visible page appearance but removes selectable text and interactive features.
-4. Download the output and reopen it to verify every page. Keep the original editable document.
+1. Open [Flatten PDF](/flatten-pdf) and choose your saved document. Read the page and field count.
+2. For a form with answers, choose **Flatten form fields**. If the tool reports no interactive fields, a scan or previously flattened form may already be static.
+3. Choose **Flatten entire PDF** only when an image copy is acceptable. This removes the original text layer, links and interactive fields and can increase file size.
+4. Choose **Flatten PDF**, download the result and reopen it. Check every field, including checkboxes and long addresses. Press Tab to see whether the old fields still take focus.
+
+## A worked example for an application form
+
+Your two-page application contains three text boxes and a checkbox. The receiving office wants a static form but also needs to search for your application number. Use form-field flattening first. Compare the four answers with the editable original and search for the number in the saved copy. If a value is missing, return to the original and export from the program you filled it in with.
+
+Keep digitally signed originals. Flattening can invalidate signatures, and dynamic XFA forms need a compatible application.
 
 ## Is flattening the same as password protection?
 
@@ -1326,6 +1332,7 @@ Skipping the printer entirely saves time and paper, and in most cases produces a
     tags: ["e-signature", "digital signature", "sign pdf", "legal"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-09-10",
+    updatedAt: "2026-12-16",
     content: `## Why the terminology confusion happens
 
 "Electronic signature" and "digital signature" sound like synonyms, and most people use them that way in casual conversation. But in the world of document security and contract law, they describe two genuinely different things — one is a broad legal concept, and the other is a specific cryptographic technology. Understanding the difference matters if you're evaluating whether a signed document will hold up to scrutiny.
@@ -1370,9 +1377,9 @@ For the vast majority of everyday documents, you can add a legally valid electro
 1. Open your document with [Sign PDF](/sign-pdf).
 2. Choose to draw your signature with your mouse or trackpad, type your name in a signature font, or upload an image of your handwritten signature.
 3. Position it on the signature line.
-4. Save the flattened document so the signature can't be moved or altered afterward.
+4. Save the signed copy and check the placement in a separate viewer.
 
-This produces a document with clear evidence of signer intent — the core requirement for an electronic signature to be legally meaningful.
+A visible mark can still be modified. Confirm the required signing method with the recipient before submitting a document.
 
 ## Mistakes to avoid
 
@@ -1380,7 +1387,7 @@ This produces a document with clear evidence of signer intent — the core requi
 
 **Ignoring your specific document's requirements.** Some contracts and government forms specify exactly what kind of signature is acceptable — always check before assuming a simple signature will be sufficient.
 
-**Forgetting to flatten the document after signing.** An unflattened signature can potentially be moved or deleted by anyone who opens the file afterward, undermining the whole point of signing it.
+**Changing a digitally signed document.** Editing or flattening a PDF after signing can invalidate certificate signatures. Keep the original signed file and request a new signature if a correction is required.
 
 ## Frequently asked questions
 
@@ -1400,7 +1407,7 @@ Understanding which category your document falls into helps you choose the right
     tags: ["powerpoint to pdf", "presentations", "convert", "slides"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-11",
-    updatedAt: "2026-12-01",
+    updatedAt: "2026-12-16",
     content: `## Choose the right conversion method
 
 PDF is useful for sharing a presentation without requiring the recipient to have PowerPoint installed. Ordinary slide-to-PDF export is static: animations, transitions and embedded media playback are not preserved as in the original presentation. Keep your PPTX as the editable master.
@@ -1419,6 +1426,12 @@ PDF is useful for sharing a presentation without requiring the recipient to have
 3. Preview the resulting PDF and check fonts, charts, images and slide spacing before downloading.
 
 This creates a static PDF from the slide design rather than extracting only the text. Missing fonts and complex effects can change the appearance; animations and transitions are not preserved. Keep the original presentation. If the file is too large to upload, use PowerPoint's own PDF export and then [compress the PDF](/compress-pdf) if necessary.
+
+## Check a sample slide before sharing
+
+Find the slide with the longest heading, the smallest chart labels and the most crowded table. Compare that slide with the matching PDF page at the same zoom. A heading that wraps onto a second line can cover the chart even if the page count is correct.
+
+If a font changes, try exporting from the device where the original font is installed. If an animated diagram shows several layers at once, make a separate static slide for each stage and export again. For a presentation over 4 MB, use the presentation editor’s own PDF export.
 
 ## Frequently asked questions
 
@@ -1472,6 +1485,7 @@ Read [how to compress a PDF while preserving quality](/blog/compress-pdf-without
     tags: ["pdf metadata", "privacy", "document properties"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-13",
+    updatedAt: "2026-12-16",
     content: `## The information hiding behind every PDF
 
 Open the "Document Properties" panel of almost any PDF and you'll find a small set of fields most people never think about: Title, Author, Subject, Keywords, Creation Date, and the name of the software that generated the file. This is called metadata — data about the document, rather than the document's actual content.
@@ -1494,15 +1508,17 @@ Most PDF viewers have a "Document Properties" or "Document Info" option in the F
 
 ## How to edit or remove metadata
 
-1. **Open your file with [Edit PDF](/edit-pdf).**
-2. **Locate the document properties or metadata panel.**
-3. **Clear or update each field** — replace an outdated author name, remove keywords that don't apply, or blank out fields entirely if you'd rather share no metadata at all.
-4. **Save the updated file.** The new metadata replaces the old set completely.
+1. Open the [PDF Metadata Editor](/edit-pdf-metadata) and choose your document.
+2. Check the reported PDF version and page count. Confirm that you chose the final copy.
+3. Replace the title, author, subject or keywords, then choose **Save metadata**.
+4. Reopen the download in a PDF reader and check Document Properties. A browser tab may still use the filename as its label.
+
+If you want to clear common document properties together, try [Remove PDF Metadata](/remove-pdf-metadata). Review separate XMP metadata, attachments, comments and the file name before sharing. Names can remain in those locations.
 
 ## When cleaning up metadata actually matters
 
 - **Before sharing externally** a document that started life as an internal draft, especially if the Author field still shows someone else's name from a shared template.
-- **Before submitting) a resume, portfolio, or writing sample** where you'd rather the document properties show your name, not the template creator's.
+- **Before submitting a resume, portfolio, or writing sample** where you'd rather the document properties show your name, not the template creator's.
 - **Before publishing** a report or whitepaper publicly, where accurate, professional-looking metadata reflects better on the finished document.
 - **When privacy specifically matters** — for instance, avoiding an internal computer username appearing in a document being shared outside your organization.
 
@@ -1520,7 +1536,7 @@ It's worth being clear about what this process doesn't cover. Removing document 
 
 ## Frequently asked questions
 
-**Does every PDF have metadata?** Yes, at minimum a creation date and producer software field are almost always present, even if Title and Author are left blank.
+**Does every PDF have metadata?** No. Some files have no document information dictionary. Empty fields alone do not prove that the file is anonymous.
 
 **Can metadata be seen without opening Document Properties?** It's not visible on the rendered page itself, but it is easily accessible to anyone who checks — including some automated tools that scan files.
 
@@ -1855,18 +1871,21 @@ A little preparation before sending a file to print avoids the frustrating and c
   },
   {
     slug: "common-pdf-error-messages-explained",
-    title: "Common PDF Error Messages Explained (And How to Fix Them)",
-    excerpt: "Fix common PDF errors such as damaged files, insufficient image data, missing fonts and password prompts with practical troubleshooting steps.",
+    title: "How to Fix PDF Errors When a File Won’t Open or Upload",
+    excerpt: "Troubleshoot a damaged PDF, insufficient image data, missing fonts or an upload rejection. Check the file before deciding whether repair will help.",
     category: "pdf-tips",
     tags: ["pdf errors", "troubleshooting", "corrupted pdf"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-19",
-    updatedAt: "2026-12-01",
-    content: `Start by reopening the file in another PDF viewer and downloading a fresh copy if possible. For minor structural damage, try [Repair PDF](/repair-pdf) on a copy; for a file-size limit, use [Compress PDF](/compress-pdf). A repair tool cannot recover bytes missing from the original file. Keep your original.
+    updatedAt: "2026-12-16",
+    content: `Make a copy before changing anything. Check the file size first. A zero-byte download contains no document to repair, so download it again or ask the sender to resend it.
 
-## Why PDF errors are so vague
+## Which check should you try first?
 
-PDF error messages have a well-earned reputation for being unhelpful. "This file is damaged and could not be repaired" tells you something is wrong, but nothing about what, or what to do next. Most of these errors trace back to a small handful of underlying causes — understanding which one you're dealing with makes troubleshooting much faster.
+- **It opens on your laptop but the portal rejects it.** Check the portal’s file size, version and password rules. The [PDF version checker](/edit-pdf-metadata) shows the version without changing your document. Use [Compress PDF](/compress-pdf) only for a size problem.
+- **It opens in one viewer but fails in another.** Try a current desktop reader and check the first and last pages. If it is a form, confirm the filled values are visible.
+- **It stops partway through.** Compare the page count with the original. A missing last page after download is a reason to fetch a fresh copy before attempting repair.
+- **Neither viewer opens the file.** If a fresh copy also fails, try [Repair PDF](/repair-pdf) on a duplicate. This can rewrite some readable PDF structures. It cannot recreate missing bytes.
 
 ## "This file is damaged and could not be repaired"
 
@@ -1986,75 +2005,44 @@ Going through an intermediate Word or Excel conversion, rather than relying on G
   },
   {
     slug: "pdf-version-differences-explained",
-    title: "PDF 1.4 vs 1.7 vs 2.0: Versions and Compatibility",
-    excerpt: "Compare PDF 1.4, 1.7 and 2.0, learn how to check your PDF version, and understand compatibility, file size and archival requirements.",
+    title: "PDF 1.4 vs 1.7 vs 2.0 and How to Check Your Version",
+    excerpt: "Check your PDF version in your browser, compare 1.4, 1.7 and 2.0, and find out what to do when an upload portal rejects a document.",
     category: "pdf-tips",
     tags: ["pdf versions", "pdf format", "technical"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-21",
-    updatedAt: "2026-12-01",
-    content: `PDF 1.4 introduced transparency, PDF 1.7 became ISO 32000-1, and PDF 2.0 is the next major standardized revision. For everyday documents, compatibility with the receiving application matters more than the version number. If a PDF opens but is too large, try [Compress PDF](/compress-pdf); if it has minor structural problems, try [Repair PDF](/repair-pdf) on a copy. Neither tool guarantees conversion to a particular PDF version.
+    updatedAt: "2026-12-16",
+    content: `If a portal requests PDF 1.7 or earlier, check the document before trying to shrink it. A 120 KB file can still declare PDF 2.0, and compressing it may leave the version unchanged.
 
-## Why PDF has version numbers at all
+## Check the version without changing the file
 
-Most people never notice that PDF files have version numbers, because for everyday use it genuinely doesn't matter — a PDF from 2005 and a PDF created yesterday both just open and look correct. But under the hood, the PDF specification has evolved substantially since it was first introduced, adding capabilities that older versions simply didn't support. Understanding the broad strokes of that evolution helps explain occasional compatibility quirks, especially with older software or specialized industries like publishing and archiving.
+1. Open the [PDF version checker](/edit-pdf-metadata) and choose your PDF. The check runs on your device.
+2. Read **PDF version** above the title and author fields. You can close the tool now. Saving a copy may rewrite the file.
+3. If two numbers appear, the first comes from the file header and the other from the document catalog. For example, a PDF that began as 1.4 can declare 1.7 in its catalog after an update. The checker reports the higher declaration.
 
-## The early versions: PDF 1.0 through 1.3
+You can also look for the PDF version under Document Properties in a desktop reader. A declaration is a useful clue, but only a format validator can verify conformance to a particular standard.
 
-The original PDF format, introduced in the early 1990s, was a relatively basic way to preserve a document's exact visual appearance across different computers — genuinely revolutionary at the time, since cross-platform documents were a real pain point before then. Early versions supported the fundamentals: text, images, and basic formatting, but lacked many features considered standard today, like reliable support for embedded interactive forms or transparency effects.
+## Which version do you need?
 
-## PDF 1.4 to 1.6: the features most people actually use
+- **PDF 1.4** introduced transparency. If a print service specifically asks for 1.4, check the shadows and transparent artwork in the exported proof.
+- **PDF 1.7** became the basis for ISO 32000-1. If your application form asks for 1.7 or lower, check whether it also has a size limit or prohibits passwords.
+- **PDF 2.0** is specified in ISO 32000-2. An older upload service may reject a 2.0 file even when your browser displays it correctly.
 
-This range of versions, spanning roughly the early-to-mid 2000s, introduced a lot of what people now consider "normal" PDF functionality:
+A higher version number tells you nothing about the sharpness of a scan. A 1.4 file can have clearer text and larger images than a 2.0 file.
 
-- **Transparency support**, allowing semi-transparent images and overlays
-- **Improved interactive forms**, making fillable PDF forms far more reliable
-- **Better encryption standards**, moving toward the stronger security options still used today
-- **JavaScript support** within PDFs, enabling more dynamic interactive documents
+## When a portal rejects the PDF
 
-Because these versions cover such a long span of the format's popular adoption, most PDFs created over the past two decades fall somewhere in this range, and virtually every modern PDF viewer handles them without issue.
+Suppose a scholarship site requires **PDF 1.7 or earlier, up to 200 KB**. Your file is PDF 2.0 and 160 KB. It meets the size limit, so changing image quality would address the wrong problem.
 
-## PDF 1.7 and the ISO standardization
+Open the original document in the program that made it. Look for PDF export settings called Compatibility or PDF version, choose an accepted version, then export a new copy. If that option is missing, ask the sender for a compatible export. Renaming the file or changing the version label alone cannot convert its features.
 
-PDF 1.7 is a particularly important milestone because it's the version that was submitted to and adopted by the International Organization for Standardization (ISO) as ISO 32000-1, turning PDF from a format controlled by a single company into an open, formally documented international standard. This mattered a great deal for long-term document preservation and archiving, since an openly documented format is far less likely to become unreadable if any single company's software changes direction.
+Check the new copy again. If it is now 230 KB, try [Compress PDF](/compress-pdf), then recheck both the version and size. Confirm you can still select the text and see all required fields.
 
-## PDF 2.0: the modern standard
+## What if the instructions say PDF/A?
 
-PDF 2.0, released as ISO 32000-2, is the most recent major revision. It refined and clarified many aspects of the earlier specification, improved support for accessibility features, strengthened encryption options, and cleaned up ambiguities that had accumulated across earlier versions. Adoption of PDF 2.0-specific features has been gradual, since the vast majority of practical PDF functionality was already well-established by 1.7.
+PDF/A is a family of archival standards with extra requirements. A file reporting PDF 1.7 does not automatically qualify as PDF/A. Use a PDF/A export setting and a validator that supports the profile requested by the recipient. Read [how PDF/A differs from a regular PDF](/blog/what-is-pdf-a-archiving).
 
-## Does the version actually matter for everyday use?
-
-For the overwhelming majority of everyday tasks — sending a report, signing a contract, filling out a form — the specific PDF version is essentially invisible and doesn't affect your experience at all. Modern PDF viewers support the full range of versions seamlessly. Where it can occasionally matter:
-
-- **Very old software** (think decade-plus-old PDF readers) may not fully support newer features like certain encryption methods or interactive elements introduced in later versions.
-- **Archiving and compliance contexts**, where a specific version or the related PDF/A archival standard may be explicitly required by an institution's retention policy.
-- **Advanced interactive or dynamic PDFs**, where newer JavaScript or form capabilities depend on a minimum version being supported by the viewer.
-
-## How to check a PDF's version
-
-Most PDF viewers display the version number somewhere in the Document Properties panel, usually listed alongside other metadata like the creation date and producer software.
-
-## Common misconceptions
-
-**"A higher version number means better quality."** Not necessarily — version number reflects feature support and standardization, not visual or print quality, which depends on the actual content (resolution, color mode, etc.) rather than the underlying spec version.
-
-**"Old PDFs will eventually stop working."** PDF's design specifically prioritizes long-term backward compatibility — a PDF 1.3 file from decades ago still opens correctly in virtually every modern viewer.
-
-**"I need to manually choose a version when creating a PDF."** Most everyday PDF creation tools handle version selection automatically and sensibly; manually specifying a version is really only relevant in specialized publishing, archiving, or compliance workflows.
-
-## Frequently asked questions
-
-**Can I convert an older PDF to a newer version?** Generally not necessary — but re-saving or re-processing a file through modern software (compression, editing, or conversion tools) typically updates it to a current version as a natural side effect.
-
-**Does PDF version affect file size?** Not directly — file size depends far more on content (images, fonts, embedded data) than on which version of the specification the file conforms to.
-
-**Is PDF/A the same thing as a PDF version?** No — PDF/A is a separate, specialized standard focused specifically on long-term archiving, built on top of the underlying PDF version framework rather than being a version number itself.
-
-For nearly everyone, PDF version is trivia rather than something to actively manage — the format's backward compatibility is exactly why it's remained the universal standard for so long.
-
-## What to do if a PDF is incompatible
-
-Keep the original. Try a current PDF viewer first; if the file is malformed, use [Repair PDF](/repair-pdf) to attempt a structural rewrite. If the issue is file size rather than version, try [Compress PDF](/compress-pdf). Neither tool guarantees a specific PDF version or PDF/A compliance. For an institution that requires a particular version, use an exporter that explicitly supports that specification and validate the result before submitting.`
+For technical details, the PDF Association documents [how the file header and catalog identify the version](https://pdf-issues.pdfa.org/32000-2-2020/clause07.html).`
   },
   {
     slug: "how-to-batch-process-multiple-pdfs",
@@ -2064,9 +2052,10 @@ Keep the original. Try a current PDF viewer first; if the file is malformed, use
     tags: ["batch processing", "compress pdf", "workflow", "productivity"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-09-22",
-    content: `## When "one at a time" stops being practical
+    updatedAt: "2026-12-16",
+    content: `First decide whether you need one combined file or separate outputs. [Merge PDF](/merge-pdf) accepts several documents and produces one PDF. [Compress PDF](/compress-pdf) works on one document at a time. If ten customers each need their own smaller invoice, keep those invoices separate.
 
-Processing a single PDF — compressing it, converting it, adding a watermark — takes seconds through any browser-based tool. But when you're facing a folder of forty scanned invoices that all need compressing, or a batch of client contracts that all need the same watermark applied, repeating that single-file process by hand becomes a real time sink. Understanding how to think about batch workflows, and which tasks genuinely benefit from batching, makes a meaningful difference for anyone regularly handling PDFs at volume.
+For ten separate outputs, create an Originals folder and an Exports folder. Try the largest scan and a small text invoice first. Check the legibility of the scan and confirm that the invoice number is still searchable before using those settings on the rest.
 
 ## Which tasks are good candidates for batching
 
@@ -2238,6 +2227,7 @@ Setting realistic expectations about what digital protection can and can't achie
     tags: ["pdf bookmarks", "table of contents", "navigation", "organize pdf"],
     authorSlug: "maya-ortiz",
     publishedAt: "2026-09-25",
+    updatedAt: "2026-12-16",
     content: `## Why long PDFs need a navigation layer
 
 A 60-page report, a product manual, or an academic thesis is genuinely difficult to navigate as a plain PDF — the reader is stuck scrolling or guessing page numbers to find the section they actually need. Bookmarks solve this by adding a clickable outline panel, similar to a table of contents, that lets a reader jump instantly to any section without hunting through the whole document.
@@ -2256,12 +2246,11 @@ A reader should be able to glance at the bookmark panel and understand the docum
 
 ## How to add bookmarks to a PDF
 
-1. **Plan your structure first.** Before adding any bookmarks, list out the headings and subheadings you want represented, mirroring your document's actual organization.
-2. **Open your document with [Edit PDF](/edit-pdf).**
-3. **Navigate to each section** you want to bookmark and add an entry pointing to that exact page.
-4. **Nest sub-bookmarks appropriately** under their parent section, so the hierarchy reflects your document's real structure.
-5. **Label each bookmark clearly**, using the same wording as the heading it points to, so there's no confusion between the bookmark panel and the actual page content.
-6. **Save your file.** The bookmark panel becomes part of the PDF itself, so it travels with the file wherever it's shared.
+If you have the original document, apply heading styles to the section titles. Use the PDF export setting that creates bookmarks from headings. For example, set each chapter as Heading 1 and each section as Heading 2, then expand the first chapter in the exported outline to check the hierarchy.
+
+If you only have the PDF, use a PDF editor with a bookmark or outline panel. Open each destination page, add a bookmark, give it the heading’s name, and move it underneath its parent chapter. LazyPDF’s annotation editor does not currently create bookmarks.
+
+After saving, close the document and open it again. Test the first, middle and last bookmarks, particularly if the document has a cover and Roman-numbered introductory pages.
 
 ## Building the source document with navigation in mind
 

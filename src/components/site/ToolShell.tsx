@@ -1,4 +1,5 @@
 import { SiteText } from "@/lib/site-copy";
+import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { ShieldCheck, Server } from "lucide-react";
 import { Header } from "@/components/site/Header";
@@ -33,6 +34,19 @@ export function ToolShell({
   }, [tool.slug]);
 
   const localized = useToolLanguage(tool.seoSlug);
+  if (tool.status !== "ready") {
+    return (
+      <div className="min-h-screen">
+        <Header />
+        <main className="mx-auto max-w-3xl px-6 py-16">
+          <h1 className="font-display text-3xl">{tool.name} is in development</h1>
+          <p className="my-4">This tool is unavailable. You can still use the other free PDF tools without an account.</p>
+          <Link to="/tools" className="font-semibold text-signal underline">Browse available PDF tools</Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
   const seo = getToolSeo(tool);
   const serverAssisted = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug);
 
@@ -68,7 +82,7 @@ export function ToolShell({
           </div>
         </header>
 
-        <div className="mt-4 min-w-0 sm:mt-9">{tool.status === "ready" ? children : <p role="status" className="rounded-xl border border-border p-6"><SiteText source={"This tool is still in development. Please explore our available PDF tools."}/></p>}</div>
+        <div className="mt-4 min-w-0 sm:mt-9">{children}</div>
 
         <div className="mx-auto mt-4 flex max-w-3xl items-start justify-center gap-2 px-2 text-center text-xs leading-relaxed text-muted-foreground sm:items-center">
           {serverAssisted ? <Server aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}

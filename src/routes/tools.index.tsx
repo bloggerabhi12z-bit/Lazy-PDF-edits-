@@ -4,10 +4,20 @@ import { ToolsIndex } from "./tools";
 export const Route = createFileRoute("/tools/")({
   head: () => ({
     meta: [
-      { title: "All PDF tools — Lazy PDF" },
-      { name: "description", content: "Every Lazy PDF PDF tool in one place. Merge, split, compress, edit and convert PDFs. Most tools work locally in your browser." },
-      { property: "og:title", content: "All PDF tools — Lazy PDF" },
-      { property: "og:description", content: "Every Lazy PDF PDF tool in one place." },
+      { title: "Free PDF Tools for Editing, Conversion and Forms | LazyPDF" },
+      {
+        name: "description",
+        content:
+          "Find a free PDF tool by task. Merge files, rotate scans, flatten forms, reduce file size or convert documents. Check which tools process files on your device.",
+      },
+      {
+        property: "og:title",
+        content: "Free PDF Tools for Editing, Conversion and Forms | LazyPDF",
+      },
+      {
+        property: "og:description",
+        content: "Find a tool to edit, organize, convert or protect a PDF.",
+      },
       { property: "og:url", content: "https://www.lazypdf.in/tools" },
     ],
     links: [{ rel: "canonical", href: "https://www.lazypdf.in/tools" }],

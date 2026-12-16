@@ -16,15 +16,16 @@ const TOOL_LASTMOD: Record<string, string> = {
   "word-to-pdf": "2026-12-01",
   "excel-to-pdf": "2026-12-13",
   "compress-pdf": "2026-12-01",
-  "rotate-pdf": "2026-12-04",
-  "flatten-pdf": "2026-12-04",
+  "rotate-pdf": "2026-12-16",
+  "flatten-pdf": "2026-12-16",
+  "edit-pdf-metadata": "2026-12-16",
   "unlock-pdf": "2026-12-01",
   "repair-pdf": "2026-12-01",
   "protect-pdf": "2026-12-01",
   "powerpoint-to-pdf": "2026-12-01",
   "merge-pdf": "2026-11-29",
   "split-pdf": "2026-11-29",
-  "edit-pdf": "2026-11-29"
+  "edit-pdf": "2026-12-16"
 };
 
 interface Entry {
@@ -41,8 +42,8 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         const staticEntries: Entry[] = [
           { path: "/", lastmod: "2026-12-13", changefreq: "weekly", priority: "1.0" },
-          { path: "/tools", changefreq: "weekly", priority: "0.9" },
-          { path: "/blog", changefreq: "weekly", priority: "0.8" },
+          { path: "/tools", lastmod: "2026-12-16", changefreq: "weekly", priority: "0.9" },
+          { path: "/blog", lastmod: "2026-12-16", changefreq: "weekly", priority: "0.8" },
           ...["/about", "/contact", "/security", "/privacy-policy", "/terms-and-conditions", "/cookies", "/press"].map(path => ({ path, ...(path === "/privacy-policy" ? { lastmod: "2026-12-04" } : {}) })),
         ];
 

@@ -48,7 +48,7 @@ async function visibleColorBounds(page: Page, color: 'blue' | 'red', region?: { 
       for (let x = bounds.left; x < bounds.right; x += 1) {
         const i = (y * canvas.width + x) * 4;
         const r = image.data[i], g = image.data[i + 1], b = image.data[i + 2], a = image.data[i + 3];
-        const match = color === 'blue'
+        const match = args.color === 'blue'
           ? a > 220 && b > 180 && r < 90 && g < 150
           : a > 200 && r > 170 && g < 130 && b < 130;
         if (!match) continue;
@@ -73,10 +73,10 @@ test('PDF editor exports text, image, and shape at matching positions', async ({
   await page.getByRole('button', { name: 'Text' }).click();
   let box = await pageBox(page);
   await page.mouse.click(box.x + 150, box.y + 150);
-  await expect(page.locator('[data-el-content]')).toBeVisible();
-  await page.locator('[data-el-content]').fill('E2E TEST');
+  await expect(page.locator('textarea[data-el-content]')).toBeVisible();
+  await page.locator('textarea[data-el-content]').fill('E2E TEST');
   await page.keyboard.press('Control+Enter');
-  await expect(page.locator('[data-el-content]')).toHaveCount(0);
+  await expect(page.locator('textarea[data-el-content]')).toHaveCount(0);
 
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Image' }).click();
@@ -92,6 +92,11 @@ test('PDF editor exports text, image, and shape at matching positions', async ({
   await page.mouse.up();
   await expect(page.locator('[data-element-id]')).toHaveCount(3);
 
+  box = await pageBox(page);
+  const shape = await page.locator('[data-element-id]').last().boundingBox();
+  if (!shape) throw new Error('Rectangle was not measurable');
+  const expectedX = (shape.x - box.x) / box.width;
+  const expectedY = (shape.y - box.y) / box.height;
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('PDF saved')).toBeVisible();
@@ -101,7 +106,9 @@ test('PDF editor exports text, image, and shape at matching positions', async ({
   if (!savedPath) throw new Error('Saved PDF download path unavailable');
 
   await page.getByRole('button', { name: 'New PDF' }).click();
-  await openEditor(page, savedPath);
+  const exported = testInfo.outputPath('annotated.pdf');
+  await download.saveAs(exported);
+  await openEditor(page, exported);
 
   await page.getByRole('button', { name: 'Search' }).click();
   await page.locator('input[placeholder="Search in document…"]').fill('E2E TEST');
@@ -116,10 +123,11 @@ test('PDF editor exports text, image, and shape at matching positions', async ({
   expect(Math.abs((blue.left ?? 0) - 60 * scale)).toBeLessThanOrEqual(1);
   expect(Math.abs((blue.top ?? 0) - 60 * scale)).toBeLessThanOrEqual(1);
 
-  const red = await visibleColorBounds(page, 'red', { left: 280, top: 280, right: 440, bottom: 410 });
+  // A centered stroke extends half its width beyond the editor's rectangle.
+  const red = await visibleColorBounds(page, 'red');
   expect(red.count).toBeGreaterThan(20);
-  expect(Math.abs((red.left ?? 0) - 300 * scale)).toBeLessThanOrEqual(1);
-  expect(Math.abs((red.top ?? 0) - 300 * scale)).toBeLessThanOrEqual(1);
+  expect(Math.abs((red.left ?? 0) - expectedX * canvasRect.width)).toBeLessThanOrEqual(2);
+  expect(Math.abs((red.top ?? 0) - expectedY * canvasRect.height)).toBeLessThanOrEqual(2);
 });
 
 test('interrupted element drag does not commit a partial move', async ({ page }, testInfo) => {
@@ -151,8 +159,8 @@ test('interrupted element drag does not commit a partial move', async ({ page },
 test('form controls export as real AcroForm fields', async ({ page }, testInfo) => {
   const fixture = await writeFixture(testInfo.outputPath('fixtures-form'));
   await openEditor(page, fixture.sourcePdf);
-  await page.getByRole('button', { name: 'More tools' }).click();
-  await page.getByRole('button', { name: 'field-checkbox' }).click();
+  await page.getByRole('button', { name: 'Form fields' }).click();
+  await page.getByRole('button', { name: 'Checkbox' }).click();
   const box = await pageBox(page);
   await page.mouse.click(box.x + 220, box.y + 220);
 

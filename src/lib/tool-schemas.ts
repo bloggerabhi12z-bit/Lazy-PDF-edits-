@@ -27,7 +27,7 @@ export function buildToolSchemas(tool: ToolMeta, seo: ToolSeo, url: string) {
   const howTo = {
     "@context": "https://schema.org",
     "@type": "HowTo",
-    name: `How to ${tool.name.toLowerCase()}`,
+    name: `How to use ${tool.name}`,
     description: seo.metaDescription,
     step: seo.howTo.map((s: HowToStep, i: number) => ({
       "@type": "HowToStep",

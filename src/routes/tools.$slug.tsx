@@ -50,7 +50,7 @@ function ToolNotFound() {
         <h1 className="font-display text-4xl">Tool not found</h1>
         <p className="mt-2 text-muted-foreground">That tool isn't part of Lazy PDF. Here's what we offer:</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {TOOLS.map((t) => (
+          {TOOLS.filter(t => t.status === "ready").map((t) => (
             <Link key={t.slug} to="/$slug" params={{ slug: t.seoSlug }} className="rounded-full border border-border bg-card px-4 py-1.5 text-sm hover:border-signal">
               {t.name}
             </Link>

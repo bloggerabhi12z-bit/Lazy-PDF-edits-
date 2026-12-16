@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, PDFSignature } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,46 @@ export function FlattenTool() {
   const [progress, setProgress] = useState("");
   const [notice, setNotice] = useState("");
 
+  const [inspection, setInspection] = useState<{
+    pages: number;
+    fields: number;
+    signatures: boolean;
+    xfa: boolean;
+  } | null>(null);
+
+  async function selectFile(files: File[]) {
+    const selected = files[0];
+    if (!selected || busy) return;
+    setNotice("");
+    setBusy(true);
+    setProgress("Checking pages and form fields…");
+    publishResult(null);
+    try {
+      const doc = await PDFDocument.load(await selected.arrayBuffer(), { updateMetadata: false });
+      const xfa = Boolean(doc.catalog.AcroForm()?.has(PDFName.of("XFA")));
+      const fields = xfa ? [] : doc.getForm().getFields();
+      setInspection({
+        pages: doc.getPageCount(),
+        fields: fields.length,
+        signatures: fields.some((field) => field instanceof PDFSignature),
+        xfa,
+      });
+      setFile(selected);
+    } catch {
+      const message =
+        "Could not read this PDF. Check that it opens, unlock it if needed and try again.";
+      setNotice(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  const unavailable = Boolean(inspection && (inspection.xfa || !inspection.fields));
+
   async function run() {
-    if (!file || busy) return;
+    if (!file || busy || !inspection || inspection.xfa || (mode === "forms" && unavailable)) return;
     trackToolEvent("tool_started", "flatten");
     setBusy(true);
     toast.dismiss("flatten-status");
@@ -31,7 +69,9 @@ export function FlattenTool() {
         const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
         const form = src.getForm();
         if (!form.getFields().length) {
-          setNotice("This PDF has no interactive form fields to flatten. Choose Flatten entire PDF to create a visual, image-based copy instead.");
+          setNotice(
+            "This PDF has no interactive form fields to flatten. Choose Flatten entire PDF to create a visual, image-based copy instead.",
+          );
           trackToolEvent("tool_failed", "flatten");
           return;
         }
@@ -49,7 +89,9 @@ export function FlattenTool() {
             const size = originalPage.getViewport({ scale: 1 });
             const canvas = await renderPdfPageToCanvas(pdf, i, 2);
             try {
-              const image = await output.embedPng(await (await canvasToBlob(canvas, "image/png")).arrayBuffer());
+              const image = await output.embedPng(
+                await (await canvasToBlob(canvas, "image/png")).arrayBuffer(),
+              );
               const page = output.addPage([size.width, size.height]);
               page.drawImage(image, { x: 0, y: 0, width: size.width, height: size.height });
             } finally {
@@ -60,7 +102,11 @@ export function FlattenTool() {
           setProgress("Saving PDF…");
           bytes = await output.save();
         } finally {
-          try { await pdf.destroy(); } catch { /* Cleanup must not invalidate a completed export. */ }
+          try {
+            await pdf.destroy();
+          } catch {
+            /* Cleanup must not invalidate a completed export. */
+          }
         }
       }
       downloadBlob(bytes, filename);
@@ -79,27 +125,123 @@ export function FlattenTool() {
 
   return (
     <div className="space-y-6">
-      {!file ? (
-        <DropZone onFiles={(fs) => { setFile(fs[0] ?? null); setNotice(""); }} accept={{ "application/pdf": [".pdf"] }} multiple={false} hint="Choose a regular PDF or a fillable PDF form." />
+      {!file && busy ? null : !file ? (
+        <DropZone
+          onFiles={selectFile}
+          accept={{ "application/pdf": [".pdf"] }}
+          multiple={false}
+          hint="Choose a regular PDF or a fillable PDF form."
+        />
       ) : (
-        <SingleFilePicker file={file} onChange={() => { if (!busy) { setFile(null); setNotice(""); publishResult(null); } }} />
+        <SingleFilePicker
+          file={file}
+          onChange={() => {
+            if (!busy) {
+              setFile(null);
+              setInspection(null);
+              setMode("forms");
+              setNotice("");
+              publishResult(null);
+            }
+          }}
+        />
       )}
-      <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
+      {inspection && (
+        <div role="status" className="rounded-xl border border-border bg-muted p-4 text-sm">
+          <strong>
+            {inspection.pages} {inspection.pages === 1 ? "page" : "pages"}
+          </strong>
+          {inspection.xfa ? (
+            <p>
+              This PDF uses an XFA form. Use the original form application to export a static copy
+              so your answers are preserved.
+            </p>
+          ) : inspection.fields ? (
+            <p>
+              {inspection.fields} interactive {inspection.fields === 1 ? "field" : "fields"} found.
+              Check that you have saved all your answers before flattening.
+            </p>
+          ) : (
+            <p>
+              No interactive form fields found. Choose <strong>Flatten entire PDF</strong> if you
+              need an image copy. Keep the original if you need searchable text.
+            </p>
+          )}
+          {inspection.signatures && (
+            <p className="mt-2 font-semibold">
+              Signature fields detected. Saving changes can invalidate digital signatures. Keep the
+              signed original.
+            </p>
+          )}
+        </div>
+      )}
+      <fieldset disabled={busy || inspection?.xfa} className="grid gap-3 sm:grid-cols-2">
         <legend className="mb-2 text-sm font-semibold">Flattening method</legend>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
-          <input type="radio" name="flatten-mode" checked={mode === "forms"} onChange={() => { setMode("forms"); setNotice(""); publishResult(null); }} className="mt-1 accent-signal" />
-          <span><strong className="block">Flatten form fields</strong><span className="text-sm text-muted-foreground">Preserve searchable text and original page content. For interactive PDF forms.</span></span>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:checked]:border-signal">
+          <input
+            type="radio"
+            name="flatten-mode"
+            disabled={unavailable}
+            checked={!unavailable && mode === "forms"}
+            onChange={() => {
+              setMode("forms");
+              setNotice("");
+              publishResult(null);
+            }}
+            className="mt-1 accent-signal"
+          />
+          <span>
+            <strong className="block">Flatten form fields</strong>
+            <span className="text-sm text-muted-foreground">
+              Preserve searchable text and original page content. For interactive PDF forms.
+            </span>
+          </span>
         </label>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
-          <input type="radio" name="flatten-mode" checked={mode === "visual"} onChange={() => { setMode("visual"); setNotice(""); publishResult(null); }} className="mt-1 accent-signal" />
-          <span><strong className="block">Flatten entire PDF</strong><span className="text-sm text-muted-foreground">Create an image-based copy of visible pages, including supported rendered annotations.</span></span>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:checked]:border-signal">
+          <input
+            type="radio"
+            name="flatten-mode"
+            checked={mode === "visual"}
+            onChange={() => {
+              setMode("visual");
+              setNotice("");
+              publishResult(null);
+            }}
+            className="mt-1 accent-signal"
+          />
+          <span>
+            <strong className="block">Flatten entire PDF</strong>
+            <span className="text-sm text-muted-foreground">
+              Create an image-based copy of visible pages, including supported rendered annotations.
+            </span>
+          </span>
         </label>
       </fieldset>
-      {mode === "visual" && <p className="rounded-xl border border-border bg-muted p-4 text-sm">This mode removes searchable text, links, interactive fields and digital signatures from the new copy. Some annotations may not render. File size may increase. Keep your original and review the output. This is not encryption or secure redaction.</p>}
-      {notice && <p role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">{notice}</p>}
-      {progress && <p role="status" className="text-sm text-muted-foreground">{progress}</p>}
+      {mode === "visual" && (
+        <p className="rounded-xl border border-border bg-muted p-4 text-sm">
+          This mode removes searchable text, links, interactive fields and digital signatures from
+          the new copy. Some annotations may not render. File size may increase. Keep your original
+          and review the output. This is not encryption or secure redaction.
+        </p>
+      )}
+      {notice && (
+        <p role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">
+          {notice}
+        </p>
+      )}
+      {progress && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {progress}
+        </p>
+      )}
       <div className="flex justify-end">
-        <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy}>
+        <Button
+          variant="action"
+          size="xl"
+          className="w-full sm:w-auto"
+          onClick={run}
+          disabled={!file || busy || inspection?.xfa || (mode === "forms" && unavailable)}
+        >
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Flatten PDF
         </Button>

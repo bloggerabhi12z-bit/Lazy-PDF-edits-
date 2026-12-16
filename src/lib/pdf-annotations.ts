@@ -1,3 +1,4 @@
+import type { PDFPage, PDFFont, PDFImage, Color } from "pdf-lib";
 import { pdfBottomY } from "@/lib/pdf-editor-coordinates";
 
 /**
@@ -242,7 +243,7 @@ function hexToRgb01(hex: string): [number, number, number] {
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
-function pickStandardFont(fonts: Record<string, unknown>, family: string, bold: boolean, italic: boolean) {
+function pickStandardFont(fonts: Record<string, PDFFont>, family: string, bold: boolean, italic: boolean) {
   const normalized = family === "Times New Roman" ? "TimesRoman" : family === "Courier New" ? "Courier" : family;
   const key = normalized === "TimesRoman"
     ? bold && italic ? "TimesRomanBoldItalic" : bold ? "TimesRomanBold" : italic ? "TimesRomanItalic" : "TimesRoman"
@@ -285,7 +286,7 @@ function dashPattern(kind: "solid" | "dashed" | "dotted" | undefined, strokeWidt
   return kind === "dotted" ? [Math.max(1.5, strokeWidth), Math.max(3, strokeWidth * 2.5)] : [Math.max(4, strokeWidth * 3.5), Math.max(4, strokeWidth * 2.5)];
 }
 
-function drawDashedSegment(page: any, start: { x: number; y: number }, end: { x: number; y: number }, options: { color: any; thickness: number; opacity?: number }, pattern: number[]) {
+function drawDashedSegment(page: PDFPage, start: { x: number; y: number }, end: { x: number; y: number }, options: { color: Color; thickness: number; opacity?: number }, pattern: number[]) {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const length = Math.hypot(dx, dy);
@@ -304,7 +305,7 @@ function drawDashedSegment(page: any, start: { x: number; y: number }, end: { x:
   }
 }
 
-function drawLineWithDash(page: any, start: { x: number; y: number }, end: { x: number; y: number }, options: { color: any; thickness: number; opacity?: number }, dash: "solid" | "dashed" | "dotted" | undefined) {
+function drawLineWithDash(page: PDFPage, start: { x: number; y: number }, end: { x: number; y: number }, options: { color: Color; thickness: number; opacity?: number }, dash: "solid" | "dashed" | "dotted" | undefined) {
   const pattern = dashPattern(dash, options.thickness);
   if (!pattern) {
     page.drawLine({ start, end, ...options });
@@ -313,16 +314,20 @@ function drawLineWithDash(page: any, start: { x: number; y: number }, end: { x: 
   drawDashedSegment(page, start, end, options, pattern);
 }
 
-function drawPolylineWithDash(page: any, points: { x: number; y: number }[], options: { color: any; thickness: number; opacity?: number }, dash: "solid" | "dashed" | "dotted" | undefined, closed = false) {
+function drawPolylineWithDash(page: PDFPage, points: { x: number; y: number }[], options: { color: Color; thickness: number; opacity?: number }, dash: "solid" | "dashed" | "dotted" | undefined, closed = false) {
   if (points.length < 2) return;
   for (let i = 1; i < points.length; i += 1) drawLineWithDash(page, points[i - 1], points[i], options, dash);
   if (closed) drawLineWithDash(page, points[points.length - 1], points[0], options, dash);
 }
 
-function drawSvgPolygon(page: any, points: { x: number; y: number }[], options: { fill?: any; borderColor?: any; borderWidth?: number; opacity?: number; rotate?: any }) {
+function drawSvgPolygon(page: PDFPage, points: { x: number; y: number }[], options: { fill?: Color; borderColor?: Color; borderWidth?: number; opacity?: number }) {
   if (points.length < 3) return;
-  const path = `${points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ")} Z`;
-  page.drawSvgPath(path, options);
+  // pdf-lib flips the SVG y-axis. These points are already in PDF coordinates.
+  const path = `${points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${-point.y}`).join(" ")} Z`;
+  const { fill, ...stroke } = options;
+  if (fill || stroke.borderColor) {
+    page.drawSvgPath(path, { ...stroke, color: fill, borderOpacity: stroke.opacity, borderWidth: stroke.borderColor ? stroke.borderWidth : 0 });
+  }
 }
 
 function shapePoints(el: ShapeElement, pageHeight: number) {
@@ -350,14 +355,14 @@ export async function stampElements(
 ): Promise<Blob> {
   if (elements.length === 0) return srcBlob;
 
-  const { PDFDocument, StandardFonts, rgb, degrees } = await import("pdf-lib");
+  const { PDFDocument, StandardFonts, rgb, degrees, setCharacterSpacing, pushGraphicsState, popGraphicsState } = await import("pdf-lib");
   const fontkitModule = await import("@pdf-lib/fontkit");
   const fontkit = fontkitModule.default;
   const bytes = await srcBlob.arrayBuffer();
   const doc = await PDFDocument.load(bytes);
   doc.registerFontkit(fontkit);
 
-  const fonts: Record<string, any> = {
+  const fonts: Record<string, PDFFont> = {
     Helvetica: await doc.embedFont(StandardFonts.Helvetica),
     HelveticaBold: await doc.embedFont(StandardFonts.HelveticaBold),
     HelveticaOblique: await doc.embedFont(StandardFonts.HelveticaOblique),
@@ -372,18 +377,18 @@ export async function stampElements(
     CourierBoldOblique: await doc.embedFont(StandardFonts.CourierBoldOblique),
   };
 
-  const customFontCache = new Map<string, any>();
+  const customFontCache = new Map<string, PDFFont>();
   async function resolveTextFont(element: TextElement) {
-    if (!element.fontData) return pickStandardFont(fonts, element.font, element.bold, element.italic) as any;
-    if (customFontCache.has(element.fontData)) return customFontCache.get(element.fontData);
+    if (!element.fontData) return pickStandardFont(fonts, element.font, element.bold, element.italic);
+    if (customFontCache.has(element.fontData)) return customFontCache.get(element.fontData)!;
     const embedded = await doc.embedFont(decodeDataUrl(element.fontData), { subset: true });
     customFontCache.set(element.fontData, embedded);
     return embedded;
   }
 
-  const imageCache = new Map<string, any>();
+  const imageCache = new Map<string, PDFImage>();
   async function embedImage(src: string) {
-    if (imageCache.has(src)) return imageCache.get(src);
+    if (imageCache.has(src)) return imageCache.get(src)!;
     const image = src.startsWith("data:image/png") ? await doc.embedPng(src) : await doc.embedJpg(src);
     imageCache.set(src, image);
     return image;
@@ -399,13 +404,13 @@ export async function stampElements(
   for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
     const pageElements = byPage.get(pages[pageIndex].id);
     if (!pageElements?.length) continue;
-    const page = doc.getPage(pageIndex) as any;
+    const page = doc.getPage(pageIndex);
     const pageHeight = page.getHeight();
 
     for (const element of pageElements) {
       const pdfY = pageHeight - element.y - element.height;
       const opacity = Math.max(0, Math.min(1, element.opacity));
-      const rotate = ROTATABLE_TYPES.has(element.type) && element.rotation ? degrees(element.rotation) : undefined;
+      const rotate = ROTATABLE_TYPES.has(element.type) && element.rotation ? degrees(-element.rotation) : undefined;
 
       if (element.type === "whiteout") {
         const [r, g, b] = hexToRgb01(element.color || "#ffffff");
@@ -477,21 +482,23 @@ export async function stampElements(
         const lineHeight = text.fontSize * text.lineSpacing;
         lines.forEach((line, lineIndex) => {
           const width = font.widthOfTextAtSize(line, text.fontSize) + line.length * text.letterSpacing;
-          const dx = text.align === "center" ? (element.width - width) / 2 : text.align === "right" ? element.width - width : 0;
-          const base = localPdfPoint(text, pageHeight, Math.max(0, dx), element.height - (lineIndex + 1) * lineHeight + (lineHeight - text.fontSize) / 2);
-          page.drawText(line, { x: base.x, y: base.y, size: text.fontSize, font, color: rgb(cr, cg, cb), opacity, characterSpacing: text.letterSpacing, rotate });
+          const inset = text.align === "center" ? (text.width - width) / 2 : text.align === "right" ? text.width - width - 3 : 3;
+          const x = Math.max(3, inset);
+          const y = 2 + lineIndex * lineHeight + (lineHeight - text.fontSize) / 2 + font.heightAtSize(text.fontSize, { descender: false });
+          const base = rotatedLocalPdfPoint(text, pageHeight, x, y);
+          if (text.letterSpacing) page.pushOperators(pushGraphicsState(), setCharacterSpacing(text.letterSpacing));
+          page.drawText(line, { ...base, size: text.fontSize, font, color: rgb(cr, cg, cb), opacity, rotate });
+          if (text.letterSpacing) page.pushOperators(popGraphicsState());
           if (text.underline) {
-            const y = rotatedLocalPdfPoint(text, pageHeight, Math.max(0, dx), element.height - (lineIndex + 1) * lineHeight).y;
-            const start = rotatedLocalPdfPoint(text, pageHeight, Math.max(0, dx), element.height - (lineIndex + 1) * lineHeight);
-            const end = rotatedLocalPdfPoint(text, pageHeight, Math.max(0, dx) + width, element.height - (lineIndex + 1) * lineHeight);
+            const start = rotatedLocalPdfPoint(text, pageHeight, x, y + 2);
+            const end = rotatedLocalPdfPoint(text, pageHeight, x + width, y + 2);
             drawLineWithDash(page, start, end, { color: rgb(cr, cg, cb), thickness: Math.max(1, text.fontSize * 0.06), opacity }, "solid");
-            void y;
           }
         });
       } else if (element.type === "image") {
         const image = element as ImageElement;
         const embedded = await embedImage(image.src);
-        const position = localPdfPoint(image, pageHeight, 0, 0);
+        const position = rotatedLocalPdfPoint(image, pageHeight, 0, image.height);
         page.drawImage(embedded, { x: position.x, y: position.y, width: image.width, height: image.height, opacity, rotate });
       } else if (element.type === "sticky") {
         const sticky = element as StickyElement;
@@ -502,7 +509,7 @@ export async function stampElements(
         const field = element as FieldTextElement;
         const widget = getFormLazy().createTextField(`${field.name || "text"}_${fieldCounter++}`);
         widget.setText(field.value || "");
-        try { if (field.required && (widget as any).enableRequired) (widget as any).enableRequired(); } catch { /* optional capability */ }
+        if (field.required) widget.enableRequired();
         widget.addToPage(page, { x: field.x, y: pdfY, width: field.width, height: field.height, borderWidth: 1 });
       } else if (element.type === "field-checkbox") {
         const field = element as FieldCheckboxElement;

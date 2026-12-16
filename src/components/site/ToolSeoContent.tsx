@@ -6,6 +6,14 @@ import { getRelatedTools, getPopularTools } from "@/lib/tools-registry";
 import type { ToolSeo } from "@/lib/tool-seo";
 
 const GUIDE_LINKS: Record<string, { slug: string; label: string }[]> = {
+  metadata: [{ slug: "pdf-version-differences-explained", label: "PDF 1.4, 1.7 and 2.0 compatibility" }, {slug: "how-to-view-edit-pdf-metadata", label: "How to check PDF properties before sharing"}],
+  merge: [{ slug: "how-to-merge-pdf-files", label: "How to merge files in the right order" }],
+  split: [{ slug: "how-to-split-pdf-pages", label: "How to split a PDF into smaller files" }],
+  "pdf-to-word": [{ slug: "how-to-convert-pdf-to-word", label: "Choose editable text or preserve the page layout" }],
+  ocr: [{ slug: "what-is-ocr-how-does-it-work", label: "How to make scans searchable" }],
+  "fill-forms": [{ slug: "how-to-flatten-a-pdf", label: "Save a fixed copy of a completed form" }],
+  "scan-to-pdf": [{ slug: "how-to-scan-documents-with-phone-to-pdf", label: "Get clearer scans from a phone camera" }],
+  "extract-images": [{ slug: "how-to-extract-images-from-pdf", label: "Extract a picture or save the whole page" }],
   "excel-to-pdf": [{ slug: "convert-excel-to-pdf-guide", label: "Convert Excel to PDF without cutting off columns" }],
   "jpg-to-pdf": [{ slug: "how-to-convert-jpg-images-to-pdf", label: "Turn JPG photos and scanned pages into a PDF" }],
   "pdf-to-excel": [{ slug: "how-to-convert-pdf-to-excel-extract-tables", label: "Check tables extracted from a PDF" }],
@@ -33,7 +41,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
   return (
     <div className="mt-16 space-y-16">
       {/* Introduction */}
-      <section aria-labelledby="about-heading">
+      {seo.intro !== tool.description && <section aria-labelledby="about-heading">
         <h2 id="about-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
           <SiteText source={"About "+tool.name}/>
         </h2>
@@ -42,7 +50,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
             <p key={i}><SiteText source={para}/></p>
           ))}
         </div>
-      </section>
+      </section>}
 
       {tool.slug === "compress" && <section aria-labelledby="compression-size-guide">
         <h2 id="compression-size-guide" className="font-display text-2xl tracking-tight sm:text-3xl"><SiteText source={"Choose the right PDF size for your upload"}/></h2>
@@ -88,7 +96,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       </section>}
 
       {/* Benefits */}
-      <section aria-labelledby="benefits-heading">
+      {seo.benefits.length > 0 && <section aria-labelledby="benefits-heading">
         <h2 id="benefits-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
           <SiteText source={"Why choose "+tool.name}/>
         </h2>
@@ -103,10 +111,10 @@ export function ToolSeoContent({ tool, seo }: Props) {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Features */}
-      <section aria-labelledby="features-heading">
+      {seo.features.length > 0 && <section aria-labelledby="features-heading">
         <h2 id="features-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
           <SiteText source="Features"/>
         </h2>
@@ -118,12 +126,12 @@ export function ToolSeoContent({ tool, seo }: Props) {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       {/* How to */}
       <section aria-labelledby="howto-heading">
         <h2 id="howto-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
-          <SiteText source={"How to "+tool.name.toLowerCase()+" in "+seo.howTo.length+" steps"}/>
+          <SiteText source={"How to use "+tool.name}/>
         </h2>
         <ol className="mt-6 space-y-4">
           {seo.howTo.map((step, i) => (
@@ -156,7 +164,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
       </section>}
 
       {/* Tips */}
-      <section aria-labelledby="tips-heading">
+      {seo.tips.length > 0 && <section aria-labelledby="tips-heading">
         <h2 id="tips-heading" className="font-display text-3xl tracking-tight">
           <SiteText source="Pro tips"/>
         </h2>
@@ -168,10 +176,10 @@ export function ToolSeoContent({ tool, seo }: Props) {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       {/* Common problems */}
-      <section aria-labelledby="problems-heading">
+      {seo.problems.length > 0 && <section aria-labelledby="problems-heading">
         <h2 id="problems-heading" className="font-display text-2xl tracking-tight sm:text-3xl">
           <SiteText source="Common problems and fixes"/>
         </h2>
@@ -186,7 +194,7 @@ export function ToolSeoContent({ tool, seo }: Props) {
             </details>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* FAQs */}
       <section aria-labelledby="faq-heading">
@@ -256,8 +264,8 @@ export function ToolSeoContent({ tool, seo }: Props) {
 
       {/* Conclusion + CTA */}
       <section className="rounded-3xl border border-border bg-gradient-to-br from-signal-soft/40 to-transparent p-6 text-center sm:p-8">
-        <h2 className="font-display text-2xl tracking-tight sm:text-3xl"><SiteText source={"Ready to "+tool.name.toLowerCase()+"?"}/></h2>
-        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground"><SiteText source={seo.conclusion}/></p>
+        <h2 className="font-display text-2xl tracking-tight sm:text-3xl"><SiteText source={tool.name}/></h2>
+        {seo.conclusion && <p className="mx-auto mt-3 max-w-2xl text-muted-foreground"><SiteText source={seo.conclusion}/></p>}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <a href="#top" className="inline-flex items-center rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-ink hover:opacity-90">
             <SiteText source={"Start using "+tool.name}/>

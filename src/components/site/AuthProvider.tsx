@@ -14,7 +14,7 @@ export function AuthProvider({children}:{children:ReactNode}){
   // and keep compatibility with sessions created before the hint was introduced.
   useEffect(()=>{
     let existing=false;
-    try{existing=localStorage.getItem(SESSION_HINT)==="1";}catch{}
+    try{existing=localStorage.getItem(SESSION_HINT)==="1";}catch{ /* Session hints are optional when storage is blocked. */ }
     if(existing||pathname==="/dashboard"){startAuth();return;}
     if(started)return;
     const timer=window.setTimeout(startAuth,5000);
@@ -32,7 +32,7 @@ export function AuthProvider({children}:{children:ReactNode}){
         if(!active)return;
         const account=toAccount(value);
         setUser(account);setLoading(false);window.clearTimeout(timer);
-        try{if(account)localStorage.setItem(SESSION_HINT,"1");else localStorage.removeItem(SESSION_HINT);}catch{}
+        try{if(account)localStorage.setItem(SESSION_HINT,"1");else localStorage.removeItem(SESSION_HINT);}catch{ /* Session hints are optional when storage is blocked. */ }
       },()=>{if(active){setUser(null);setLoading(false);window.clearTimeout(timer);}});
     }).catch(()=>{if(active){setLoading(false);window.clearTimeout(timer);}});
     return ()=>{active=false;unsubscribe?.();window.clearTimeout(timer);};

@@ -887,7 +887,7 @@ export function OcrPdfTool() {
       setStatus("OCR complete. Review the recognized text before using the result.");
       trackToolEvent("tool_completed","ocr");
     }catch(error){setStatus("");toast.error(error instanceof Error?error.message:"OCR failed.");trackToolEvent("tool_failed","ocr");}
-    finally{try{await worker?.terminate();}catch{}await pdf?.destroy();setBusy(false);setProgress(null);}
+    finally{try{await worker?.terminate();}catch{ /* Continue releasing PDF resources. */ }await pdf?.destroy();setBusy(false);setProgress(null);}
   }
   return <div className="space-y-4"><SinglePdfPicker file={file} onFile={next=>{if(!busy){setFile(next);setStatus("");publishResult(null);}}} hint="Choose a scanned PDF to recognize in your browser."/>
   <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Document language<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={language} disabled={busy} onChange={e=>{setLanguage(e.target.value);publishResult(null);}}>{OCR_LANGUAGES.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><label className="text-sm font-medium">Output format<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={format} disabled={busy} onChange={e=>{setFormat(e.target.value as "pdf"|"text");publishResult(null);}}><option value="pdf">Searchable PDF</option><option value="text">Plain text (.txt)</option></select></label>{language!=="eng"&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mixed} disabled={busy} onChange={e=>{setMixed(e.target.checked);publishResult(null);}}/>Also recognize English</label>}</div>
@@ -1253,7 +1253,7 @@ export function PdfToPowerPointTool() {
 }
 
 function escapeExportText(value: string) {
-  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>]/g, char => char === "&" ? "&amp;" : char === "<" ? "&lt;" : "&gt;");
+  return value.replace(/[^\t\n\r\u0020-\u{10FFFF}]/gu, "").replace(/[&<>]/g, char => char === "&" ? "&amp;" : char === "<" ? "&lt;" : "&gt;");
 }
 
 export function PdfToHtmlTool() {

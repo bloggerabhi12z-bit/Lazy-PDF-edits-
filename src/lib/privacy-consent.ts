@@ -1,4 +1,4 @@
-import { getTool, getToolBySeoSlug } from "./tools-registry";
+import { getTool, getToolBySeoSlug } from "./tools-registry.ts";
 
 export const PRIVACY_SETTINGS_EVENT = "lazy-pdf:privacy-settings";
 export const PRIVACY_STORAGE_KEY = "lazy-pdf:analytics-consent:v1";
@@ -71,6 +71,8 @@ export function applyAnalyticsChoice(choice: AnalyticsChoice | null): void {
     return;
   }
   w.dataLayer = w.dataLayer || [];
+  // Google tag consumes the Arguments object, including its array-like signature.
+  // eslint-disable-next-line prefer-rest-params
   w.gtag = function () { w.dataLayer?.push(arguments); };
   w.gtag("consent", "default", { ...deniedAds, analytics_storage: "denied" });
   w.gtag("consent", "update", { ...deniedAds, analytics_storage: "granted" });
@@ -147,7 +149,7 @@ export function trackToolEvent(
       params.output_method = compression.output;
       params.compression_mode = compression.mode;
     }
-    try {const language=w.localStorage.getItem("lazy-pdf-language");if(language&&/^[a-z]{2,3}(?:-hans|-hant)?$/.test(language))params.site_language=language;}catch{}
+    try {const language=w.localStorage.getItem("lazy-pdf-language");if(language&&/^[a-z]{2,3}(?:-hans|-hant)?$/.test(language))params.site_language=language;}catch{ /* Language preference is optional. */ }
     w.gtag("event", event, params);
   } catch { /* Analytics must never interrupt document processing. */ }
 }

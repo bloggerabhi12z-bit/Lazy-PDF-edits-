@@ -46,7 +46,7 @@ export function RotateTool() {
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
   const selectAll = pages.length > 0 && selectedPages.size === pages.length;
-  const [pdfDoc, setPdfDoc] = useState<PDFDocument | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [fileSize, setFileSize] = useState(0);
   const [pageCount, setPageCount] = useState(0);
 
@@ -57,7 +57,7 @@ export function RotateTool() {
     setLoading(true);
     setResult(null);
     publishResult(null);
-    setPdfDoc(null);
+    setLoadError("");
     setFileSize(file.size);
 
     (async () => {
@@ -65,7 +65,7 @@ export function RotateTool() {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const doc = await PDFDocument.load(bytes);
         if (cancelled) return;
-        setPdfDoc(doc);
+        if (!doc.getPageCount()) throw new Error("The PDF has no pages.");
         setPageCount(doc.getPageCount());
 
         const initial: PageRotation[] = Array.from({ length: doc.getPageCount() }, (_, i) => ({
@@ -79,69 +79,91 @@ export function RotateTool() {
         setHistoryIndex(0);
         setSelectedPages(new Set(initial.map((_, i) => i)));
 
-        // Generate thumbnails using canvas
-        const { loadPdf } = await import("@/lib/pdf-render");
+        // Rotation uses page metadata. Individual previews can finish in the background.
+        setLoading(false);
         try {
-        const renderDoc = await loadPdf(file);
-        try {
-        for (let i = 0; i < renderDoc.numPages; i++) {
-          if (cancelled) break;
+          const { loadPdf, renderPdfPageToCanvas } = await import("@/lib/pdf-render");
+          const renderDoc = await loadPdf(file);
           try {
-            const page = await renderDoc.getPage(i + 1);
-            const viewport = page.getViewport({ scale: 0.25 });
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            try {
-              const ctx = canvas.getContext("2d");
-              if (!ctx) continue;
-              await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-              if (!cancelled) {
-                const url = canvas.toDataURL("image/jpeg", 0.7);
-                setPages((prev) => prev.map((p) => (p.index === i ? { ...p, thumbnail: url } : p)));
+            for (let i = 0; i < renderDoc.numPages; i++) {
+              if (cancelled) break;
+              try {
+                const page = await renderDoc.getPage(i + 1);
+                const size = page.getViewport({ scale: 1 });
+                const canvas = await renderPdfPageToCanvas(
+                  renderDoc,
+                  i + 1,
+                  Math.min(1, 240 / Math.max(size.width, size.height)),
+                );
+                try {
+                  if (!cancelled) {
+                    const url = canvas.toDataURL("image/jpeg", 0.7);
+                    setPages((prev) =>
+                      prev.map((p) => (p.index === i ? { ...p, thumbnail: url } : p)),
+                    );
+                  }
+                } finally {
+                  canvas.width = 0;
+                  canvas.height = 0;
+                }
+              } catch {
+                // skip thumbnails that fail
               }
-            } finally {
-              canvas.width = 0;
-              canvas.height = 0;
             }
-          } catch {
-            // skip thumbnails that fail
+          } finally {
+            await renderDoc.destroy();
           }
+        } catch {
+          /* Thumbnails are optional; keep the rotation tool usable. */
         }
-        } finally { await renderDoc.destroy(); }
-        } catch { /* Thumbnails are optional; keep the rotation tool usable. */ }
       } catch (e) {
         if (!cancelled) {
-          toast.error(e instanceof Error ? e.message : "Failed to read PDF.");
+          const message =
+            "Could not open the PDF. Check the file or unlock it with its password, then choose it again.";
+          setLoadError(message);
+          setFile(null);
+          toast.error(message);
         }
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [file]);
 
-  const pushHistory = useCallback((newPages: PageRotation[]) => {
-    setHistory((h) => {
-      const trimmed = h.slice(0, historyIndex + 1);
-      trimmed.push(newPages);
-      if (trimmed.length > 50) trimmed.shift();
-      return trimmed;
-    });
-    setHistoryIndex((i) => Math.min(i + 1, 49));
-  }, [historyIndex]);
+  const pushHistory = useCallback(
+    (newPages: PageRotation[]) => {
+      setHistory((h) => {
+        const trimmed = h.slice(0, historyIndex + 1);
+        trimmed.push(newPages);
+        if (trimmed.length > 50) trimmed.shift();
+        return trimmed;
+      });
+      setHistoryIndex((i) => Math.min(i + 1, 49));
+    },
+    [historyIndex],
+  );
 
-  const rotatePages = useCallback((delta: number) => {
-    if (busy || loading || !selectedPages.size) return;
-    const next = pages.map((p) => selectedPages.has(p.index) ? { ...p, rotation: (p.rotation + delta + 360) % 360 } : p);
-    pushHistory(next);
-    setPages(next);
-  }, [busy, loading, pages, selectedPages, pushHistory]);
+  const rotatePages = useCallback(
+    (delta: number) => {
+      if (busy || loading || !selectedPages.size) return;
+      const next = pages.map((p) =>
+        selectedPages.has(p.index) ? { ...p, rotation: (p.rotation + delta + 360) % 360 } : p,
+      );
+      pushHistory(next);
+      setPages(next);
+    },
+    [busy, loading, pages, selectedPages, pushHistory],
+  );
 
   function rotateOne(index: number, delta: number) {
     if (busy || loading) return;
-    const next = pages.map(p => p.index === index ? { ...p, rotation: (p.rotation + delta + 360) % 360 } : p);
+    const next = pages.map((p) =>
+      p.index === index ? { ...p, rotation: (p.rotation + delta + 360) % 360 } : p,
+    );
     pushHistory(next);
     setPages(next);
   }
@@ -150,14 +172,18 @@ export function RotateTool() {
     if (historyIndex <= 0) return;
     const newIdx = historyIndex - 1;
     setHistoryIndex(newIdx);
-    setPages(prev => history[newIdx].map((p, i) => ({ ...p, thumbnail: prev[i]?.thumbnail ?? p.thumbnail })));
+    setPages((prev) =>
+      history[newIdx].map((p, i) => ({ ...p, thumbnail: prev[i]?.thumbnail ?? p.thumbnail })),
+    );
   }, [historyIndex, history]);
 
   const redo = useCallback(() => {
     if (historyIndex >= history.length - 1) return;
     const newIdx = historyIndex + 1;
     setHistoryIndex(newIdx);
-    setPages(prev => history[newIdx].map((p, i) => ({ ...p, thumbnail: prev[i]?.thumbnail ?? p.thumbnail })));
+    setPages((prev) =>
+      history[newIdx].map((p, i) => ({ ...p, thumbnail: prev[i]?.thumbnail ?? p.thumbnail })),
+    );
   }, [historyIndex, history]);
 
   const resetAll = useCallback(() => {
@@ -177,11 +203,11 @@ export function RotateTool() {
   }, []);
 
   const toggleSelectAll = useCallback(() => {
-    setSelectedPages(selectAll ? new Set() : new Set(pages.map(p => p.index)));
+    setSelectedPages(selectAll ? new Set() : new Set(pages.map((p) => p.index)));
   }, [pages, selectAll]);
 
   const applyRotation = useCallback(async () => {
-    if (!file || !pdfDoc || busy || loading) return;
+    if (!file || !pages.length || busy || loading) return;
     trackToolEvent("tool_started", "rotate");
     setBusy(true);
     try {
@@ -216,13 +242,13 @@ export function RotateTool() {
     } finally {
       setBusy(false);
     }
-  }, [file, pdfDoc, pages, busy, loading]);
+  }, [file, pages, busy, loading]);
 
   const handleNewFile = useCallback(() => {
     setFile(null);
     setPages([]);
     setResult(null);
-    setPdfDoc(null);
+    setLoadError("");
     setHistory([]);
     setHistoryIndex(-1);
     setSelectedPages(new Set());
@@ -275,7 +301,10 @@ export function RotateTool() {
           <Button
             size="lg"
             variant="outline"
-            onClick={() => { setResult(null); publishResult(null); }}
+            onClick={() => {
+              setResult(null);
+              publishResult(null);
+            }}
             className="w-full rounded-xl border-border text-foreground hover:bg-muted sm:w-auto"
           >
             Edit again
@@ -296,12 +325,19 @@ export function RotateTool() {
   return (
     <div className="space-y-6">
       {!file ? (
-        <DropZone
-          onFiles={(fs) => setFile(fs[0] ?? null)}
-          accept={{ "application/pdf": [".pdf"] }}
-          multiple={false}
-          hint="Drop a PDF to rotate its pages."
-        />
+        <>
+          {loadError && (
+            <p role="alert" className="mb-3 text-sm text-destructive">
+              {loadError}
+            </p>
+          )}
+          <DropZone
+            onFiles={(fs) => setFile(fs[0] ?? null)}
+            accept={{ "application/pdf": [".pdf"] }}
+            multiple={false}
+            hint="Drop a PDF to rotate its pages."
+          />
+        </>
       ) : (
         <div className="tool-surface overflow-hidden">
           {/* Header */}
@@ -445,48 +481,52 @@ export function RotateTool() {
                           : "border-border hover:border-muted-foreground/30 hover:shadow-md",
                         hasPageRotation && "ring-1 ring-signal/30",
                       )}
-                      onClick={() => { if (!busy) togglePage(page.index); }}
                     >
                       {/* Thumbnail */}
-                      <div className="relative mx-auto aspect-[3/4] w-full overflow-hidden bg-muted">
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        disabled={busy}
+                        aria-label={`Select page ${page.index + 1}`}
+                        onClick={() => togglePage(page.index)}
+                        className="relative mx-auto block aspect-[3/4] w-full overflow-hidden bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal"
+                      >
                         {page.thumbnail ? (
-                          <div
-                            className="h-full w-full bg-contain bg-no-repeat bg-center transition-transform duration-300"
+                          <span
+                            className="block h-full w-full bg-contain bg-no-repeat bg-center transition-transform duration-300"
                             style={{
                               backgroundImage: `url(${page.thumbnail})`,
                               transform: `rotate(${page.rotation}deg)`,
                             }}
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-muted to-muted/50">
+                          <span className="flex h-full w-full items-center justify-center bg-gradient-to-b from-muted to-muted/50">
                             <ImageIcon className="h-6 w-6 text-muted-foreground/40" />
-                          </div>
+                          </span>
                         )}
 
                         {/* Selection overlay */}
-                        {isSelected && (
-                          <div className="absolute inset-0 bg-signal/5" />
-                        )}
+                        {isSelected && <span className="absolute inset-0 bg-signal/5" />}
 
                         {/* Page number badge */}
-                        <div className="absolute left-1.5 top-1.5 rounded-md bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                        <span className="absolute left-1.5 top-1.5 rounded-md bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                           {page.index + 1}
-                        </div>
+                        </span>
 
                         {/* Rotation badge */}
                         {hasPageRotation && (
-                          <div className="absolute right-1.5 top-1.5 rounded-md bg-signal/90 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                          <span className="absolute right-1.5 top-1.5 rounded-md bg-signal/90 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                             {page.rotation}°
-                          </div>
+                          </span>
                         )}
 
                         {/* Checkmark on selected */}
                         {isSelected && (
-                          <div className="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-signal text-white shadow-sm">
+                          <span className="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-signal text-white shadow-sm">
                             <Check className="h-3 w-3" />
-                          </div>
+                          </span>
                         )}
-                      </div>
+                      </button>
 
                       {/* Quick rotate buttons */}
                       <div className="flex items-center justify-center gap-0.5 border-t border-border bg-card p-1.5">
@@ -498,6 +538,7 @@ export function RotateTool() {
                           }}
                           disabled={busy || loading}
                           className="min-h-11 min-w-11 grid place-items-center rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                          aria-label={`Rotate page ${page.index + 1} clockwise`}
                           title="Rotate 90° CW"
                         >
                           <RotateCw className="h-3.5 w-3.5" />
@@ -513,6 +554,7 @@ export function RotateTool() {
                           }}
                           disabled={busy || loading}
                           className="min-h-11 min-w-11 grid place-items-center rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                          aria-label={`Rotate page ${page.index + 1} counterclockwise`}
                           title="Rotate 90° CCW"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />

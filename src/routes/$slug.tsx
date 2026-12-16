@@ -54,12 +54,12 @@ export const Route = createFileRoute("/$slug")({
         { name: "twitter:description", content: seo.metaDescription },
       ],
       links: [{ rel: "canonical", href: url }],
-      scripts: [
+      scripts: tool.status === "ready" ? [
         { type: "application/ld+json", children: JSON.stringify(schemas.softwareApp) },
         { type: "application/ld+json", children: JSON.stringify(schemas.faqPage) },
         { type: "application/ld+json", children: JSON.stringify(schemas.howTo) },
         { type: "application/ld+json", children: JSON.stringify(breadcrumbSchema) },
-      ],
+      ] : [],
     };
   },
   component: ToolPage,
@@ -83,7 +83,7 @@ function SeoSlugNotFound() {
         <h1 className="font-display text-4xl">Page not found</h1>
         <p className="mt-2 text-muted-foreground">Try one of these popular PDF tools:</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {TOOLS.slice(0, 12).map((t) => (
+          {TOOLS.filter(t => t.status === "ready").slice(0, 12).map((t) => (
             <Link
               key={t.slug}
               to="/$slug"

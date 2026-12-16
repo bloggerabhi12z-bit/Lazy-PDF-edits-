@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { Breadcrumbs, getBreadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { POSTS, CATEGORIES, getAuthor, readingTime } from "@/lib/blog-data";
 import { Calendar, Clock, Tag as TagIcon } from "lucide-react";
-import { LANGUAGE_CATALOG } from "@/lib/languages";
+import { LANGUAGE_CATALOG, getPublishedLanguage } from "@/lib/languages";
 import { LANGUAGE_ANNOUNCEMENT_SLUG, LANGUAGE_GUIDE_PREFIX } from "@/lib/language-blog";
 
 export const Route = createFileRoute("/blog/")({
@@ -13,15 +14,27 @@ export const Route = createFileRoute("/blog/")({
     return {
       meta: [
         { title: "PDF Blog — Tutorials, Tips & Guides | Lazy PDF" },
-        { name: "description", content: "Tutorials, comparison guides, and productivity tips for working with PDFs in 2026. Practical guides from LazyPDF." },
+        {
+          name: "description",
+          content:
+            "Tutorials, comparison guides, and productivity tips for working with PDFs in 2026. Practical guides from LazyPDF.",
+        },
         { property: "og:title", content: "PDF Blog — Lazy PDF" },
-        { property: "og:description", content: "Tutorials, comparison guides, and productivity tips for working with PDFs." },
+        {
+          property: "og:description",
+          content: "Tutorials, comparison guides, and productivity tips for working with PDFs.",
+        },
         { property: "og:url", content: canonical },
         { property: "og:type", content: "website" },
       ],
       links: [
         { rel: "canonical", href: canonical },
-        { rel: "alternate", type: "application/rss+xml", title: "Lazy PDF Blog RSS", href: "/rss.xml" },
+        {
+          rel: "alternate",
+          type: "application/rss+xml",
+          title: "Lazy PDF Blog RSS",
+          href: "/rss.xml",
+        },
       ],
       scripts: [
         {
@@ -31,7 +44,7 @@ export const Route = createFileRoute("/blog/")({
             "@type": "Blog",
             name: "Lazy PDF Blog",
             url: canonical,
-            blogPost: POSTS.filter(p => !p.noindex).map((p) => ({
+            blogPost: POSTS.filter((p) => !p.noindex).map((p) => ({
               "@type": "BlogPosting",
               headline: p.title,
               inLanguage: p.language ?? "en",
@@ -51,7 +64,16 @@ export const Route = createFileRoute("/blog/")({
 });
 
 function BlogIndex() {
-  const sorted = POSTS.filter(p=>!p.translationGroup && !p.noindex).sort((a, b) => (b.updatedAt ?? b.publishedAt).localeCompare(a.updatedAt ?? a.publishedAt));
+  const [category, setCategory] = useState("");
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const sorted = POSTS.filter(
+    (p) =>
+      !p.translationGroup &&
+      !p.noindex &&
+      (!category || p.category === category) &&
+      (!query || [p.title, p.excerpt, ...p.tags].join(" ").toLowerCase().includes(query)),
+  ).sort((a, b) => (b.updatedAt ?? b.publishedAt).localeCompare(a.updatedAt ?? a.publishedAt));
 
   return (
     <div className="min-h-screen">
@@ -66,14 +88,47 @@ function BlogIndex() {
           </p>
         </header>
 
-        <div className="mt-8 flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <span key={c.slug} className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-              {c.name}
-            </span>
-          ))}
+        <div className="mt-8 space-y-4">
+          <label className="block font-medium" htmlFor="guide-search">
+            Find a PDF guide
+          </label>
+          <input
+            id="guide-search"
+            value={search}
+            type="search"
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Try forms, version or scanned text"
+            className="min-h-11 w-full rounded-xl border border-border bg-card px-4"
+          />
+          <div role="group" aria-label="Guide categories" className="flex flex-wrap gap-2">
+            {[{ slug: "", name: "All guides" }, ...CATEGORIES].map((c) => (
+              <button
+                key={c.slug}
+                type="button"
+                aria-pressed={category === c.slug}
+                onClick={() => setCategory(c.slug)}
+                className="min-h-11 rounded-full border border-border bg-card px-4 text-sm aria-pressed:bg-foreground aria-pressed:text-background"
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <p role="status" className="text-sm text-muted-foreground">
+            {sorted.length} {sorted.length === 1 ? "guide" : "guides"}
+          </p>
+          {!sorted.length && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setCategory("");
+              }}
+              className="font-medium text-signal underline"
+            >
+              Clear filters and show all guides
+            </button>
+          )}
         </div>
-
 
         <div className="mt-12 grid gap-8 md:grid-cols-2">
           {sorted.map((post) => {
@@ -89,16 +144,28 @@ function BlogIndex() {
                 <div className="text-xs font-semibold uppercase tracking-wider text-signal">
                   {CATEGORIES.find((c) => c.slug === post.category)?.name ?? post.category}
                 </div>
-                <h2 className="mt-2 font-display text-2xl leading-snug group-hover:text-signal">{post.title}</h2>
+                <h2 className="mt-2 font-display text-2xl leading-snug group-hover:text-signal">
+                  {post.title}
+                </h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{post.excerpt}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1"><Calendar className="h-3 w-3" />{formatDate(post.publishedAt)}</span>
-                  <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{rt} min read</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    {post.updatedAt ? "Updated " : ""}
+                    {formatDate(post.updatedAt ?? post.publishedAt)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    {rt} min read
+                  </span>
                   {author && <span>By {author.name}</span>}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {post.tags.map((t) => (
-                    <span key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <span
+                      key={t}
+                      className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                    >
                       <TagIcon className="h-2.5 w-2.5" />
                       {t}
                     </span>
@@ -108,7 +175,52 @@ function BlogIndex() {
             );
           })}
         </div>
-        <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="language-guides-heading"><h2 id="language-guides-heading" className="font-display text-2xl">Read about LazyPDF in your language</h2><p className="mt-2 text-sm text-muted-foreground">64 available language options; nine planned translations. Read the guide for your language or the full announcement.</p><Link to="/blog/$slug" params={{slug:LANGUAGE_ANNOUNCEMENT_SLUG}} className="mt-3 inline-block font-semibold text-signal underline">Explore 60+ language options</Link>{(["in","global"] as const).map(group=><div key={group} className="mt-5"><h3 className="font-semibold text-sm">{group==="in"?"Indian languages":"International languages"}</h3><div className="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">{LANGUAGE_CATALOG.filter(l=>l.group===group).map(l=><Link key={l.code} to="/blog/$slug" params={{slug:LANGUAGE_GUIDE_PREFIX+l.code}} className="rounded-lg border border-border p-2.5 text-sm hover:border-signal"><span lang={l.code} dir={l.dir} className="block font-semibold">{l.native}</span><span className="block text-xs text-muted-foreground">{l.name}{!l.title?" · Planned":""}</span></Link>)}</div></div>)}</section>
+        <section
+          className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6"
+          aria-labelledby="language-guides-heading"
+        >
+          <h2 id="language-guides-heading" className="font-display text-2xl">
+            Read about LazyPDF in your language
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            64 available language options; nine planned translations. Read the guide for your
+            language or the full announcement.
+          </p>
+          <Link
+            to="/blog/$slug"
+            params={{ slug: LANGUAGE_ANNOUNCEMENT_SLUG }}
+            className="mt-3 inline-block font-semibold text-signal underline"
+          >
+            Explore 60+ language options
+          </Link>
+          {(["in", "global"] as const).map((group) => (
+            <div key={group} className="mt-5">
+              <h3 className="font-semibold text-sm">
+                {group === "in" ? "Indian languages" : "International languages"}
+              </h3>
+              <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                {LANGUAGE_CATALOG.filter(
+                  (l) => l.group === group && getPublishedLanguage(l.code),
+                ).map((l) => (
+                  <Link
+                    key={l.code}
+                    to="/blog/$slug"
+                    params={{ slug: LANGUAGE_GUIDE_PREFIX + l.code }}
+                    className="rounded-lg border border-border p-2.5 text-sm hover:border-signal"
+                  >
+                    <span lang={l.code} dir={l.dir} className="block font-semibold">
+                      {l.native}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {l.name}
+                      {!l.title ? " · Planned" : ""}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
       </main>
       <Footer />
     </div>
@@ -116,5 +228,10 @@ function BlogIndex() {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }

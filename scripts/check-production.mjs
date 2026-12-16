@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const base = "https://www.lazypdf.in";
 const apex = "https://lazypdf.in";
 const paths = ["/", "/tools", "/jpg-to-pdf", "/compress-pdf", "/rotate-pdf",
-  "/flatten-pdf", "/pdf-to-word", "/word-to-pdf", "/excel-to-pdf",
+  "/flatten-pdf", "/edit-pdf-metadata", "/blog/pdf-version-differences-explained", "/pdf-to-word", "/word-to-pdf", "/excel-to-pdf",
   "/powerpoint-to-pdf", "/edit-pdf", "/pdf-to-jpg", "/blog", "/about",
   "/contact", "/privacy-policy", "/terms-and-conditions", "/cookies"];
 let failed = 0;
@@ -61,16 +61,31 @@ await check("sitemap lists canonical core pages", async () => {
   assert.match(xml, /<urlset\b/);
   for (const path of paths) assert.ok(xml.includes(`<loc>${base}${path}</loc>`), `Missing ${path}`);
 });
-await check("ads.txt matches homepage publisher", async () => {
-  assert.ok(publisher, "Homepage publisher not found");
-  const response = await request(`${base}/ads.txt`);
-  assert.equal(response.status, 200);
-  const body = await response.text();
-  assert.ok(body.split(/\r?\n/).some(line => {
-    const fields = line.split(",").map(value => value.trim());
-    return fields[0] === "google.com" && fields[1] === publisher.replace(/^ca-/, "") && fields[2] === "DIRECT";
-  }), "Publisher ID does not match");
-});
+// AdSense begins at the bare domain. A www-only check can miss an outage.
+// Accept same-site redirects, but reject HTML fallbacks and wrong seller IDs.
+for (const root of [apex, base, "http://lazypdf.in", "http://www.lazypdf.in"]) {
+  await check(root + "/ads.txt matches the homepage publisher", async () => {
+    assert.ok(publisher, "Homepage publisher not found");
+    let url = new URL("/ads.txt", root);
+    let response = await request(url);
+    for (let hop = 0; response.status >= 300 && response.status < 400 && hop < 5; hop++) {
+      const target = response.headers.get("location");
+      await response.body?.cancel();
+      assert.ok(target, "Missing redirect target");
+      url = new URL(target, url);
+      assert.ok([base, apex].includes(url.origin), "Unexpected redirect from ads.txt");
+      response = await request(url);
+    }
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /^text\/plain\b/i);
+    const body = await response.text();
+    const expected = ["google.com", publisher.slice(3), "DIRECT", "f08c47fec0942fa0"];
+    assert.ok(body.split(/\r?\n/).some(line => {
+      const fields = line.split("#")[0].split(",").map(value => value.trim());
+      return fields.length === 4 && fields.every((value, i) => value === expected[i]);
+    }), "Google direct seller entry missing or inconsistent");
+  });
+}
 if (process.argv.includes("--office")) {
   await check("Office converter readiness", async () => {
     const response = await request(`${base}/api/word-to-pdf`, 60_000);

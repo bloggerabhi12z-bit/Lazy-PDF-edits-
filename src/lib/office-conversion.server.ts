@@ -1,4 +1,4 @@
-import { officeBindings } from "./office-bindings.server";
+import { officeBindings } from "./office-bindings.server.ts";
 
 // The public converter address is not a secret. Keep a production fallback
 // for the known LazyPDF hosts, but never infer or embed an authorization key.

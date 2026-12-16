@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useSiteStrings } from "@/lib/site-copy";
 import { useToolLanguage } from "@/lib/use-tool-language";
@@ -25,6 +26,7 @@ function trackSelection(event: "file_selected" | "file_rejected" = "file_selecte
 }
 
 export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
+  const ready = useHydrated();
   const localized = useToolLanguage();
   const t = useSiteStrings(["File upload","Choose files","Choose file"]);
   useEffect(() => {
@@ -70,6 +72,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     >
       <input
         {...getInputProps({
+          "aria-hidden": true,
           "aria-label": localized.choose ?? t(multiple ? "Choose files" : "Choose file"),
           style: {
             border: 0,
@@ -97,7 +100,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
         {isDragActive ? "" : "Choose from your device or drag and drop here"}
       </p>
       {!isDragActive && !isDragReject && (
-        <button type="button" onClick={open} className="mt-5 inline-flex min-h-12 cursor-pointer items-center rounded-lg bg-signal px-6 text-sm font-semibold text-signal-foreground shadow-sm transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <button type="button" disabled={!ready} onClick={open} className="mt-5 inline-flex min-h-12 cursor-pointer items-center rounded-lg bg-signal px-6 text-sm font-semibold text-signal-foreground shadow-sm transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           {localized.choose ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.choose}</span> : t(multiple ? "Choose files" : "Choose file")}
         </button>
       )}

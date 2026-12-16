@@ -143,7 +143,7 @@ function BlogPost() {
               {author && <span>By {author.name}</span>}
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
-                {formatDate(post.publishedAt)}
+                {post.updatedAt ? "Updated " : ""}{formatDate(post.updatedAt ?? post.publishedAt)}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
@@ -151,6 +151,13 @@ function BlogPost() {
               </span>
             </div>
           </header>
+
+          {post.slug === "pdf-version-differences-explained" && (
+            <aside className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5">
+              <div><strong>Check your own PDF</strong><p className="mt-1 text-sm text-muted-foreground">See the declared version and page count on your device.</p></div>
+              <Link to="/$slug" params={{ slug: "edit-pdf-metadata" }} className="inline-flex min-h-11 items-center rounded-lg bg-signal px-4 font-semibold text-signal-foreground">Check PDF version</Link>
+            </aside>
+          )}
 
           {headings.length > 2 && (
             <nav aria-label="Table of contents" className="mt-10 rounded-2xl border border-border bg-muted/20 p-5">
@@ -168,7 +175,7 @@ function BlogPost() {
           )}
 
           <SiteMarkdown content={post.content} authorLanguage={post.language ?? "en"}
-            className="prose prose-neutral mt-10 max-w-none prose-headings:font-display prose-headings:tracking-tight prose-h2:mt-12 prose-h2:text-3xl prose-h3:mt-8 prose-h3:text-xl prose-a:text-signal prose-a:no-underline hover:prose-a:underline prose-p:leading-relaxed prose-li:leading-relaxed"
+            className="prose prose-neutral mt-10 max-w-none prose-headings:font-display prose-headings:tracking-tight prose-headings:scroll-mt-24 prose-h2:mt-12 prose-h2:text-3xl prose-h3:mt-8 prose-h3:text-xl prose-a:text-signal prose-a:underline prose-a:underline-offset-4 prose-p:leading-relaxed prose-li:leading-relaxed"
           />
 
           {author && (
@@ -219,7 +226,7 @@ function BlogPost() {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
 // Keep POSTS import warning-free even if related lookup returns []

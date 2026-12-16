@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { inferGrid,readPdfLayout,type LayoutPage } from "./pdf-layout";
-const esc=(s:string)=>s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/[&<>]/g,c=>c==="&"?"&amp;":c==="<"?"&lt;":"&gt;");
+const esc=(s:string)=>s.replace(/[^\t\n\r\u0020-\u{10FFFF}]/gu,"").replace(/[&<>]/g,c=>c==="&"?"&amp;":c==="<"?"&lt;":"&gt;");
 function col(n:number){let s="";for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;}
 export async function convertPdfToExcel(file:File,layout?:LayoutPage[]):Promise<Blob>{
   const pages=layout??await readPdfLayout(file);

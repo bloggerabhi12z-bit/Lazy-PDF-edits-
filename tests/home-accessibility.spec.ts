@@ -4,7 +4,8 @@ test("homepage exposes labeled file and search controls and opens native picker"
  await page.setViewportSize({width:390,height:844});
  await page.goto(base);
  await expect(page.getByRole("textbox",{name:"Search PDF tools"})).toBeVisible();
- await expect(page.locator("input[type=file]").first()).toHaveAccessibleName("Choose files");
+ await expect(page.getByRole("button",{name:"Choose files",exact:true})).toHaveCount(1);
+ await expect(page.locator("input[type=file]").first()).toHaveAttribute("aria-hidden","true");
  const [chooser]=await Promise.all([page.waitForEvent("filechooser"),page.getByRole("button",{name:"Choose files",exact:true}).click()]);
  await chooser.setFiles({name:"fixture.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.4\n")});
  await expect(page.getByText("fixture.pdf",{exact:true})).toBeVisible();

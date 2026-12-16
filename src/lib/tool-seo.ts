@@ -1,3 +1,4 @@
+import { workflows, stepsFor } from "./tool-workflows.ts";
 import type { ToolMeta } from "./tools-registry";
 
 export interface HowToStep {
@@ -25,21 +26,12 @@ export interface ToolSeo {
   conclusion: string;
 }
 
-const P = "Lazy PDF";
-
-/**
- * Build SEO content for a tool. Each tool gets templated but distinct copy,
- * with per-slug overrides for the highest-value tools.
- */
 export function getToolSeo(tool: ToolMeta): ToolSeo {
   const base = defaultSeo(tool);
   const override = OVERRIDES[tool.slug];
   const seo = override ? { ...base, ...override(base, tool) } : base;
   const special: Record<string, { intro: string; faq: FaqItem; features: string[] }> = {
     "edit": { intro: "Add and format text, images, visual signatures, shapes, highlights and drawings on PDF pages. Move and resize added objects, manage pages and export an edited copy. Existing embedded PDF text is not directly rewritten.", faq: { q: "Can I edit existing text in a PDF?", a: "Lazy PDF adds editable annotations to your document. It does not directly rewrite existing PDF text." }, features: ["Add text and images", "Move and resize added objects", "Draw, highlight and add visual signatures", "Reorder and rotate pages", "Undo and redo"] },
-    "excel-to-pdf": { intro: "Convert XLS and XLSX workbooks up to 4 MB using server-assisted spreadsheet rendering. Choose fit-to-width, fit-to-page or workbook print settings, with adjustable paper and orientation. Review the output for layout differences.", faq: { q: "Are files uploaded?", a: "Yes. The selected workbook is sent to the conversion service, which uses temporary files and attempts cleanup." }, features: ["Spreadsheet layout rendering", "XLS and XLSX input", "Fit-to-width, print settings or single-page sheet layout"] },
-    "word-to-pdf": { intro: "Convert DOCX files up to 4 MB with server-assisted processing. Your file is transmitted to the conversion service. Review the resulting layout and fonts.", faq: { q: "Are files uploaded?", a: "Yes. DOCX conversion sends the file to our conversion service. The worker uses temporary files and attempts cleanup." }, features: ["DOCX input up to 4 MB", "Server-assisted conversion", "PDF output"] },
-    "pdf-to-word": { intro: "Choose editable text and inferred tables or a visual Word document containing page images. Exact layout is not guaranteed.", faq: { q: "Can I edit the text?", a: "Yes in editable mode for selectable PDF text. Visual mode contains page images instead." }, features: ["Editable text and inferred tables", "Visual DOCX", "Local processing"] },
     "pdf-to-excel": { intro: "Infer spreadsheet rows and columns from selectable PDF text. Review the preview and export one worksheet per PDF page. Scanned pages need OCR first; complex or merged cells may require correction.", faq:{q:"Are formulas restored?",a:"No. The PDF contains displayed values, not original spreadsheet formulas."},features:["Inferred rows and columns","Worksheet per page","Local processing"] },
     "extract-images": { intro:"Extract supported embedded raster images rather than rendering entire pages. Images are decoded to PNG at available pixel dimensions. Vector art, masks and unsupported image operations may be omitted.",faq:{q:"Are original JPEG bytes retained?",a:"No. Images are decoded to PNG; color profiles and compression metadata may differ."},features:["Embedded raster images","PNG ZIP","Individual image previews"] },
     "ocr": {intro:"Recognize scanned PDF text with English and supported Indian language models in your browser. Export plain text or an image-based searchable PDF. Recognition can contain mistakes and interactive PDF features are not retained.",faq:{q:"Is the original PDF structure preserved?",a:"No. Searchable output recreates the visible page with an OCR text layer. Check recognition and layout."},features:["Multilingual OCR","Searchable PDF","Local document processing"]},
@@ -51,103 +43,24 @@ export function getToolSeo(tool: ToolMeta): ToolSeo {
   if (priority) return priority;
   const info = special[tool.slug];
   if (!info) return seo;
-  return { ...seo, h1: tool.name, metaTitle: `${tool.name} Online Free | Lazy PDF`, metaDescription: tool.slug === "edit" ? "Edit PDF online: add text, images, signatures, highlights and drawings, reorder pages and download your edited copy. No account required." : info.intro, intro: info.intro, benefits: [{ title: "Clear output", body: info.intro }], features: info.features, howTo: [{ name: "Select a supported file", text: info.intro }, { name: "Process", text: "Choose the available settings and start processing." }, { name: "Review output", text: "Check the result before using or sharing it." }], useCases: [], tips: ["Keep your original document and review the exported result."], problems: [{ problem: "Processing failed", solution: "Check the file type, size and whether the original opens correctly." }], faqs: [info.faq], conclusion: info.intro };
-}
-
-function defaultSeo(tool: ToolMeta): ToolSeo {
-  const kw = tool.keywords[0] ?? tool.name.toLowerCase();
-  const primary = tool.name;
-
   return {
-    h1: `${primary} Online`,
-    metaTitle: `${primary} Online Free | ${P}`,
-    metaDescription: `${tool.description} Use ${primary} online for free without an account.`,
-
-    intro:
-      `Need to ${lower(primary)} without installing software or uploading sensitive files to a stranger's server? ${P} is a free, in-browser ${primary.toLowerCase()} tool built for speed and privacy. This tool processes selected files locally. Editor drafts may be saved in browser storage.\n\n` +
-      `Unlike traditional desktop apps, ${P} runs instantly in your browser and works on any operating system — Windows, macOS, Linux, ChromeOS, iPad, and even most phones. Whether you're preparing a contract, cleaning up a scanned report, or just trying to ${lower(kw)} for a quick share, this tool gives you a polished, professional result in seconds.`,
-
-    benefits: [
-      { title: "100% private", body: `Your PDFs never leave your device. ${P} uses WebAssembly and modern browser APIs to run every operation locally, so confidential contracts, medical records, and financial statements stay yours.` },
-      { title: "No installation", body: `Skip the 400 MB desktop suite. Open ${P} in any modern browser and start working in seconds — nothing to download, nothing to update, nothing to license.` },
-      { title: "Free forever", body: `No sign-up or watermarks; file and device limits apply. ${P} is free for personal and professional use.` },
-      { title: "Works on any device", body: `Chrome, Safari, Firefox, Edge on desktop, laptop, tablet, or phone — the same clean interface, the same fast results.` },
-      { title: "Blazing fast", body: `Because processing happens on your device, there's no upload wait, no download wait, and no server queue. Processing time depends on document complexity and device speed.` },
-      { title: "No sign-up required", body: `No accounts, no email captures, no “verify your identity” hoops. Just open the tool and go.` },
-    ],
-
-    features: [
-      tool.description,
-      `Browser-based processing`,
-      `No mandatory account`,
-    ],
-
-    howTo: [
-      { name: `Open the ${primary} tool`, text: `Head to ${P} and click ${primary}. The tool loads instantly in your browser — nothing to install.` },
-      { name: "Upload your PDF", text: `Drag your PDF into the upload zone, or click to browse. Files stay on your device — nothing is uploaded to a server.` },
-      { name: `Configure your ${primary.toLowerCase()} settings`, text: `Choose the available options for this tool. Preview the result where supported.` },
-      { name: "Apply changes", text: `Start processing using the tool's action button. Processing time depends on your device and document.` },
-      { name: "Preview the result", text: `Review the final PDF right inside the browser. If something looks off, tweak your settings and re-run — no re-upload needed.` },
-      { name: "Download your file", text: `Click Download to save the finished PDF. That's it — no forms, no emails, no waiting.` },
-    ],
-
-    useCases: [
-      { title: "Business and legal", body: `Prepare contracts, NDAs, and proposals for clients without exposing them to a third-party server.` },
-      { title: "Students and educators", body: `Assemble study packs, hand in assignments, or share lecture notes in a single tidy file.` },
-      { title: "Freelancers and consultants", body: `Send invoices, portfolios, and reports that look professional across every device.` },
-      { title: "Healthcare and finance", body: `Handle sensitive records under strict privacy requirements — files never leave the device.` },
-      { title: "Everyday personal use", body: `Combine tickets, receipts, warranties, and scanned documents into organized PDFs.` },
-    ],
-
-    tips: [
-      `For the smallest possible file, run ${primary} on the source PDF before adding images or watermarks.`,
-      `If a PDF is password-protected and you are authorized to modify it, use the correct password before processing.`,
-      `Rotating scanned pages before OCR dramatically improves recognition accuracy.`,
-      `Use keyboard shortcuts (Ctrl/⌘+Z, Ctrl/⌘+A) for faster editing on long documents.`,
-      `Preview every change before downloading — it's free and instant, so iterate freely.`,
-    ],
-
-    problems: [
-      { problem: "The PDF won't load.", solution: `Confirm the file has a .pdf extension and isn't corrupted. If it opens in another viewer, try re-saving it and dropping the fresh copy here.` },
-      { problem: "The tool says the PDF is password-protected.", solution: `Encrypted PDFs need the password before they can be edited. Use our free Unlock PDF tool, then bring the unlocked copy back.` },
-      { problem: "My browser feels slow with a huge file.", solution: `Very large PDFs (hundreds of MB) can hit browser memory limits. Split the file first, run the operation on each part, then merge the results.` },
-      { problem: "Fonts look different after export.", solution: `Some PDFs reference fonts that aren't embedded. Ask the original author to embed fonts, or convert to images before exporting.` },
-    ],
-
-    faqs: buildFaqs(tool),
-
-    conclusion:
-      `${P}'s ${primary} tool gives you a fast, private, and free way to ${lower(kw)} without giving up control of your files. Everything happens in your browser — no accounts, no uploads, no watermarks. Try it now, then explore the rest of our PDF toolkit for merging, splitting, converting, and securing documents.`,
+    ...seo, h1: tool.name, metaTitle: tool.name + " Online Free | Lazy PDF",
+    metaDescription: tool.slug === "edit" ? "Edit PDF online. Add text, images, signatures, highlights and drawings, reorder pages and download your edited copy. No account required." : info.intro,
+    intro: info.intro, features: info.features, faqs: [info.faq],
   };
 }
 
-function buildFaqs(tool: ToolMeta): FaqItem[] {
-  const name = tool.name;
-  const nameLower = name.toLowerCase();
-
-  const generic: FaqItem[] = [
-    { q: `Is ${P}'s ${name} tool free?`, a: `Yes. Available tools are free without a mandatory account; file and device limits apply.` },
-    { q: `Do I need to create an account?`, a: `No. ${name} works instantly — no email, no password, no account setup.` },
-    { q: `Are my files uploaded to a server?`, a: `No. ${P} runs entirely in your browser using WebAssembly and JavaScript. Your PDFs never leave your device.` },
-    { q: `Is ${name} safe for confidential documents?`, a: `Yes. Because nothing is uploaded, ${name} is safe for contracts, medical records, and other sensitive files.` },
-    { q: `Which browsers are supported?`, a: `${name} works on the latest Chrome, Edge, Firefox, Safari, Brave, Opera, and other Chromium-based browsers on desktop and mobile.` },
-    { q: `Does ${name} work on mobile?`, a: `Yes. The interface adapts to phones and tablets. Very large PDFs may be slower on older mobile devices due to memory limits.` },
-    { q: `Is there a file size limit?`, a: `Most local file pickers accept up to 200 MB per file; individual tools may have lower limits. Large or complex files also depend on available device memory.` },
-    { q: `Will ${name} change my PDF's quality?`, a: `Output depends on the operation and file format. Some conversions render pages as images or extract text instead of preserving the full layout. Review the result before sharing.` },
-    { q: `Does ${name} work offline?`, a: `Processing is local, but some browser libraries and other assets load on demand and may require an internet connection.` },
-    { q: `Can I ${nameLower} multiple PDFs at once?`, a: `Yes — batch several files through the tool one after another, or use our Merge tool to combine outputs into a single PDF.` },
-    { q: `Does ${P} store or log my files?`, a: `Local processing does not upload your document. Editor drafts may remain in local browser storage.` },
-    { q: `Can I use ${name} for commercial work?`, a: `Yes. The tool is free for personal and commercial use, including client-facing agencies and enterprise teams.` },
-    { q: `What happens to my PDF when I close the tab?`, a: `Local processing does not upload document bytes. The editor may keep a draft in browser storage, and files you download remain on your device.` },
-    { q: `Do you add a watermark to the output?`, a: `We do not add Lazy PDF branding to exports. A watermark is added only when you choose a watermark operation.` },
-    { q: `How is this different from Adobe Acrobat?`, a: `Adobe Acrobat is a paid desktop suite. ${P} is free, browser-based, and focused on the specific PDF tasks people actually need — with the same privacy guarantee you'd expect from a local app.` },
-  ];
-
-  return generic;
-}
-
-function lower(s: string) {
-  return s.toLowerCase();
+function defaultSeo(tool: ToolMeta): ToolSeo {
+  const steps = workflows[tool.slug];
+  return {
+    h1: tool.name + " Online",
+    metaTitle: tool.name + " Online Free | Lazy PDF",
+    metaDescription: tool.description,
+    intro: tool.description,
+    benefits: [], features: [], useCases: [], problems: [], tips: [], conclusion: "",
+    howTo: stepsFor(tool.slug),
+    faqs: steps ? [{ q: steps[3], a: steps[4] }] : [],
+  };
 }
 
 /* ---------- Per-tool overrides for the highest-value tools ---------- */
@@ -183,6 +96,11 @@ const OVERRIDES: Record<string, OverrideFn> = {
     faqs: [{ q: "Does converting PDF to PNG preserve editable vectors?", a: "No. PNG is a raster image format. It preserves rendered pixels without lossy image compression." }, { q: "Can I convert selected pages?", a: "Yes. Select the pages you need, preview them and download the images." }],
     conclusion: "Convert the pages you need and retain the original PDF for editing and searching.",
   }),
+  metadata: () => ({
+    h1: "Check PDF Version and Edit Metadata",
+    metaTitle: "PDF Version Checker and Metadata Editor | LazyPDF",
+    metaDescription: "Check which PDF version your document declares and see the page count. View or edit the title, author and keywords in your browser without uploading the file.",
+  }),
   unlock: () => ({
     h1: "Unlock PDF – Free PDF Password Remover",
     metaTitle: "PDF Password Remover – Unlock PDF Online | LazyPDF",
@@ -190,12 +108,12 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   rotate: () => ({
     h1: "Rotate PDF Online Free",
-    metaTitle: "Rotate PDF Online Free – Save Rotation | LazyPDF",
+    metaTitle: "Rotate PDF Pages Online Free – Save Permanently | LazyPDF",
     metaDescription: "Rotate PDF pages by 90°, 180° or 270° online for free. Fix sideways or upside-down documents and save a corrected PDF without uploading your file.",
     intro: "Fix sideways scans and upside-down PDF documents by rotating selected pages or the entire document 90°, 180° or 270°. Lazy PDF processes the document in your browser without uploading it. Download a corrected copy and check its orientation before sharing or printing.",
     benefits: [{ title: "Private processing", body: "Your document is processed locally in your browser." }, { title: "Permanent rotation", body: "Save a corrected PDF rather than temporarily rotating the view in a reader." }],
     features: ["90°, 180° and 270° rotation", "Selected-page or whole-document rotation", "Page thumbnails and undo/redo", "Browser-based processing", "Download a corrected PDF"],
-    howTo: [{ name: "Select a PDF", text: "Open the document you want to rotate." }, { name: "Choose rotation", text: "Select one or more pages, choose the angle and review the thumbnails before applying rotation." }, { name: "Download", text: "Save the rotated PDF and check the pages." }],
+    howTo: [{ name: "Select a PDF", text: "Open the document you want to rotate." }, { name: "Choose rotation", text: "All pages start selected. For just one page, use the arrow on its thumbnail. For a group, clear All pages, select the thumbnails and choose an angle." }, { name: "Download", text: "Choose Apply Rotation and save the new PDF. Reopen the file to verify the page orientation." }],
     useCases: [{ title: "Correct sideways scans", body: "Turn scanned documents upright before sending or printing them." }],
     tips: ["Keep your original PDF.", "Check the result in a PDF reader before sharing."],
     problems: [{ problem: "PDF is password protected", solution: "Unlock the document with its known password before rotating it." }],
@@ -204,39 +122,21 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   flatten: () => ({
     h1: "Flatten PDF Online Free",
-    metaTitle: "Flatten PDF Online Free – Forms and Pages | LazyPDF",
-    metaDescription: "Flatten PDF forms or create a visual copy of entire PDF pages. Free, local processing with two flattening modes and no account required.",
+    metaTitle: "Flatten PDF Online Free – Flatten Forms or Pages | LazyPDF",
+    metaDescription: "Turn filled PDF fields into fixed text, or flatten every page into an image. Check for fillable fields in your browser. No upload or sign-up required.",
     intro: "Flatten a completed PDF form to convert interactive field values into regular page content, or choose Flatten entire PDF to create an image-based copy of visible pages. Both modes run locally in your browser. Form flattening preserves searchable page text; image-based flattening removes searchable text, links, interactive fields and digital signatures. Neither mode is encryption or secure redaction.",
     benefits: [{ title: "Preserve filled values", body: "Convert supported interactive form fields into page content." }, { title: "Flatten regular PDFs", body: "Render visible pages into an image-based copy when there are no interactive fields." }, { title: "Private processing", body: "The selected PDF is processed locally." }],
     features: ["Flatten supported PDF form fields", "Image-based full-page flattening", "Browser-based processing", "Download a separate PDF copy"],
-    howTo: [{ name: "Select your PDF", text: "Open a regular PDF or a completed form saved with its intended values." }, { name: "Choose a flattening method", text: "Use form fields to retain searchable text, or Flatten entire PDF for an image-based copy of visible pages." }, { name: "Download and review", text: "Verify every page, filled value and annotation you need in the new copy." }],
+    howTo: [{ name: "Select your PDF", text: "Open a regular PDF or a completed form saved with its intended values." }, { name: "Choose a flattening method", text: "Read the field count. Choose Flatten form fields to keep existing page text searchable, or Flatten entire PDF for an image copy." }, { name: "Download and review", text: "Reopen the saved copy and press Tab. Previously fillable boxes should no longer take focus. Compare names, dates and ticks with the original." }],
     useCases: [{ title: "Share completed forms", body: "Create a copy with form fields that cannot be edited as interactive fields." }, { title: "Share a visual copy", body: "Create image-based pages when interactive features are not needed. Check that all intended annotations render." }],
-    tips: ["Keep the original editable PDF.", "Image-based flattening may increase file size and removes selectable text.", "Check the exported file before submitting it."],
+    tips: ["Keep the editable original. Flatten a copy before digital signing, as saving changes can invalidate a certificate signature.", "Image-based flattening may increase file size and removes selectable text.", "Check the exported file before submitting it."],
     problems: [{ problem: "No interactive form fields found", solution: "Choose Flatten entire PDF if an image-based copy is acceptable." }, { problem: "An annotation is missing", solution: "Some annotations may not render or flatten as expected. Review the output and retain the original." }],
     faqs: [{ q: "What does flattening a PDF mean?", a: "Form flattening converts supported interactive fields into page content. Full-page flattening recreates visible pages as images." }, { q: "Can I flatten a regular PDF without form fields?", a: "Yes. Choose Flatten entire PDF to create an image-based copy. Searchable text and interactive features will be lost." }, { q: "Can I edit a flattened PDF?", a: "Flattened fields are no longer interactive, but PDF editing software may still modify page content." }, { q: "Is flattening the same as password protection?", a: "No. Flattening does not encrypt the document or prevent all editing." }],
     conclusion: "Choose the flattening method that fits your document, review the exported copy and retain the original.",
   }),
-  merge: (base) => ({
-    h1: "Merge PDF Files Online — Free PDF Merger",
-    metaTitle: "Merge PDF Online Free — Combine PDFs In-Browser | Lazy PDF",
-    metaDescription:
-      "Merge PDF files online for free. Combine multiple PDFs into one document in seconds — no upload, no watermark, no sign-up required.",
-    intro:
-      `Merging PDFs used to mean expensive desktop software or handing your documents to a random online converter. ${P}'s free PDF merger does neither. Drop as many PDFs as you want, drag them into the order you need, and export a single combined file — all in your browser, in seconds.\n\n` +
-      `Because every operation happens locally, sensitive contracts, medical records, and financial statements stay on your device. No account. No upload. No trace. Just a clean, fast way to combine PDF files that works on any modern browser.`,
-    faqs: [
-      { q: "How do I merge PDF files for free?", a: `Open ${P}'s Merge PDF tool, drop your PDFs into the upload zone, drag them into the desired order, and click Merge. The combined PDF downloads instantly.` },
-      { q: "Is there a limit to how many PDFs I can merge?", a: "No hard limit. You're only bounded by your device's memory — most laptops handle 50+ PDFs comfortably." },
-      { q: "Can I merge password-protected PDFs?", a: "Encrypted PDFs need to be unlocked first. Use our Unlock PDF tool with the correct password, then merge the unlocked copies." },
-      { q: "Will merging reduce PDF quality?", a: "No. Merging is a lossless operation — the pages, fonts, images, and metadata of each source PDF are preserved exactly." },
-      { q: "Can I rearrange pages while merging?", a: "Yes. Drag files (and individual pages) into any order before clicking Merge. Preview updates live." },
-      { q: "Does the merged PDF include bookmarks?", a: "Yes. Bookmarks and outlines from source PDFs are preserved in the merged document where possible." },
-      ...base.faqs.slice(0, 10),
-    ],
-  }),
   compress: (base) => ({
     h1: "Compress PDF Online — Reduce PDF Size in KB or MB",
-    metaTitle: "Compress PDF to 100KB, 200KB, 500KB or 1MB | LazyPDF",
+    metaTitle: "Compress PDF Online to 50 KB, 100 KB or 200 KB | LazyPDF",
     metaDescription: "Compress PDF online free to 50 KB, 100 KB, 200 KB, 500 KB or 1 MB. No file upload. Set a target, check the actual size and download.",
     intro: "Reduce PDF file size for email, applications or storage. Choose a target such as 10 KB, 50 KB, 100 KB or 200 KB, or enter a custom size. The compressor tries to meet your limit without uploading your document. Results depend on document complexity and the compression method.",
     benefits: [
@@ -272,88 +172,7 @@ const OVERRIDES: Record<string, OverrideFn> = {
     ],
     conclusion: "Choose a compression method and target size, then review the actual result. No target is guaranteed, and small image-based PDFs may be hard to read.",
   }),
-  split: (base) => ({
-    h1: "Split PDF — Extract Pages from PDF Online Free",
-    metaTitle: "Split PDF Online Free — Extract PDF Pages In-Browser | Lazy PDF",
-    metaDescription:
-      "Split PDF files online for free. Extract a page range or split into individual pages — instantly, in your browser. No upload, no watermark.",
-    faqs: base.faqs,
-  }),
-  "pdf-to-word": (base) => ({
-    h1: "Convert PDF to Word — Free PDF to DOCX Converter",
-    metaTitle: "PDF to Word Online Free — Convert PDF to DOCX | Lazy PDF",
-    metaDescription:
-      "Convert PDF to Word online free. Turn PDF text into an editable .docx file in your browser — no upload, no sign-up, no watermark.",
-    faqs: base.faqs,
-  }),
-  "word-to-pdf": (base, tool) => ({
-    h1: "Word to PDF — Convert DOCX to PDF Online Free",
-    metaTitle: "Word to PDF Online Free — Convert DOCX to PDF | Lazy PDF",
-    metaDescription:
-      "Convert Word to PDF online free. Turn any .docx file into a shareable PDF — no upload, no watermark, no sign-up.",
-    intro:
-      `Need to convert a Word document to PDF without installing desktop software? ${P}'s Word to PDF tool handles the conversion securely. Your file is processed and discarded — it is not stored or shared.\n\n` +
-      `This tool preserves document structure, formatting, and images during conversion. It works on any modern browser, so you can convert DOCX files from Windows, macOS, Linux, ChromeOS, iPad, or a phone.`,
-    benefits: [
-      { title: "Private by design", body: `Files are processed only for conversion and are not retained, logged, or reused.` },
-      { title: "No installation", body: `Open ${P} in any modern browser and convert your DOCX in seconds — nothing to download or update.` },
-      { title: "Free forever", body: `No sign-up or watermarks; file and device limits apply. ${P} is free for personal and professional use.` },
-      { title: "Works on any device", body: `Chrome, Safari, Firefox, Edge on desktop, laptop, tablet, or phone — the same clean interface, the same fast results.` },
-      { title: "Formatting preserved", body: `The converter keeps document structure, headings, tables, images, and page layout as faithfully as possible.` },
-      { title: "No sign-up required", body: `No accounts, no email captures, no hoops. Just open the tool and convert.` },
-    ],
-    features: [
-      `Drag-and-drop DOCX upload`,
-      `Instant PDF preview after conversion`,
-      `Preserves headings, tables, and images`,
-      `Supports multi-page documents`,
-      `Works on mobile and desktop`,
-      `No watermark on output`,
-      `No account required`,
-      `Fast browser-based conversion`,
-    ],
-    howTo: [
-      { name: `Open the ${tool.name} tool`, text: `Head to ${P} and click ${tool.name}. The tool loads instantly in your browser.` },
-      { name: "Upload your DOCX", text: `Drag your Word document into the upload zone, or click to browse.` },
-      { name: "Convert to PDF", text: `Click Convert. Your DOCX is processed and the PDF is generated for preview and download.` },
-      { name: "Preview the result", text: `Review the PDF right inside the browser.` },
-      { name: "Download your file", text: `Click Download to save the finished PDF.` },
-    ],
-    useCases: [
-      { title: "Business and legal", body: `Convert proposals, contracts, and reports to PDF for reliable sharing.` },
-      { title: "Students and educators", body: `Turn assignments and lecture notes into portable PDFs.` },
-      { title: "Freelancers and consultants", body: `Send invoices and reports that look consistent on any device.` },
-      { title: "Everyday personal use", body: `Convert resumes, letters, and notes into shareable PDFs.` },
-    ],
-    tips: [
-      `For best results, use a standard .docx file created in Word, Google Docs, or LibreOffice.`,
-      `Check the preview before downloading to confirm formatting, tables, and images look correct.`,
-      `If the document is very large, conversion may take longer depending on your device and browser.`,
-      `Use a modern browser for the most reliable conversion quality.`,
-    ],
-    problems: [
-      { problem: "The DOCX won't load.", solution: `Confirm the file has a .docx extension and isn't corrupted. If it opens in Word or Google Docs, try re-saving it and uploading the fresh copy.` },
-      { problem: "The conversion output looks different from Word.", solution: `Complex layouts, floating objects, and custom fonts may render slightly differently. Try simplifying the source document if needed.` },
-      { problem: "My browser feels slow with a huge file.", solution: `Very large documents can hit browser memory limits. Try a smaller document or split the content before converting.` },
-      { problem: "An image or table is missing.", solution: `Some embedded objects may not translate perfectly. Re-insert the image or table as a standard Word object and reconvert.` },
-    ],
-    faqs: [
-      { q: "Is Lazy PDF's Word to PDF tool free?", a: "Yes. Every tool on Lazy PDF is free with no page limits, no watermarks, and no sign-up." },
-      { q: "Do I need to create an account?", a: "No. Word to PDF works instantly — no email, no password, no account setup." },
-      { q: "Are my files uploaded to a server?", a: "No. Your DOCX is converted in your browser and is not stored or shared." },
-      { q: "Is Word to PDF safe for confidential documents?", a: "Yes. Files are processed only for conversion and are not retained." },
-      { q: "Which browsers are supported?", a: "It works on the latest Chrome, Edge, Firefox, Safari, Brave, Opera, and other Chromium-based browsers on desktop and mobile." },
-      { q: "Does it work on mobile?", a: "Yes. The interface adapts to phones and tablets. Very large documents may be slower on older mobile devices." },
-      { q: "Is there a file size limit?", a: "There's no hard cap — the practical limit is your device's memory." },
-      { q: "Will the output PDF have a watermark?", a: "Never. Files you export are clean copies of the converted document — no Lazy PDF branding is added." },
-      { q: "How is this different from Adobe Acrobat?", a: "Adobe Acrobat is a paid desktop suite. Lazy PDF is free, browser-based, and focused on the specific conversion tasks people actually need." },
-      { q: "Can I use this for commercial work?", a: "Yes. The tool is free for personal and commercial use." },
-    ],
-    conclusion:
-      `${P}'s Word to PDF tool gives you a fast, private, and free way to convert DOCX files without giving up control of your documents. No accounts, no uploads, no watermarks. Try it now, then explore the rest of our PDF toolkit for merging, splitting, converting, and securing documents.`,
-  }),
 };
-
 
 function prioritySeo(tool: ToolMeta, base: ToolSeo): ToolSeo | undefined {
   const data: Record<string, {title:string; description:string; input:string; action:string; detail:string; faq: FaqItem[]; features:string[]}> = {
@@ -369,11 +188,11 @@ function prioritySeo(tool: ToolMeta, base: ToolSeo): ToolSeo | undefined {
   if (!item) return undefined;
   const local = !["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug);
   return { ...base, h1: item.title.split(" – ")[0], metaTitle: item.title, metaDescription: item.description,
-    intro: item.description + "\n\n" + item.detail,
+    intro: item.detail,
     benefits: [{title:local ? "Local processing" : "Clearly labelled conversion",body:local ? "Selected files are processed in your browser." : "The selected Office file is sent to our conversion service."},{title:"Free to use",body:"No mandatory account. File and device limits apply."},{title:"Review your result",body:"Keep the source document and inspect the output before sharing."}],
     features:item.features,
     howTo:[{name:"Choose your file",text:item.input},{name:"Set options and convert",text:item.action},{name:"Review and download",text:"Check the output and save the result."}],
     useCases:[],tips:["Keep your original file.","Check all pages before submitting the output.","For complex layouts, review fonts, small text and interactive features."],
     problems:[{problem:"The file cannot be processed.",solution:"Check the file format, size, password protection and whether the original opens correctly."}],
-    faqs:[...item.faq,{q:"Is this tool free?",a:"Yes. No mandatory account; file and device limits apply."}],conclusion:item.detail };
+    faqs:[...item.faq,{q:"Is this tool free?",a:"Yes. No mandatory account; file and device limits apply."}],conclusion:"" };
 }

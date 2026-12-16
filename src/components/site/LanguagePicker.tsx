@@ -1,10 +1,12 @@
 import { SiteText, useSiteStrings, LocalTranslationControl } from "@/lib/site-copy";
+import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Globe } from "lucide-react";
 import { useRouterState } from "@tanstack/react-router";
 import { LANGUAGE_CATALOG, LANGUAGE_STORAGE_KEY, getPublishedLanguage, getLanguage, LANGUAGE_CHANGE_EVENT } from "@/lib/languages";
 
 export function LanguagePicker() {
+  const ready = useHydrated();
   const t=useSiteStrings(["Choose a language","Search languages","Choose website language","Website languages"]);
   const path = useRouterState({ select: s => s.location.pathname });
   
@@ -15,7 +17,7 @@ export function LanguagePicker() {
   const trigger=useRef<HTMLButtonElement>(null);
   const searchInput=useRef<HTMLInputElement>(null);
   const [recent,setRecent]=useState<string[]>([]);
-  useEffect(()=>{try{const values=JSON.parse(localStorage.getItem("lazy-pdf-recent-languages")||"[]");if(Array.isArray(values))setRecent(values.filter(v=>typeof v==="string").slice(0,5));}catch{}},[]);
+  useEffect(()=>{try{const values=JSON.parse(localStorage.getItem("lazy-pdf-recent-languages")||"[]");if(Array.isArray(values))setRecent(values.filter(v=>typeof v==="string").slice(0,5));}catch{ /* Ignore unavailable or invalid preference storage. */ }},[]);
   useEffect(()=>{if(!open)return;searchInput.current?.focus({preventScroll:true});const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);trigger.current?.focus();}};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[open]);
   useEffect(() => {
     try { setPreferred(localStorage.getItem(LANGUAGE_STORAGE_KEY) || ""); } catch { /* optional preference */ }
@@ -23,7 +25,7 @@ export function LanguagePicker() {
   }, [path]);
   function remember(code: string) {
     try { localStorage.setItem(LANGUAGE_STORAGE_KEY, code); } catch { /* optional preference */ }
-    const next=[code,...recent.filter(c=>c!==code)].slice(0,5);setRecent(next);try{localStorage.setItem("lazy-pdf-recent-languages",JSON.stringify(next));}catch{}
+    const next=[code,...recent.filter(c=>c!==code)].slice(0,5);setRecent(next);try{localStorage.setItem("lazy-pdf-recent-languages",JSON.stringify(next));}catch{ /* Ignore unavailable or invalid preference storage. */ }
     setPreferred(code); setOpen(false); setQuery(""); trigger.current?.focus();
     window.dispatchEvent(new Event(LANGUAGE_CHANGE_EVENT));
     if(getPublishedLanguage(path.split("/")[1]) && path !== "/") window.location.assign(getPublishedLanguage(code) && code!=="en" ? "/"+code : "/");
@@ -31,7 +33,7 @@ export function LanguagePicker() {
   const q = query.trim().toLowerCase();
   const matches = LANGUAGE_CATALOG.filter(l => !q || (l.name + " " + l.native + " " + l.code).toLowerCase().includes(q));
   return <div className="relative shrink-0">
-    <button ref={trigger} type="button" className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-secondary focus-visible:outline-2" data-testid="language-picker" aria-label={t("Choose website language")} aria-expanded={open} onClick={() => { setOpen(!open); setQuery(""); }}><Globe className="h-5 w-5" aria-hidden="true"/><span className="hidden max-w-[100px] truncate lg:inline">{active.native}</span></button>
+    <button ref={trigger} disabled={!ready} type="button" className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-secondary focus-visible:outline-2" data-testid="language-picker" aria-label={t("Choose website language")} aria-expanded={open} onClick={() => { setOpen(!open); setQuery(""); }}><Globe className="h-5 w-5" aria-hidden="true"/><span className="hidden max-w-[100px] truncate lg:inline">{active.native}</span></button>
     {open && <><button type="button" className="fixed inset-0 z-40 cursor-default" tabIndex={-1} aria-label="Dismiss language selector" onClick={() => setOpen(false)}/><div role="dialog" aria-label={t("Website languages")} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} className="fixed inset-x-2 top-16 bottom-3 z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:bottom-auto sm:w-96 sm:max-h-[75dvh]"><div className="shrink-0 border-b border-border p-3"><div className="flex items-center justify-between gap-3"><span className="font-semibold"><SiteText source="Choose a language"/></span><button type="button" className="min-h-11 min-w-11 rounded-lg hover:bg-secondary" onClick={()=>{setOpen(false);trigger.current?.focus();}} aria-label="Close language selector">×</button></div>
       <label className="sr-only" htmlFor="language-search"><SiteText source={"Choose a language"}/></label>
       <input ref={searchInput} id="language-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Search languages")} className="my-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"/>

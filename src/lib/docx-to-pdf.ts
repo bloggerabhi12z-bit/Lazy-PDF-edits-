@@ -96,7 +96,7 @@ function toWinAnsiSafeText(value: string): string {
     .replace(/[\u00B9\u00B2\u00B3]/g, (character) => (
       { "¹": "1", "²": "2", "³": "3" }[character] ?? character
     ))
-    .replace(/[\u200B\u200C\u200D\uFEFF]/g, "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
     .replace(/[\u00A0\u2002-\u200A\u202F\u205F\u3000]/g, " ")
     .replace(/[^\x20-\xFF\u2022\t\n\f]/g, "?");
 }
