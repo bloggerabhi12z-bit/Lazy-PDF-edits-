@@ -26,15 +26,9 @@ export interface BlogPost {
 export const AUTHORS: BlogAuthor[] = [
   {
     slug: "lazy-pdf-team",
-    name: "The Lazy PDF Team",
-    bio: "We build local-first PDF tools and practical document guides. Most tools process files in the browser; Word, Excel and PowerPoint to PDF use a server.",
-    role: "Product & Engineering",
-  },
-  {
-    slug: "maya-ortiz",
-    name: "Maya Ortiz",
-    bio: "Technical writer covering document workflows, privacy, and productivity.",
-    role: "Editor",
+    name: "LazyPDF Editorial",
+    bio: "Guides published by LazyPDF, the PDF toolkit. Examples are illustrative unless identified as measured results. We welcome corrections through the Contact page.",
+    role: "Site publisher",
   },
 ];
 
@@ -49,6 +43,80 @@ export const CATEGORIES = [
 export const POSTS: BlogPost[] = [
   LANGUAGE_ANNOUNCEMENT,
   ...LANGUAGE_GUIDES,
+  {
+    slug: "compress-pdf-to-100kb-or-200kb",
+    title: "How to Compress a PDF to 100 KB or 200 KB for Uploads",
+    excerpt: "Choose a target file size, check actual bytes, and keep certificates, scans and resumes readable.",
+    category: "tutorials",
+    tags: ["compress pdf","100 kb","200 kb","upload limit"],
+    authorSlug: "lazy-pdf-team",
+    publishedAt: "2026-12-16",
+    content: `A portal with a maximum of 100 KB or 200 KB may reject a readable document. The right compression method depends on whether the file contains selectable text or photographed pages.
+
+## Confirm the actual limit
+
+Read the individual upload field's instructions. Some portals count 100 KB as 100,000 bytes; some software uses 102,400 bytes. For 200 KB those figures are 200,000 and 204,800. Leave a margin below the stricter limit if possible. Follow file type, page count and dimension requirements too.
+
+## Preserve searchable text first
+
+Open [Compress PDF](/compress-pdf), select a copy and choose or enter the target. Start with the searchable-text option. Compare actual output size with the limit and inspect the text. Structural optimization cannot guarantee every target.
+
+## If the file contains photos or scans
+
+Try stronger image compression only if the output remains readable. Inspect the smallest numbers, stamps, signatures and QR codes if present. Return to the original and use a less aggressive setting when necessary. For a resume, simplify decorative images in the source document and export selectable text rather than rasterizing it.
+
+## Worked size calculations
+
+| Hypothetical original | Target | Reduction needed |
+| --- | --- | --- |
+| 400 KB | 100 KB | 75% |
+| 500 KB | 200 KB | 60% |
+| 120 KB | 100 KB | 16.7% |
+
+These are arithmetic examples, not tool benchmark results. Calculate your reduction using actual bytes. Use [Extract PDF Pages](/extract-pdf-pages) only if the portal permits a shorter submission; never discard mandatory evidence to meet a size limit.
+
+## Final submission check
+
+Reopen the export independently, confirm every required page, inspect actual file size and verify details against the original. Keep both a high-quality master and the upload copy. Rewriting signed documents may invalidate digital signatures. Read the [compression quality guide](/blog/compress-pdf-without-losing-quality) and [resume upload guide](/blog/compress-pdf-for-job-application-email) for related workflows.`
+  },
+  {
+    slug: "lazypdf-labs-practice-files",
+    title: "LazyPDF Labs: Free PDF Practice Files and Verification Guides",
+    excerpt: "Download original synthetic PDFs for rotating pages, flattening forms and extracting tables, with known expected results.",
+    category: "tutorials",
+    tags: ["lazypdf labs","sample pdf","pdf testing","practice files"],
+    authorSlug: "lazy-pdf-team",
+    publishedAt: "2026-12-16",
+    content: `Practice with documents that have known expected outputs. These original synthetic PDFs contain no real personal records and can be used with LazyPDF or other PDF applications.
+
+## Download the practice files
+
+| File | Contents | Expected checks |
+| --- | --- | --- |
+| [Mixed orientation](/samples/mixed-orientation.pdf) | Three pages, page 2 sideways | Upright pages in order 1, 2, 3 |
+| [Editable application](/samples/practice-form.pdf) | One text field and static reference | Visible answer, field non-interactive after flattening |
+| [Expense table](/samples/expense-table.pdf) | Two transactions and a total | Negative sign, decimals and total 100.50 |
+
+The files are intentionally small and simple. They are not representative of complex scans, encrypted files or unusual fonts.
+
+## Rotation exercise
+
+Correct page 2 with [Organize PDF](/organize-pdf) and save a new copy. Reopen it in another reader and verify the TOP markers, page count and sequence. See our [rotation guide](/blog/how-to-rotate-pdf-pages-permanently).
+
+## Flattening exercise
+
+Change the field in the practice application using a compatible PDF viewer and save a working copy. Use [Flatten PDF](/flatten-pdf) in form-field mode. Verify the visible answer, check that the field is no longer interactive and search for DEMO-2026-001. See the [flattening guide](/blog/how-to-flatten-a-pdf).
+
+## Table extraction exercise
+
+Open the expense table with [PDF to Excel](/pdf-to-excel). Verify 120.50 and -20.00, then sum them to obtain 100.50. Check cell types and avoid counting the displayed total as a transaction. See the [table extraction guide](/blog/how-to-convert-pdf-to-excel-extract-tables).
+
+## Record results transparently
+
+Record the filename, date, browser, device, mode, original and output sizes, and pass or fail for each check. Report processing times only after timing repeated runs, separating initial asset loading from the operation itself. Record failures as well as successes.
+
+These are practice instructions and expected values, not measured performance results. We distinguish examples from measurements, avoid unsupported guarantees and explain processing limitations. For corrections or reproducible issues, use the [Contact page](/contact); please do not send confidential files. See [About LazyPDF](/about) and the [privacy policy](/privacy-policy).`
+  },
   // --- ORIGINAL 4 ARTICLES ---
   {
     slug: "how-to-merge-pdf-files",
@@ -58,20 +126,20 @@ export const POSTS: BlogPost[] = [
     tags: ["merge pdf", "combine pdf", "tutorial"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-06-01",
-    updatedAt: "2026-07-01",
+    updatedAt: "2026-12-16",
     content: `## Why merging PDFs still matters in 2026
 
 Even with cloud drives and shared docs, the PDF is still the format most organizations trust for anything that needs to look identical everywhere. Merging PDFs — combining several separate files into one clean document — is one of the most common tasks people run into: assembling a report, stitching signed contracts, bundling receipts for expenses, or preparing a submission packet.
 
 The problem is that most "merge PDF online" websites you'll find in search results upload your files to their servers. That works, but it's not always appropriate for confidential material, and it's slow when your files are large.
 
-This guide shows you how to merge PDFs the modern way: **entirely in your browser**, in seconds, with zero uploads.
+This guide shows you how to merge PDFs the modern way: **in your browser**, without sending the selected local files to a conversion server.
 
 ## Step-by-step: merging PDFs online
 
 ### 1. Open the Merge PDF tool
 
-Go to Lazy PDF's free [Merge PDF](/merge-pdf) tool. Nothing installs; the page loads instantly.
+Go to Lazy PDF's free [Merge PDF](/merge-pdf) tool. There is no separate application to install.
 
 ### 2. Drop your PDFs
 
@@ -83,11 +151,15 @@ Drag file tiles into the sequence you want. Zoom into individual pages to check 
 
 ### 4. Merge and download
 
-Click **Merge**. Your PDFs are combined locally using WebAssembly, and the finished file downloads directly to your computer. Nothing is stored on our end.
+Click **Merge**. Your selected PDFs are processed locally in your browser, and the finished file downloads to your computer.
 
 ## Try it now
 
-[Open the Merge PDF tool →](/merge-pdf)`
+[Open the Merge PDF tool →](/merge-pdf)
+
+## Practice with sample documents
+
+Download the [three-page practice file](/samples/mixed-orientation.pdf) and [one-page expense table](/samples/expense-table.pdf). Correct the sideways page with [Organize PDF](/organize-pdf) and merge the corrected file with the expense table. The expected output has four pages: identifiers 1, 2, 3 followed by the expense table. Reopen the output and verify order, page count and orientation. Keep signed originals untouched.`
   },
   {
     slug: "compress-pdf-without-losing-quality",
@@ -97,7 +169,7 @@ Click **Merge**. Your PDFs are combined locally using WebAssembly, and the finis
     tags: ["compress pdf", "reduce pdf size", "quality"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-05-18",
-    updatedAt: "2026-11-28",
+    updatedAt: "2026-12-16",
     content: `A smaller PDF is useful only if its recipient can still read and use it. Start with the least destructive method, especially for resumes, legal documents and certificates.
 
 ## Structural optimization versus image compression
@@ -124,7 +196,11 @@ No compressor can promise a readable PDF of any arbitrary size. A detailed marks
 
 Open the downloaded file in a PDF viewer, confirm the page count, zoom in on names and numbers, and try selecting a line of text if searchability matters. Check that links or forms still work if required. Keep the original document in case you need to start again.
 
-For resumes, follow our [job application PDF guide](/blog/compress-pdf-for-job-application-email). The [free PDF compressor](/compress-pdf) processes documents in your browser rather than uploading them to a conversion service.`
+For resumes, follow our [job application PDF guide](/blog/compress-pdf-for-job-application-email). The [free PDF compressor](/compress-pdf) processes documents in your browser rather than uploading them to a conversion service.
+
+## Record your compression results
+
+Record original and output bytes, mode, page count and text selectability. Percentage reduction equals (original bytes minus output bytes) divided by original bytes, multiplied by 100. A negative result means the output grew. Use our [synthetic expense table](/samples/expense-table.pdf) as a safe text-only example; it is not representative of image-heavy scans. See the [100 KB and 200 KB guide](/blog/compress-pdf-to-100kb-or-200kb) for strict upload targets.`
   },
   {
     slug: "best-free-pdf-editor",
@@ -322,7 +398,7 @@ A searchable PDF is not necessarily a fully accessible, correctly tagged PDF. OC
     excerpt: "Convert Word DOCX files to PDF and check fonts, tables and page breaks. Learn what to do when formatting shifts or a document is too large.",
     category: "tutorials",
     tags: ["word to pdf", "convert", "formatting"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-05",
     updatedAt: "2026-12-01",
     content: `A DOCX file can look different on another computer if fonts or layout settings change. PDF is useful for sharing a fixed-page copy of a finished document.
@@ -530,11 +606,24 @@ The reverse operation, [PowerPoint to PDF](/powerpoint-to-pdf), uses server-assi
     tags: ["students", "study tips", "workflow"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-12",
-    content: `## Managing digital coursework
+    updatedAt: "2026-12-16",
+    content: `College applications often require an application, marksheet, receipt and declaration. Start with the receiving college's exact instructions: some portals need one PDF, while others require separate files.
 
-1. **Compress heavy readings:** Use [Compress PDF](/compress-pdf) to shrink 50MB scans.
-2. **Merge study materials:** Use [Merge PDF](/merge-pdf) to combine syllabuses and notes into one file.
-3. **Extract text for citations:** Use [OCR PDF](/ocr-pdf) on scanned journal articles to copy and paste quotes directly into your essays.`
+## Prepare a submission folder
+
+Keep untouched originals and make working copies with names such as 01-application.pdf, 02-marksheet.pdf and 03-receipt.pdf. Never change grades, seals or certificate details. Photograph paper documents in even light, including all corners, and use [JPG to PDF](/jpg-to-pdf) to combine photos in the required order.
+
+## Practice without personal data
+
+Download our [three-page practice PDF](/samples/mixed-orientation.pdf). Its second page is sideways. Use [Organize PDF](/organize-pdf) to correct that page, then [Split PDF](/split-pdf) to extract page 3. Combine the resulting files in their original order using [Merge PDF](/merge-pdf). Reopen the export; the expected printed identifiers are 1, 2 and 3.
+
+## Meet the upload limit
+
+Check the exact byte limit for each attachment. Try [Compress PDF](/compress-pdf) with searchable text preserved first. For scanned pages, stronger image compression may help, but inspect small numbers, seals and photographs. Read our [file-size guide](/blog/compress-pdf-to-100kb-or-200kb) for specific targets.
+
+## Before submitting
+
+Verify each required page, orientation, filename and size. Check candidate details against official originals. Keep the submitted version separately. If the receiving institution requires a digitally signed original, ask before modifying it. Do not put private student records on public sharing links.`
   },
   {
     slug: "how-to-extract-images-from-pdf",
@@ -569,9 +658,29 @@ Some embedded formats, masks and composite images may not extract as expected. K
     tags: ["small business", "invoices", "security"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-14",
-    content: `## Document management on a budget
+    updatedAt: "2026-12-16",
+    content: `Invoices and employee documents can contain confidential information. Before selecting any PDF tool, decide who needs access and whether your company's rules permit the processing method.
 
-Small businesses process a massive amount of paperwork. Using LazyPDF bridges the gap by offering secure, browser-side processing. Use [Merge PDF](/merge-pdf) for onboarding packets, [Excel to PDF](/excel-to-pdf) for invoice archiving, and [Protect PDF](/protect-pdf) for contract security. Your files never touch our servers.`
+## Match the protection to the risk
+
+| Goal | Approach | Limitation |
+| --- | --- | --- |
+| Limit opening access | Opening password | Recipients can share the password |
+| Identify a recipient | Visible watermark | Does not prevent screenshots |
+| Remove confidential text | Verified redaction | Covering text is insufficient |
+| Deliver a completed form | Flatten fields | Not encryption |
+
+Use [Protect PDF](/protect-pdf) for an opening password, and reopen the output in another reader to check it. Send the password separately through an agreed channel.
+
+## Example: sharing an invoice
+
+Save a working copy, retain only necessary pages, and confirm whether the recipient needs bank or tax details. If confidential information must be removed, follow an approved redaction process and verify it is not recoverable from text, annotations or metadata. Do not treat a black rectangle as redaction.
+
+## Check document processing
+
+LazyPDF is local-first, but Office-to-PDF operations use a server. Read the tool notice and [privacy policy](/privacy-policy). Our [local-processing guide](/blog/why-browser-based-pdf-tools-are-safer) explains a practice network inspection. Local processing is not a substitute for a company's data security policy.
+
+Before sending, confirm recipient identity and permissions, inspect the exported document and retain the original securely. Rewriting digitally signed files may invalidate signatures.`
   },
   {
     slug: "how-to-rotate-pdf-pages-permanently",
@@ -579,9 +688,9 @@ Small businesses process a massive amount of paperwork. Using LazyPDF bridges th
     excerpt: "Fix sideways or upside-down PDF scans by saving a permanent page rotation. Learn the difference between rotating the view and saving a corrected PDF.",
     category: "tutorials",
     tags: ["rotate pdf", "fix scans", "formatting"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-15",
-    updatedAt: "2026-12-01",
+    updatedAt: "2026-12-16",
     content: `If a PDF opens sideways, rotating the view in a reader may only change how it appears on your screen. To share a corrected document, save the page rotation in a new PDF.
 
 ## How to rotate a PDF online
@@ -601,7 +710,11 @@ If you need to correct individual pages, open the [PDF editor](/edit-pdf) and us
 
 ## Rotation versus scanning again
 
-A 90-degree rotation fixes a sideways scan. It does not straighten a skewed scan or recover missing content. For a scan that needs searchable text, use [OCR PDF](/ocr-pdf) after correcting its orientation.`
+A 90-degree rotation fixes a sideways scan. It does not straighten a skewed scan or recover missing content. For a scan that needs searchable text, use [OCR PDF](/ocr-pdf) after correcting its orientation.
+
+## Practice: fix just one sideways page
+
+Download the [three-page practice PDF](/samples/mixed-orientation.pdf). Page 2 has a deliberate clockwise quarter-turn. Open [Organize PDF](/organize-pdf), rotate only page 2 in the opposite direction until TOP reads normally, and export. Reopen in another viewer. The expected checks are three pages in order 1, 2, 3, all TOP labels upright, and the original text still selectable. This is a known-answer exercise, not a measured performance claim.`
   },
   {
     slug: "why-browser-based-pdf-tools-are-safer",
@@ -611,7 +724,7 @@ A 90-degree rotation fixes a sideways scan. It does not straighten a skewed scan
     tags: ["privacy", "webassembly", "security"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-16",
-    updatedAt: "2026-12-01",
+    updatedAt: "2026-12-16",
     content: `A browser-based tool can either process a file on your device or send it to a remote service. The fact that a tool opens in a browser does not tell you which approach it uses.
 
 ## How local processing works
@@ -626,7 +739,11 @@ Tools such as [Merge PDF](/merge-pdf), [Split PDF](/split-pdf) and [PDF to Word]
 
 Read the tool's processing notice and the [privacy policy](/privacy-policy). Avoid using untrusted extensions, shared devices or software disallowed by your organization. Optional analytics are separate from document processing and can be controlled using Privacy choices in the footer.
 
-Local processing can reduce exposure but does not guarantee absolute security. Protect your device, verify downloaded files and use a secure sharing method afterward.`
+Local processing can reduce exposure but does not guarantee absolute security. Protect your device, verify downloaded files and use a secure sharing method afterward.
+
+## Inspect a practice request in your browser
+
+Download the [synthetic PDF](/samples/mixed-orientation.pdf). In a desktop browser open a local-processing tool, let its assets load, open developer tools and select Network. Clear the list, choose the practice file and run the operation. Examine outgoing request methods, sizes and available payloads. Analytics and library requests may appear even when document bytes stay local. One inspection is not a complete security audit; do not test with confidential data.`
   },
 
   // --- 20 ARTICLES (BATCH 2) ---
@@ -663,13 +780,22 @@ Keep your unsigned original and store the completed copy securely. Only sign on 
     tags: ["page numbers", "formatting", "edit pdf"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-18",
-    content: `## Organization matters
+    updatedAt: "2026-12-16",
+    content: `Page numbers make reports easier to reference. Adding printed numbers is different from changing the internal page labels shown in a reader.
 
-If someone prints out your 50-page business proposal and drops the stack, how will they put it back together? Page numbers are an essential part of document formatting that often gets forgotten before exporting to PDF.
+## Plan the numbering
 
-## Batch numbering
+Decide whether the cover counts as page 1, whether the document already has printed numbers, and what the receiving organization requires. Avoid adding a second set of numbers.
 
-Instead of going back to the source Word file, use our [Add Page Numbers](/edit-pdf) functionality. You can select the position (bottom-right, top-center), choose the font style, and dictate which page the numbering should start on (skipping the title page). The changes apply locally in milliseconds.`
+## Add visible numbering
+
+Open [Add Page Numbers](/add-page-numbers-to-pdf), select the PDF and choose available position and numbering settings. Leave enough margin to avoid covering notes or signatures. Preview, export and reopen the result.
+
+## Try an original sample
+
+Download the [three-page practice file](/samples/mixed-orientation.pdf), correct page 2 using [Organize PDF](/organize-pdf), then add numbers. The printed identifiers should still be readable. For a three-page file starting at 1, the expected sequence is 1, 2, 3. Inspect the actual output; this is a practice exercise, not a reported benchmark.
+
+If the tool cannot exclude a cover, separate the cover with [Split PDF](/split-pdf), number the remaining pages using the needed start setting if available, and join the cover back with [Merge PDF](/merge-pdf). Check the sequence again. Rewriting can affect bookmarks and digital signatures. For academic reports with multiple numbering styles, prefer the original source document.`
   },
   {
     slug: "what-is-pdf-a-archiving",
@@ -730,7 +856,11 @@ Form-only flattening can retain existing page text. Image-based flattening does 
 
 ## When should you flatten a PDF?
 
-Flatten a completed form when the recipient requests a static copy. Avoid flattening if they need to fill the form, access its original interactive elements or verify a digital signature. If the main issue is a file-size limit, try [Compress PDF](/compress-pdf) instead.`
+Flatten a completed form when the recipient requests a static copy. Avoid flattening if they need to fill the form, access its original interactive elements or verify a digital signature. If the main issue is a file-size limit, try [Compress PDF](/compress-pdf) instead.
+
+## Try an editable practice form
+
+Download the [synthetic practice application](/samples/practice-form.pdf). It contains one standard text field with default value Sample Student and a separate static reference DEMO-2026-001. In a form-capable viewer change the value to Practice Applicant and save a copy. Apply form-field flattening, reopen the output and try editing the field. The expected result is a visible answer that is no longer interactive, with the static reference searchable. Image-based flattening will not retain the original searchable layer. No live conversion measurement is claimed here.`
   },
   {
     slug: "how-to-crop-pdf-pages",
@@ -738,13 +868,24 @@ Flatten a completed form when the recipient requests a static copy. Avoid flatte
     excerpt: "Remove large white margins, printer marks, and unnecessary white space from your documents.",
     category: "tutorials",
     tags: ["crop pdf", "margins", "formatting"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-21",
-    content: `## Trimming the excess
+    updatedAt: "2026-12-16",
+    content: `Cropping changes the visible part of a PDF page. It can remove distracting margins or make a worksheet easier to read on a small screen, but it is not secure redaction.
 
-Sometimes a PDF is generated with massive white margins, making it difficult to read on smaller screens like iPads or Kindles. 
+## Trim margins carefully
 
-Using our visual [Crop PDF](/edit-pdf) utility, you can draw a bounding box around the core content of your document. The software will trim the canvas of every page to match that box, drastically improving mobile readability without losing the vector sharpness of the text.`
+Save an untouched copy and open [Crop PDF](/crop-pdf). Select conservative margins and inspect the previews. If one margin setting applies to every page, take special care with mixed page sizes. Export and reopen the result to check headings, footers and page numbers.
+
+## Practice on an original sample
+
+Use the [three-page practice PDF](/samples/mixed-orientation.pdf). Its TOP and BOTTOM markers make an overly aggressive crop easy to notice. Correct the sideways second page with [Organize PDF](/organize-pdf) before experimenting. Compare both versions at the same zoom. If a marker disappears, return to the original and reduce the crop.
+
+## Cropping versus resizing and redaction
+
+Cropping does not necessarily shrink the file; underlying content can remain. Resizing changes page dimensions or scales content. Secure redaction requires removal of underlying confidential data, not hiding it outside the page boundary.
+
+For file size use [Compress PDF](/compress-pdf). For printed documents, check paper size and print preview: changing the visible page box can affect scaling.`
   },
   {
     slug: "how-to-convert-pdf-to-excel-extract-tables",
@@ -754,7 +895,7 @@ Using our visual [Crop PDF](/edit-pdf) utility, you can draw a bounding box arou
     tags: ["pdf to excel", "spreadsheets", "data extraction"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-22",
-    updatedAt: "2026-12-01",
+    updatedAt: "2026-12-16",
     content: `A PDF table may look like a spreadsheet but often contains only positioned text. Its original formulas, cell types and merged-cell structure may be absent. Conversion reconstructs a practical starting point, not the original workbook.
 
 ## Convert a table
@@ -774,7 +915,11 @@ Suppose a report contains Date, Description and Amount. Compare the extracted he
 
 Multiple tables on the same page, merged cells and inconsistent column spacing may need manual correction. If the source is scanned, use [OCR PDF](/ocr-pdf), then compare the recognized text with the original image. Do not use unverified extracted numbers for tax filings, payments or other consequential decisions.
 
-Keep the source document and use the original spreadsheet when it is available. The PDF-to-Excel tool runs locally; [Excel to PDF](/excel-to-pdf) is a separate server-assisted workflow.`
+Keep the source document and use the original spreadsheet when it is available. The PDF-to-Excel tool runs locally; [Excel to PDF](/excel-to-pdf) is a separate server-assisted workflow.
+
+## Check a known-answer table
+
+Download the [synthetic expense table](/samples/expense-table.pdf). It has Notebook 120.50, Refund -20.00 and Total 100.50. Convert it and locate both transactions, including the negative sign. Sum the two amounts in a new spreadsheet cell; the expected result is 100.50. Convert text cells to numbers if needed, and do not count the printed total twice. This exercise does not establish accuracy on complex tables.`
   },
   {
     slug: "how-to-redact-sensitive-information-pdf",
@@ -836,16 +981,31 @@ For consequential documents, retain both originals and perform a complete review
     excerpt: "Diagnose bloated documents. Learn what causes massive file sizes and how to fix them.",
     category: "pdf-tips",
     tags: ["file size", "compress pdf", "optimization"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-25",
-    content: `## Diagnosing the bloat
+    updatedAt: "2026-12-16",
+    content: `PDF size depends on the contents, not merely page count. A single scanned page can exceed a long text-only report.
 
-If your 10-page document is somehow 85MB, one of three things went wrong during creation:
-1. **Unoptimized Images:** You inserted raw 4K photos instead of web-sized versions.
-2. **Embedded Fonts:** The creator software embedded entire font families (including bold, italic, and foreign characters) instead of subsetting just the characters used.
-3. **Hidden Layers:** Design files exported from Illustrator or CAD software often retain hidden editing layers.
+## Identify possible causes
 
-Running the file through our [Compress PDF](/compress-pdf) tool will automatically resolve all three issues.`
+| Symptom | Possible cause | First action |
+| --- | --- | --- |
+| Photos on every page | Large embedded images | Resize source images |
+| Scanned paper | High resolution or color scan | Rescan if allowed |
+| Many typefaces | Embedded fonts | Simplify and re-export |
+| Unneeded pages | Extra content | Remove only optional pages |
+
+These are clues rather than guaranteed diagnoses. Already optimized files may have little room for reduction.
+
+## Start with the least destructive method
+
+Open [Compress PDF](/compress-pdf) and choose the searchable-text mode. Compare actual file sizes. If little changes, the document may already be compact. Image-based compression may reduce size but can remove links and the searchable text layer.
+
+## Calculate your reduction
+
+For example, reducing a hypothetical 800 KB file to 200 KB is a 75% reduction. Subtract output size from input size, divide by input size and multiply by 100. This is arithmetic, not a measured LazyPDF result.
+
+Keep a high-quality master. For resumes and certificates, verify small details and signature requirements. Simplifying the original source often offers more control than rasterizing a finished PDF. See the [100 KB and 200 KB guide](/blog/compress-pdf-to-100kb-or-200kb).`
   },
   {
     slug: "best-pdf-tools-for-teachers-educators",
@@ -855,12 +1015,24 @@ Running the file through our [Compress PDF](/compress-pdf) tool will automatical
     tags: ["teachers", "education", "workflow"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-26",
-    content: `## Managing the digital classroom
+    updatedAt: "2026-12-16",
+    content: `A teacher's PDF workflow should make materials easier to distribute without exposing student records.
 
-Teachers handle massive amounts of digital paper. Using browser-based tools streamlines lesson prep:
-- **Worksheet prep:** Use [Split PDF](/split-pdf) to rip a single quiz out of a massive publisher's workbook.
-- **Answer keys:** Use [Protect PDF](/protect-pdf) to add passwords to answer keys before uploading them to shared drives.
-- **Combining resources:** Stitch articles and prompts together for students using [Merge PDF](/merge-pdf).`
+## Assemble a worksheet pack
+
+Keep editable masters and export the worksheets. Use [Merge PDF](/merge-pdf) to combine instructions, exercises and permitted answer sheets in the intended order. Open the result and check page count, answer space and print margins.
+
+Practice with the [three-page sample](/samples/mixed-orientation.pdf): fix page 2 using [Organize PDF](/organize-pdf), then create a two-page excerpt using [Extract PDF Pages](/extract-pdf-pages). The sample contains no student records.
+
+## Share smaller, readable handouts
+
+Try [Compress PDF](/compress-pdf) using the searchable-text option. Strong image compression can damage small diagram labels or mathematical notation. Print a test page or view it at normal reading size before distributing.
+
+## Support accessibility and privacy
+
+Prefer selectable text and use proper heading styles and alternative text in the source document. [OCR PDF](/ocr-pdf) can recognize scan text but does not automatically create an accessible tagged document. Review recognition errors, especially in formulas and multilingual material.
+
+Keep marksheets and private feedback out of public classroom handouts. Follow school policies on approved software, access and retention, and read the [privacy policy](/privacy-policy) before processing actual student documents.`
   },
   {
     slug: "how-to-fix-a-corrupted-pdf-file",
@@ -868,7 +1040,7 @@ Teachers handle massive amounts of digital paper. Using browser-based tools stre
     excerpt: "Try these steps to recover a damaged PDF, check interrupted downloads, repair minor structural errors and preserve any readable pages.",
     category: "pdf-tips",
     tags: ["corrupted pdf", "repair", "troubleshooting"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-27",
     updatedAt: "2026-11-29",
     content: `## The source of corruption
@@ -916,13 +1088,24 @@ EPUB fonts and embedded styles may render differently depending on available res
     excerpt: "Strip away all formatting, images, and tables to extract pure text from any document.",
     category: "tutorials",
     tags: ["pdf to text", "extract", "plain text"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-29",
-    content: `## When you only need the words
+    updatedAt: "2026-12-16",
+    content: `Text extraction helps when searching reports, copying notes or preparing data for analysis. A PDF may store words in an order that differs from the visible layout.
 
-Sometimes you don't care about the fonts, the margins, or the header logos. You just want the raw data. 
+## Check the source
 
-A PDF to Text converter aggressively strips all visual formatting and outputs a lightweight \`.txt\` file. This is ideal for programmers feeding documents into language models, or data analysts compiling text for sentiment analysis. If the PDF is scanned, remember to use [OCR PDF](/ocr-pdf) first.`
+Try selecting a sentence in a PDF viewer. If words are selectable, the file likely contains a text layer. If the pages are images, try [OCR PDF](/ocr-pdf) first and review recognition errors.
+
+## Extract and inspect text
+
+Open [Extract Text from PDF](/extract-text-from-pdf), select the file and export the available text. Read it in a plain-text editor. Check line breaks, columns, hyphenated words, headers and footers. Unusual fonts and mathematical notation may not extract cleanly.
+
+## Practice with a known answer
+
+Download the [synthetic expense table](/samples/expense-table.pdf). Search the extracted output for Notebook, Refund, 120.50 and -20.00. The visual columns may not survive as columns in plain text. If you need structured rows and columns, use [PDF to Excel](/pdf-to-excel) and validate the results.
+
+Text extraction cannot recover missing spreadsheet formulas, the original Word layout or descriptions of images. Use [PDF to Word](/pdf-to-word) if an editable document is needed. When quoting, compare extracted words to the original and record the source page.`
   },
   {
     slug: "how-to-convert-html-webpage-to-pdf",
@@ -957,7 +1140,7 @@ A dynamic dashboard, authenticated webpage or externally hosted stylesheet may n
     excerpt: "Convert PDF pages to PNG images, choose selected pages and review image quality. Learn when PNG is a better choice than JPG.",
     category: "tutorials",
     tags: ["pdf to png", "images", "design"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-31",
     updatedAt: "2026-12-01",
     content: `PNG is a lossless raster image format. It is useful for rendered diagrams, text and screenshots where JPEG compression artifacts would be distracting. It does not preserve editable PDF vectors or guarantee transparency.
@@ -985,11 +1168,22 @@ If you want the individual photos embedded in a PDF rather than a picture of eac
     tags: ["remove pages", "organize pdf", "delete"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-01",
-    content: `## Fast document cleanup
+    updatedAt: "2026-12-16",
+    content: `Removing pages is useful for correcting duplicate scans or sharing an excerpt. It differs from deleting confidential text on a page.
 
-If someone sends you a 10-page document but page 2 is completely blank, it looks unprofessional to forward it. 
+## Try a three-page document
 
-Load the file into the [Rearrange PDF Pages](/rearrange-pdf-pages) module. Hover over the offending page and hit delete. The software automatically re-indexes the document and outputs a clean 9-page file in milliseconds.`
+Download the [mixed-orientation sample](/samples/mixed-orientation.pdf). Each page has a printed identifier. Open [Delete PDF Pages](/delete-pdf-pages), select page 2 and export. The expected output is two pages with printed identifiers 1 and 3, in that order. Reopen the output to verify both content and page count.
+
+## Delete or extract?
+
+Use Delete Pages when you know which pages to discard. If you only need a few pages of a long report, [Extract PDF Pages](/extract-pdf-pages) may be simpler. Use [Split PDF](/split-pdf) when the recipient needs separate files. Printed numbers and viewer page indices may differ, so inspect the thumbnails.
+
+## Before removing a page
+
+Keep the original. Check that a seemingly blank reverse side is not required by the receiving organization. Rewriting may affect links, bookmarks or digital signatures. Do not remove mandatory application evidence merely to meet an upload limit; try [Compress PDF](/compress-pdf) first.
+
+Deleting a page does not securely redact information elsewhere in a document. Check attachments and metadata when preparing a confidential copy.`
   },
   {
     slug: "how-to-convert-word-to-pdf-on-mac",
@@ -1100,7 +1294,7 @@ Always verify the exported file in another viewer. Do not promise that editing, 
     excerpt: "Add a new cover sheet, an extra invoice, or a signed appendix into a PDF you've already created — without rebuilding the whole file.",
     category: "tutorials",
     tags: ["insert pages", "organize pdf", "add pdf pages", "merge pdf"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-06",
     content: `## Why you sometimes need to add pages, not build a new file
 
@@ -1210,7 +1404,7 @@ Once your data is in CSV form, it's ready to move anywhere — a database import
     excerpt: "Understand what makes a PDF accessible to screen reader users, and why an untagged, scanned PDF can lock out readers with visual impairments.",
     category: "pdf-tips",
     tags: ["accessibility", "screen readers", "tagged pdf", "ocr"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-08",
     content: `## Why some PDFs are invisible to screen readers
 
@@ -1330,7 +1524,7 @@ Skipping the printer entirely saves time and paper, and in most cases produces a
     excerpt: "These two terms get used interchangeably, but they mean very different things legally and technically. Here's what actually distinguishes them.",
     category: "security",
     tags: ["e-signature", "digital signature", "sign pdf", "legal"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-10",
     updatedAt: "2026-12-16",
     content: `## Why the terminology confusion happens
@@ -1550,7 +1744,7 @@ A quick metadata check takes seconds and is a good habit before sending any docu
     excerpt: "Repurpose a report, guide, or slide deck as a swipeable Instagram carousel by converting each page into a properly sized image.",
     category: "productivity",
     tags: ["pdf to jpg", "instagram", "social media", "content repurposing"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-14",
     updatedAt: "2026-12-01",
     content: `To turn a PDF into carousel images, open [PDF to JPG](/pdf-to-jpg), select the pages in order and export them as individual images or a ZIP. Check each image for readable text and the aspect ratio you want before uploading to Instagram.
@@ -1680,7 +1874,7 @@ None of this requires expensive software or a steep learning curve — just a ha
     excerpt: "Skip the scanner. Here's how to turn a photo of a paper document into a clean, properly oriented PDF using just your phone's camera.",
     category: "tutorials",
     tags: ["scan to pdf", "mobile scanning", "jpg to pdf", "phone"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-16",
     content: `## Your phone is already a decent scanner
 
@@ -1813,7 +2007,7 @@ A resume that's both visually clean and structurally simple gives you the best o
     excerpt: "Print shops have specific requirements around color mode, bleed, and resolution that a normal 'export to PDF' doesn't account for.",
     category: "pdf-tips",
     tags: ["print pdf", "professional printing", "pdf tips", "design"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-18",
     content: `## Why "it looks fine on my screen" isn't enough
 
@@ -1955,7 +2149,7 @@ Use [Unlock PDF](/unlock-pdf) only when you know the password and are authorized
     excerpt: "Get a PDF's content into an editable Google Workspace file for collaborative editing, without the formatting falling apart.",
     category: "tutorials",
     tags: ["google docs", "google sheets", "pdf to word", "collaboration"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-20",
     content: `## Why go from PDF to Google Docs at all
 
@@ -2050,7 +2244,7 @@ For technical details, the PDF Association documents [how the file header and ca
     excerpt: "Compressing, converting, or watermarking dozens of files one at a time wastes hours. Here's how to handle them efficiently in bulk.",
     category: "productivity",
     tags: ["batch processing", "compress pdf", "workflow", "productivity"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-22",
     updatedAt: "2026-12-16",
     content: `First decide whether you need one combined file or separate outputs. [Merge PDF](/merge-pdf) accepts several documents and produces one PDF. [Compress PDF](/compress-pdf) works on one document at a time. If ten customers each need their own smaller invoice, keep those invoices separate.
@@ -2163,7 +2357,7 @@ A disciplined, consistent approach to assembly, numbering, and redaction is what
     excerpt: "PDF protection tools can restrict copying and printing, but screenshot prevention has real technical limits. Here's an honest look at what's actually achievable.",
     category: "security",
     tags: ["protect pdf", "screenshot", "security", "privacy"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-24",
     updatedAt: "2026-12-01",
     content: `No ordinary PDF can reliably prevent all screenshots once a person is able to view its contents. You can discourage redistribution with [Add Watermark](/add-watermark-to-pdf) or restrict initial access with [Protect PDF](/protect-pdf), but neither guarantees screenshot prevention.
@@ -2225,7 +2419,7 @@ Setting realistic expectations about what digital protection can and can't achie
     excerpt: "Turn a long PDF into an easily navigable document with clickable bookmarks, so readers can jump straight to the section they need.",
     category: "tutorials",
     tags: ["pdf bookmarks", "table of contents", "navigation", "organize pdf"],
-    authorSlug: "maya-ortiz",
+    authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-25",
     updatedAt: "2026-12-16",
     content: `## Why long PDFs need a navigation layer
