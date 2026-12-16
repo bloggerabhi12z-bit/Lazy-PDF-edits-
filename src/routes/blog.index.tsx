@@ -17,12 +17,12 @@ export const Route = createFileRoute("/blog/")({
         {
           name: "description",
           content:
-            "Tutorials, comparison guides, and productivity tips for working with PDFs in 2026. Practical guides from LazyPDF.",
+            "Practical PDF tutorials, original downloadable practice files, troubleshooting guides and privacy explanations from LazyPDF.",
         },
         { property: "og:title", content: "PDF Blog — Lazy PDF" },
         {
           property: "og:description",
-          content: "Tutorials, comparison guides, and productivity tips for working with PDFs.",
+          content: "Practical PDF tutorials, original practice files and document troubleshooting guides.",
         },
         { property: "og:url", content: canonical },
         { property: "og:type", content: "website" },
@@ -87,6 +87,20 @@ function BlogIndex() {
             Tutorials, comparison guides, and productivity tips for working with PDFs.
           </p>
         </header>
+
+        <section aria-labelledby="practice-guides" className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-signal">LazyPDF Labs</p>
+          <h2 id="practice-guides" className="mt-2 font-display text-2xl">Learn with original practice PDFs</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Try page rotation, form flattening and table extraction using synthetic documents with known expected results. No personal records or unverified performance claims.
+          </p>
+          <Link to="/blog/$slug" params={{ slug: "lazypdf-labs-practice-files" }} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-signal px-4 font-semibold text-signal-foreground">
+            Explore practice files and exercises
+          </Link>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Guides are published by LazyPDF. For corrections, <Link to="/contact" className="font-medium text-signal underline">contact us</Link>.
+          </p>
+        </section>
 
         <div className="mt-8 space-y-4">
           <label className="block font-medium" htmlFor="guide-search">
