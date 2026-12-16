@@ -6,6 +6,7 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { useLastResult, publishResult } from "@/lib/result-store";
 const ResultPreview = lazy(() => import("@/components/site/ResultPreview").then(m => ({ default: m.ResultPreview })));
+import { ToolFavorite } from "./ToolFavorite";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ToolSeoContent } from "@/components/site/ToolSeoContent";
 import type { ToolMeta } from "@/lib/tools-registry";
@@ -58,12 +59,15 @@ export function ToolShell({
         id="top"
         className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8"
       >
-        <Breadcrumbs
-          items={[
-            { label: "PDF Tools", to: "/tools" },
-            { label: tool.name },
-          ]}
-        />
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <Breadcrumbs
+            items={[
+              { label: "PDF Tools", to: "/tools" },
+              { label: tool.name },
+            ]}
+          />
+          {!legacyNetlifyEnabled && <ToolFavorite tool={tool} />}
+        </div>
 
         <header className="mx-auto mt-4 flex max-w-3xl flex-col items-center gap-3 text-center sm:mt-10">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-signal-soft text-signal">

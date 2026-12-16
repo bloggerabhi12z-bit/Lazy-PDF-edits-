@@ -73,7 +73,7 @@ You can also [browse all PDF tools](/tools), read our [document guides](/blog), 
 
 export const SECURITY = `# Security
 
-Last updated: August 3, 2026
+Last updated: December 16, 2026
 
 Lazy PDF is built around a simple idea: your documents are yours, and they should never have to leave your device to be edited.
 
@@ -90,7 +90,7 @@ Most PDF tools process files locally. Word to PDF, Excel to PDF and PowerPoint t
 
 ## Account data
 
-If you choose to create an optional account (synced activity and favorites depend on availability), we store metadata about your usage, such as tool names and timestamps — not the contents of your documents.
+When you sign in, your workspace stores favorite tools and up to 50 recent exports in this browser, grouped by account ID. History contains only tool names and export times. On shared devices, clear your history and remove favorites before signing out.
 
 ## Transport security
 
@@ -106,7 +106,7 @@ For anything else related to security, reach out via our [Contact Us](/contact) 
 
 export const PRIVACY_POLICY = `# Privacy Policy
 
-Last updated: December 4, 2026
+Last updated: December 16, 2026
 
 This Privacy Policy explains how Lazy PDF ("Lazy PDF," "we," "us," or "our") handles information when you use www.lazypdf.in (the "Service").
 
@@ -122,7 +122,7 @@ Standard local tool operations happen on your device. Server-assisted Office con
 
 ### b) Account information (optional)
 
-If you create an account, we process the information needed to authenticate it, such as your email address and authentication information, using Google Firebase Authentication. Synced history and favorites are currently unavailable on Cloudflare hosting.
+If you create an account, we process the information needed to authenticate it, such as your email address and authentication information, using Google Firebase Authentication. In this browser, your dashboard uses your account ID to keep favorite tool shortcuts and a list of up to 50 successful exports. This list contains tool identifiers and times only. It does not store files, file names or download links. You can pause or clear history and remove favorites from your dashboard. These settings and entries stay in this browser after sign-out and do not sync to other devices.
 
 ### c) Files imported from third-party services
 
@@ -161,6 +161,7 @@ We may share information with service providers that help operate the Service (i
 
 - **Document contents:** Most processing is local. Server-assisted conversion uses temporary files and attempts cleanup; editor drafts may remain in browser storage.
 - **Account metadata:** Retained while your account is active or as needed to provide the Service.
+- **Browser workspace:** Entries remain until you remove them or clear site data. Older history entries are replaced after 50 exports. Clear local data on each shared device before leaving it.
 - **Analytics data:** Retained according to our analytics providers' standard retention periods.
 
 You can request deletion of your account and associated metadata at any time.
@@ -191,7 +192,7 @@ Questions about this Privacy Policy? Reach us at **[bloggerabhi12z@gmail.com](ma
 
 export const COOKIES = `# Cookies Policy
 
-Last updated: November 28, 2026
+Last updated: December 16, 2026
 
 This Cookies Policy explains how Lazy PDF uses cookies and similar technologies on www.lazypdf.in.
 
@@ -213,7 +214,7 @@ We do **not** use cookies to read or store the contents of files you process wit
 
 ## 3. Third-party cookies
 
-Third-party services, including Google Analytics and our account and hosting providers, may use cookies or similar storage. If advertising is enabled, Google and advertising partners may also use these technologies. Read [Google's partner-site privacy explanation](https://policies.google.com/technologies/partner-sites) and manage personalized ads through [My Ad Center](https://myadcenter.google.com/). Where required, we will provide a suitable advertising consent mechanism before activation. Browser storage also keeps local preferences and may retain editor drafts.
+Third-party services, including Google Analytics and our account and hosting providers, may use cookies or similar storage. If advertising is enabled, Google and advertising partners may also use these technologies. Read [Google's partner-site privacy explanation](https://policies.google.com/technologies/partner-sites) and manage personalized ads through [My Ad Center](https://myadcenter.google.com/). Where required, we will provide a suitable advertising consent mechanism before activation. Browser storage also keeps local preferences, recent tool shortcuts and editor drafts. When signed in, you can manage your local favorites and pause or clear export history on your dashboard. Clearing site data removes these local records.
 
 ## 4. Managing cookies
 
@@ -249,7 +250,7 @@ Lazy PDF is a free, browser-based PDF toolkit for merging, splitting, compressin
 
 - **Founded:** 2026
 - **Product:** Browser-based PDF editing, conversion, and security toolkit
-- **Pricing:** Free, with an optional account (synced history and favorites depend on availability)
+- **Pricing:** Free, with an optional account (favorites and export history are saved in this browser)
 - **Key differentiator:** Local, in-browser processing
 - **Platforms:** Any modern web browser, desktop and mobile — no installation required
 
@@ -271,7 +272,7 @@ For general questions, visit our [Contact Us](/contact) page.`;
 
 export const TERMS = `# Terms & Conditions
 
-Last updated: November 28, 2026
+Last updated: December 16, 2026
 
 Please read these Terms & Conditions ("Terms") carefully before using www.lazypdf.in (the "Service"). By accessing or using the Service, you agree to be bound by these Terms. If you don't agree, please don't use the Service.
 
@@ -285,7 +286,7 @@ You must be at least 13 years old, or the minimum age of digital consent in your
 
 ## 3. Accounts
 
-Creating an account is optional. Synced activity and favorites are currently unavailable on Cloudflare hosting. You are responsible for maintaining the confidentiality of your credentials and for activity under your account. Notify us at **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)** if you suspect unauthorized use.
+Creating an account is optional. Favorite tools and export history are stored in the current browser. Clearing browser data removes them. You are responsible for maintaining the confidentiality of your credentials and for activity under your account. Notify us at **[bloggerabhi12z@gmail.com](mailto:bloggerabhi12z@gmail.com)** if you suspect unauthorized use.
 
 ## 4. Your content
 

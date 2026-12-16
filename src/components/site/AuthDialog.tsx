@@ -88,7 +88,7 @@ export function AuthDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   return <Dialog open={open} onOpenChange={next=>{if(!lock.current)onOpenChange(next);}}>
     <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-xl p-5 sm:max-w-md" onOpenAutoFocus={event=>{event.preventDefault();emailInput.current?.focus();}}>
       <DialogHeader><DialogTitle>{mode==="login"?"Sign in to Lazy PDF":mode==="signup"?"Create your account":"Reset your password"}</DialogTitle>
-        <DialogDescription>Access your optional account. PDF tools work without signing in. Synced history and favorites are currently unavailable.</DialogDescription></DialogHeader>
+        <DialogDescription>Sign in to save favorite tools and export history in this browser. PDF tools also work without an account.</DialogDescription></DialogHeader>
       {!isFirebaseConfigured?<div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Sign-in is temporarily unavailable. You can still use all available PDF tools without an account. Please contact support if this continues.</div>:<form className="grid gap-3" onSubmit={submit} aria-busy={busy}>
         {mode!=="recover"&&<><div className={githubEnabled?"grid grid-cols-2 gap-2":"grid gap-2"}>
           <Button variant="outline" type="button" disabled={busy} onClick={()=>void oauthLogin("google")}><Mail className="mr-2 h-4 w-4"/>Google</Button>

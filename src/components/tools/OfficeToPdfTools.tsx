@@ -1,4 +1,4 @@
-import { publishResult } from "@/lib/result-store";
+import { notifyExport, publishResult } from "@/lib/result-store";
 import { downloadBlob } from "@/lib/download";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { useEffect, useRef, useState } from "react";
@@ -175,6 +175,7 @@ export function WordToPdfTool() {
       setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, download: downloadedAt - receivedAt, preview: finishedAt - downloadedAt, office: officeMetric ? Number(officeMetric[1]) : null });
       setResult({ url: URL.createObjectURL(blob), name: (file.name.replace(/\.docx$/i, "").trim() || "document") + ".pdf", size: blob.size, pages });
       completed = true;
+      notifyExport("word-to-pdf");
     } catch (error) {
       setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t create a valid PDF. Try again or choose another document.");
     } finally { trackToolEvent(completed ? "tool_completed" : "tool_failed", "word-to-pdf"); setBusy(false); }
@@ -288,6 +289,7 @@ export function ExcelToPdfTool() {
       setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, download: downloadedAt - receivedAt, preview: finishedAt - downloadedAt, office: officeMetric ? Number(officeMetric[1]) : null });
       setResult({ pages: pdf.getPageCount(), smallText, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
       completed = true;
+      notifyExport("excel-to-pdf");
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
       setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t convert your workbook right now. Please try again or choose another file.");

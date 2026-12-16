@@ -41,10 +41,10 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
 
         const staticEntries: Entry[] = [
-          { path: "/", lastmod: "2026-12-13", changefreq: "weekly", priority: "1.0" },
+          { path: "/", lastmod: "2026-12-16", changefreq: "weekly", priority: "1.0" },
           { path: "/tools", lastmod: "2026-12-16", changefreq: "weekly", priority: "0.9" },
           { path: "/blog", lastmod: "2026-12-16", changefreq: "weekly", priority: "0.8" },
-          ...["/about", "/contact", "/security", "/privacy-policy", "/terms-and-conditions", "/cookies", "/press"].map(path => ({ path, ...(path === "/privacy-policy" ? { lastmod: "2026-12-04" } : {}) })),
+          ...["/about", "/contact", "/security", "/privacy-policy", "/terms-and-conditions", "/cookies", "/press"].map(path => ({ path, ...(["/security", "/privacy-policy", "/cookies", "/terms-and-conditions", "/press"].includes(path) ? { lastmod: "2026-12-16" } : {}) })),
         ];
 
         // Each tool at its SEO URL (canonical). Skip /tools/{slug} — canonical
