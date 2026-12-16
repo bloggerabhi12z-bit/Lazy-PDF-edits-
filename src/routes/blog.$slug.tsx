@@ -60,7 +60,6 @@ export const Route = createFileRoute("/blog/$slug")({
         { title: `${post.title} | Lazy PDF Blog` },
         ...(post.noindex ? [{ name: "robots", content: "noindex,follow" }] : []),
         { name: "description", content: post.excerpt },
-        { name: "keywords", content: post.tags.join(", ") },
         { name: "author", content: author?.name ?? "Lazy PDF" },
         { property: "article:published_time", content: post.publishedAt },
         ...(post.updatedAt ? [{ property: "article:modified_time", content: post.updatedAt }] : []),
@@ -84,7 +83,7 @@ export const Route = createFileRoute("/blog/$slug")({
             description: post.excerpt,
             datePublished: post.publishedAt,
             dateModified: post.updatedAt ?? post.publishedAt,
-            author: author ? { "@type": author.slug === "lazy-pdf-team" ? "Organization" : "Person", name: author.name } : undefined,
+            author: author ? { "@type": author.slug === "lazy-pdf-team" ? "Organization" : "Person", name: author.name, ...(author.slug === "lazy-pdf-team" ? { url: "https://www.lazypdf.in/about" } : {}) } : undefined,
             publisher: { "@type": "Organization", name: "Lazy PDF" },
             mainEntityOfPage: canonical,
             keywords: post.tags.join(", "),
@@ -175,7 +174,7 @@ function BlogPost() {
           )}
 
           <SiteMarkdown content={post.content} authorLanguage={post.language ?? "en"}
-            className="prose prose-neutral mt-10 max-w-none prose-headings:font-display prose-headings:tracking-tight prose-headings:scroll-mt-24 prose-h2:mt-12 prose-h2:text-3xl prose-h3:mt-8 prose-h3:text-xl prose-a:text-signal prose-a:underline prose-a:underline-offset-4 prose-p:leading-relaxed prose-li:leading-relaxed"
+            className="prose prose-neutral mt-10 max-w-none prose-headings:font-display prose-headings:tracking-tight prose-headings:scroll-mt-24 prose-h2:mt-12 prose-h2:text-3xl prose-h3:mt-8 prose-h3:text-xl prose-table:block prose-table:overflow-x-auto prose-a:text-signal prose-a:underline prose-a:underline-offset-4 prose-p:leading-relaxed prose-li:leading-relaxed"
           />
 
           {author && (
@@ -184,6 +183,7 @@ function BlogPost() {
               <div className="mt-2 font-display text-xl">{author.name}</div>
               <div className="text-sm text-muted-foreground">{author.role}</div>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{author.bio}</p>
+              {author.slug === "lazy-pdf-team" && <div className="mt-3 flex flex-wrap gap-4 text-sm"><Link to="/about" className="font-medium text-signal underline">About LazyPDF</Link><Link to="/contact" className="font-medium text-signal underline">Report a correction</Link><Link to="/blog/$slug" params={{ slug: "lazypdf-labs-practice-files" }} className="font-medium text-signal underline">Our practice files and testing approach</Link></div>}
             </aside>
           )}
 
