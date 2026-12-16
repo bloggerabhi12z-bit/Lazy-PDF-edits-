@@ -1,0 +1,48 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R] /DR << /Font << /F1 3 0 R >> >> /DA (/F1 12 Tf 0 g) >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R /Annots [6 0 R] >>
+endobj
+5 0 obj
+<< /Length 362 >>
+stream
+BT /F1 20 Tf 50 740 Td (LazyPDF practice application) Tj ET
+BT /F1 12 Tf 50 710 Td (Synthetic data only. Change the field before flattening.) Tj ET
+BT /F1 12 Tf 50 670 Td (Application reference: DEMO-2026-001) Tj ET
+BT /F1 12 Tf 50 625 Td (Applicant label:) Tj ET
+BT /F1 12 Tf 50 570 Td (Expected after form flattening: label visible, field not editable.) Tj ET
+
+endstream
+endobj
+6 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (ApplicantLabel) /V (Sample Student) /DV (Sample Student) /Rect [170 615 430 641] /P 4 0 R /F 4 /DA (/F1 12 Tf 0 g) /AP << /N 7 0 R >> >>
+endobj
+7 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 260 26] /Resources << /Font << /F1 3 0 R >> >> /Length 99 >>
+stream
+q 0.95 g 0 0 260 26 re f 0 G 0.5 w 0.5 0.5 259 25 re S BT /F1 12 Tf 5 8 Td (Sample Student) Tj ET Q
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000142 00000 n 
+0000000199 00000 n 
+0000000269 00000 n 
+0000000411 00000 n 
+0000000824 00000 n 
+0000001021 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1258
+%%EOF
