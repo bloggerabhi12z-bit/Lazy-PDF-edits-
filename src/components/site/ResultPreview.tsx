@@ -13,10 +13,11 @@ export function ResultPreview() {
 
   useEffect(() => {
     if (!result) return;
-    // Scroll preview into view so users can review before downloading
+    // A tool can put its verification summary immediately before the preview.
     const timer = window.setTimeout(() => {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document.getElementById("result-preview")?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+      const target = document.querySelector("[data-result-scroll-target]") ?? document.getElementById("result-preview");
+      target?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     }, 50);
     return () => window.clearTimeout(timer);
   }, [result]);

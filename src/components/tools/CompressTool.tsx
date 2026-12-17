@@ -1,20 +1,105 @@
 import { SiteText, useSiteStrings } from "@/lib/site-copy";
 import { useToolLanguage } from "@/lib/use-tool-language";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict, PDFHexString, decodePDFRawStream, pushGraphicsState, popGraphicsState, concatTransformationMatrix, drawObject } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { downloadBlob, formatBytes } from "@/lib/download";
+import { downloadBlob } from "@/lib/download";
 import { publishResult } from "@/lib/result-store";
 import { loadPdf, renderPdfPageToCanvas, canvasToBlob } from "@/lib/pdf-render";
 import { compressionProfiles } from "@/lib/compression-target";
 import { toast } from "sonner";
 import { trackToolEvent } from "@/lib/privacy-consent";
 
-type Result = { original: number; size: number; target: number; profile: number | null; rasterAllowed: boolean; rasterFailed: boolean };
+type PdfInspection =
+  | { status: "readable"; pages: number; checked: number; withText: number | null }
+  | { status: "password" | "unreadable" };
+
+type Result = {
+  original: number;
+  size: number;
+  target: number;
+  profile: number | null;
+  rasterAllowed: boolean;
+  rasterFailed: boolean;
+  inspection: PdfInspection;
+};
+
 const quickTargets = [10, 50, 100, 200, 500, 1024];
+const sizeUnits = { KB: 1024, MB: 1024 * 1024, bytes: 1 };
+type SizeUnit = keyof typeof sizeUnits;
+const textPageLimit = 8;
+const exampleUploadLimit = 200_000;
+
+function readTargetBytes(target: string, unit: SizeUnit) {
+  if (!target.trim()) return 0;
+  const value = Number(target) * sizeUnits[unit];
+  const bytes = unit === "bytes" ? value : Math.floor(value);
+  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null;
+}
+
+async function inspectUploadPdf(file: File, cancelled: () => boolean): Promise<PdfInspection> {
+  try {
+    const pdf = await loadPdf(file);
+    try {
+      if (pdf.numPages < 1) return { status: "unreadable" };
+      let checked = 0;
+      let withText = 0;
+      try {
+        for (let number = 1; number <= Math.min(pdf.numPages, textPageLimit) && !cancelled(); number++) {
+          const page = await pdf.getPage(number);
+          const { items } = await page.getTextContent();
+          checked++;
+          if (items.some(({ str }) => str?.trim())) withText++;
+        }
+      } catch {
+        return { status: "readable", pages: pdf.numPages, checked, withText: null };
+      }
+      return { status: "readable", pages: pdf.numPages, checked, withText };
+    } finally {
+      await pdf.destroy();
+    }
+  } catch (error) {
+    return {
+      status: error instanceof Error && error.name === "PasswordException" ? "password" : "unreadable",
+    };
+  }
+}
+
+function ExactSize({ bytes }: { bytes: number }) {
+  return <>{bytes.toLocaleString()} <SiteText source="bytes" /></>;
+}
+
+function PdfUploadDetails({ inspection }: { inspection: PdfInspection }) {
+  if (inspection.status !== "readable") {
+    return <p className="text-sm text-muted-foreground"><SiteText source={inspection.status === "password"
+      ? "This PDF requires a password to open. Choose a copy that opens without a password."
+      : "The PDF could not be opened for verification."} /></p>;
+  }
+  return (
+    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+      <div>
+        <dt className="text-muted-foreground"><SiteText source="Page count" /></dt>
+        <dd className="font-semibold tabular-nums">{inspection.pages.toLocaleString()}</dd>
+      </div>
+      <div>
+        <dt className="text-muted-foreground"><SiteText source="Opening" /></dt>
+        <dd className="font-semibold"><SiteText source="Opens without a password" /></dd>
+      </div>
+      <div className="col-span-2 sm:col-span-1">
+        <dt className="text-muted-foreground"><SiteText source="Selectable text" /></dt>
+        <dd className="font-semibold">{inspection.withText === null
+          ? <SiteText source="Text check unavailable" />
+          : <>{inspection.withText} / {inspection.checked} <SiteText source="pages checked contain text" /></>}</dd>
+        {inspection.withText !== null && inspection.checked < inspection.pages && (
+          <p className="text-xs text-muted-foreground"><SiteText source="Checked the first 8 pages." /></p>
+        )}
+      </div>
+    </dl>
+  );
+}
 
 // Search from higher quality to lower quality, stopping at the configured
 // readability floor. Keep the highest-quality result that meets the goal.
@@ -263,33 +348,68 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
 
 export function CompressTool() {
   const localized = useToolLanguage("compress-pdf");
-  const t=useSiteStrings(["Select a PDF up to 50 MB.","Size unit","e.g. 100","Compression cancelled.","Compression failed.","Advanced PDF optimization…","Preparing stronger compression…","Cancelling after the current page…"]);
+  const t=useSiteStrings(["Select a PDF up to 50 MB.","Size unit","e.g. 100","e.g. 200000","Compression cancelled.","Compression failed.","Advanced PDF optimization…","Preparing stronger compression…","Checking the output PDF…","Cancelling after the current page…"]);
   const [file, setFile] = useState<File | null>(null);
+  const [inspection, setInspection] = useState<PdfInspection | null>(null);
   const [mode, setMode] = useState<"high" | "balanced" | "extreme">("balanced");
   const [raster, setRaster] = useState(false);
   const [target, setTarget] = useState("");
-  const [unit, setUnit] = useState("KB");
+  const [unit, setUnit] = useState<SizeUnit>("KB");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const running = useRef(false);
   const cancelRequested = useRef(false);
+  const targetBytes = readTargetBytes(target, unit);
+  const hasLimit = targetBytes !== null && targetBytes > 0;
+  const alreadyFits = file !== null && hasLimit && file.size <= targetBytes;
+
+  useEffect(() => {
+    if (!file) return;
+    let active = true;
+    void inspectUploadPdf(file, () => !active).then((details) => {
+      if (active) setInspection(details);
+    });
+    return () => { active = false; };
+  }, [file]);
+
+  useEffect(() => () => { cancelRequested.current = true; }, []);
 
   function clearOutput() { setResult(null); publishResult(null); }
+
+  function setLimit(value: string, nextUnit: SizeUnit) {
+    setTarget(value);
+    setUnit(nextUnit);
+    clearOutput();
+  }
+
   function select(next: File | null) {
     if (running.current) return;
     if (next && (next.size === 0 || next.size > 50 * 1024 * 1024)) { toast.error("Select a non-empty PDF up to 50 MB."); return; }
-    setFile(next); clearOutput(); setTarget(""); setRaster(false); setMode("balanced");
+    setInspection(null);
+    setFile(next);
+    setLimit("", "KB");
+    setRaster(false);
+    setMode("balanced");
   }
   function checkCancelled() {
     if (cancelRequested.current) throw new Error("Compression cancelled.");
   }
 
   async function compress() {
-    if (!file || running.current) return;
-    const targetBytes = target.trim() ? Math.floor(Number(target) * (unit === "MB" ? 1024 * 1024 : 1024)) : 0;
-    if (target.trim() && (!Number.isFinite(targetBytes) || targetBytes <= 0 || targetBytes >= file.size)) {
-      toast.error("Enter a positive target smaller than the original file."); return;
+    if (!file || running.current || inspection?.status !== "readable" || targetBytes === null) return;
+    if (alreadyFits) {
+      setResult({
+        original: file.size,
+        size: file.size,
+        target: targetBytes,
+        profile: null,
+        rasterAllowed: false,
+        rasterFailed: false,
+        inspection,
+      });
+      downloadBlob(file.slice(0, file.size, "application/pdf"), file.name);
+      return;
     }
     running.current = true;
     trackToolEvent("tool_started", "compress");
@@ -390,8 +510,25 @@ export function CompressTool() {
         return Math.abs(page.getWidth() - before.getWidth()) < 0.01 && Math.abs(page.getHeight() - before.getHeight()) < 0.01 && page.getRotation().angle === before.getRotation().angle;
       })) throw new Error("Output validation failed: page geometry changed.");
       checkCancelled();
-      setResult({ original: original.byteLength, size: best.byteLength, target: targetBytes, profile: bestProfile, rasterAllowed: raster, rasterFailed });
-      downloadBlob(best, (best.byteLength < original.byteLength ? "lazy-pdf-compressed-" : "lazy-pdf-original-") + file.name);
+      const name = (best.byteLength < original.byteLength ? "lazy-pdf-compressed-" : "lazy-pdf-original-") + file.name;
+      const output = best === original
+        ? file
+        : new File([best as BlobPart], name, { type: "application/pdf" });
+      setProgress(t("Checking the output PDF…"));
+      const outputInspection = output === file
+        ? inspection
+        : await inspectUploadPdf(output, () => cancelRequested.current);
+      checkCancelled();
+      setResult({
+        original: original.byteLength,
+        size: output.size,
+        target: targetBytes,
+        profile: bestProfile,
+        rasterAllowed: raster,
+        rasterFailed,
+        inspection: outputInspection,
+      });
+      downloadBlob(output === file ? file.slice(0, file.size, "application/pdf") : output, name);
       trackToolEvent("tool_completed", "compress");
       trackToolEvent("compression_completed", "compress", {
         savings: 100 * (original.byteLength - best.byteLength) / original.byteLength,
@@ -410,51 +547,141 @@ export function CompressTool() {
   const missed = result && result.target > 0 && result.size > result.target;
 
   return <div className="mx-auto max-w-4xl space-y-5">
-    {!file ? <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} maxSize={50 * 1024 * 1024} hint={t("Select a PDF up to 50 MB.")} /> : <>
-      <SingleFilePicker file={file} onChange={() => select(null)} />
-      <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
-        <h2 className="font-display text-xl"><SiteText source={"Compression settings"}/></h2>
-        <div>
-          <label htmlFor="compression-target" className="text-sm font-medium"><SiteText source={"Target file size (optional)"}/></label>
-          <div className="mt-2 flex gap-2">
-            <Input id="compression-target" className="min-h-11 min-w-0 flex-1" type="number" inputMode="decimal" min="0.1" step="any" value={target} disabled={busy} onChange={e => { setTarget(e.target.value); clearOutput(); }} placeholder={t("e.g. 100")} />
-            <select aria-label={t("Size unit")} className="min-h-11 rounded-lg border border-border bg-background px-3" value={unit} disabled={busy} onChange={e => { setUnit(e.target.value); clearOutput(); }}><option>KB</option><option>MB</option></select>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">{quickTargets.filter(kb => kb * 1024 < file.size).map(kb => <Button key={kb} type="button" variant="outline" size="sm" disabled={busy} aria-pressed={unit === (kb === 1024 ? "MB" : "KB") && Number(target) === (kb === 1024 ? 1 : kb)} className="min-h-10" onClick={() => { setUnit(kb === 1024 ? "MB" : "KB"); setTarget(String(kb === 1024 ? 1 : kb)); clearOutput(); }}>{kb === 1024 ? "1 MB" : kb + " KB"}</Button>)}</div>
-          <p className="mt-2 text-xs text-muted-foreground">We aim for a file at or below this limit, not an exact byte count. 1 KB = 1024 bytes.</p>
+    {!file ? (
+      <section aria-labelledby="pdf-upload-check" className="space-y-3">
+        <div className="px-1">
+          <h2 id="pdf-upload-check" className="font-display text-xl"><SiteText source="PDF upload check" /></h2>
+          <p className="mt-1 text-sm text-muted-foreground"><SiteText source="Check a PDF’s exact size, page count and selectable text before you submit it." /></p>
         </div>
+        <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }}
+          multiple={false} maxSize={50 * 1024 * 1024} hint={t("Select a PDF up to 50 MB.")} />
+      </section>
+    ) : <>
+      <SingleFilePicker file={file} onChange={() => select(null)} />
+      <section aria-labelledby="pdf-upload-check" className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <h2 id="pdf-upload-check" className="font-display text-xl"><SiteText source="PDF upload check" /></h2>
+        <p className="text-sm text-muted-foreground"><SiteText source="Enter the maximum file size shown by your upload form. Check the exact size before and after compressing." /></p>
+        <div>
+          <label htmlFor="compression-target" className="text-sm font-medium"><SiteText source="Maximum upload size (optional)" /></label>
+          <div className="mt-2 flex gap-2">
+            <Input id="compression-target" className="min-h-11 min-w-0 flex-1" type="number"
+              inputMode={unit === "bytes" ? "numeric" : "decimal"} min={1 / sizeUnits[unit]}
+              step={unit === "bytes" ? 1 : "any"} value={target} disabled={busy}
+              aria-invalid={targetBytes === null} aria-describedby="compression-limit-help"
+              onChange={e => setLimit(e.target.value, unit)} placeholder={t(unit === "bytes" ? "e.g. 200000" : "e.g. 100")} />
+            <select aria-label={t("Size unit")} className="min-h-11 rounded-lg border border-border bg-background px-3"
+              value={unit} disabled={busy} onChange={e => setLimit(target, e.target.value as SizeUnit)}>
+              <option value="KB">KB</option>
+              <option value="MB">MB</option>
+              <option value="bytes">Bytes</option>
+            </select>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={busy} className="min-h-11"
+              aria-pressed={unit === "bytes" && targetBytes === exampleUploadLimit}
+              onClick={() => setLimit(String(exampleUploadLimit), "bytes")}>
+              <ExactSize bytes={exampleUploadLimit} />
+            </Button>
+            {quickTargets.filter(kb => kb * 1024 < file.size).map(kb => {
+              const presetUnit = kb === 1024 ? "MB" : "KB";
+              const presetValue = kb === 1024 ? 1 : kb;
+              return <Button key={kb} type="button" variant="outline" size="sm" disabled={busy}
+                className="min-h-11" aria-pressed={unit === presetUnit && Number(target) === presetValue}
+                onClick={() => setLimit(String(presetValue), presetUnit)}>
+                {presetValue} {presetUnit}
+              </Button>;
+            })}
+          </div>
+          <p id="compression-limit-help" className="mt-2 text-xs text-muted-foreground">
+            <SiteText source="KB and MB use 1,024 and 1,048,576 bytes here. Choose Bytes if your form uses an exact byte limit." />
+          </p>
+        </div>
+        <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <dt className="text-muted-foreground"><SiteText source="Original size" /></dt>
+              <dd className="font-semibold tabular-nums"><ExactSize bytes={file.size} /></dd>
+            </div>
+            {hasLimit && <div>
+              <dt className="text-muted-foreground"><SiteText source="Requested limit" /></dt>
+              <dd className="font-semibold tabular-nums"><ExactSize bytes={targetBytes} /></dd>
+            </div>}
+          </dl>
+          {inspection ? <PdfUploadDetails inspection={inspection} /> : (
+            <p role="status" className="text-sm text-muted-foreground"><SiteText source="Checking the original PDF…" /></p>
+          )}
+          {targetBytes === null ? (
+            <p role="status" className="text-sm font-medium"><SiteText source={unit === "bytes"
+              ? "Enter a positive whole number of bytes."
+              : "Enter a size equal to at least one byte."} /></p>
+          ) : hasLimit && (
+            <p role="status" className="text-sm font-semibold">
+              <SiteText source={alreadyFits ? "Original meets the size limit." : "Original exceeds the size limit."} />
+            </p>
+          )}
+        </div>
+      </section>
+      <section aria-labelledby="compression-settings" className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <h2 id="compression-settings" className="font-display text-xl"><SiteText source={alreadyFits ? "Review your original" : "Compression settings"} /></h2>
+        {alreadyFits && <p className="text-sm text-muted-foreground"><SiteText source="Preview and download the original file as-is." /></p>}
+        {!alreadyFits && (
         <fieldset className="space-y-2" disabled={busy}>
           <legend className="mb-2 text-sm font-medium"><SiteText source={"Compression level"}/></legend>
           {([
             ["high", "High quality", "Lighter image compression to retain more detail."],
-            ["balanced", "Recommended", "Aim for over 50% savings when possible, with automatic image-based fallback if needed."],
+            ["balanced", "Recommended", "Balance file size and image detail."],
             ["extreme", "Extreme compression", "Prioritize the smallest practical file. Very small targets can make text difficult to read."],
           ] as const).map(([value, label, detail]) => <label key={value} className={"flex cursor-pointer items-start gap-3 rounded-xl border p-3 sm:p-4 " + (mode === value ? "border-signal bg-signal-soft/20" : "border-border")}>
-            <input className="mt-1 h-4 w-4 shrink-0 accent-signal" type="radio" name="compression-level" checked={mode === value} onChange={() => { setMode(value); setRaster(value !== "high"); clearOutput(); }} />
+            <input className="mt-1 h-4 w-4 shrink-0 accent-signal" type="radio" name="compression-level" checked={mode === value} onChange={() => { setMode(value); clearOutput(); }} />
             <span><strong className="block text-sm"><SiteText source={label}/></strong><span className="text-sm text-muted-foreground"><SiteText source={detail}/></span></span>
           </label>)}
-          <p className="text-xs text-muted-foreground"><SiteText source={"We first optimize the original PDF. Recommended and Extreme may create an image-only copy when more savings are needed. Rewriting signed PDFs may invalidate signatures."}/></p>
+          <p className="text-xs text-muted-foreground"><SiteText source="Rewriting signed PDFs may invalidate signatures." /></p>
           <label className="flex items-start gap-3 rounded-xl border border-border p-3">
             <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={raster} disabled={busy} onChange={e => { setRaster(e.target.checked); clearOutput(); }} />
-            <span className="text-sm"><strong className="block"><SiteText source={"Allow image-only output for additional savings"}/></strong><SiteText source={"On by default in Recommended and Extreme. If the size goal is missed, the tool may remove searchable text, links, form fields and signatures by converting pages into images. Uncheck to keep the original text and interactive features instead."}/></span>
+            <span className="text-sm"><strong className="block"><SiteText source="Allow image-only output for additional savings" /></strong><SiteText source="Converting pages into images can reduce file size and remove searchable text, links, form fields and signatures." /></span>
           </label>
         </fieldset>
+        )}
         {progress && <p role="status" className="text-sm">{progress}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button variant="action" size="xl" className="w-full sm:w-auto" disabled={busy} onClick={compress}>{busy ? <SiteText source="Compressing…"/> : localized.action ?? <SiteText source="Compress PDF"/>}</Button>
+          <Button variant="action" size="xl" className="w-full sm:w-auto"
+            disabled={busy || inspection?.status !== "readable" || targetBytes === null} onClick={compress}>
+            {busy ? <SiteText source="Compressing…" /> : alreadyFits
+              ? <SiteText source="Preview original PDF" />
+              : localized.action ?? <SiteText source="Compress PDF" />}
+          </Button>
           {busy && <Button variant="outline" size="lg" onClick={() => { cancelRequested.current = true; setProgress(t("Cancelling after the current page…")); }}><SiteText source={"Cancel"}/></Button>}
         </div>
       </section>
-      {result && <section role="status" className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
-        <h3 className="font-semibold"><SiteText source={reached ? "Target reached" : missed ? "Target not reached" : "Compression complete"}/></h3>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div><p className="text-xs text-muted-foreground"><SiteText source={"Original"}/></p><p className="font-semibold">{formatBytes(result.original)}</p></div>
-          <div><p className="text-xs text-muted-foreground"><SiteText source={"Output"}/></p><p className="font-semibold">{formatBytes(result.size)} ({result.size.toLocaleString()} bytes)</p></div>
-          {result.target > 0 && <div><p className="text-xs text-muted-foreground"><SiteText source={"Requested limit"}/></p><p className="font-semibold">{formatBytes(result.target)}</p></div>}
-        </div>
-        <p className="text-sm">{(100 * (result.original - result.size) / result.original).toFixed(1)}% saved · {result.profile === null ? "Non-rasterized output" : "Image-based output, " + compressionProfiles[result.profile].dpi + " DPI"}</p>
+      {result && <section aria-labelledby="compression-result" data-result-scroll-target
+        className="scroll-mt-24 space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <h2 id="compression-result" className="font-display text-xl"><SiteText source="Result upload check" /></h2>
+        <p role="status" className="font-semibold"><SiteText source={reached ? "Meets the size limit." : missed ? "Exceeds the size limit." : "Compression complete."} /></p>
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground"><SiteText source="Original size" /></dt>
+            <dd className="font-semibold tabular-nums"><ExactSize bytes={result.original} /></dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground"><SiteText source="Output size" /></dt>
+            <dd className="font-semibold tabular-nums"><ExactSize bytes={result.size} /></dd>
+          </div>
+          {result.target > 0 && <div>
+            <dt className="text-muted-foreground"><SiteText source="Requested limit" /></dt>
+            <dd className="font-semibold tabular-nums"><ExactSize bytes={result.target} /></dd>
+          </div>}
+        </dl>
+        <PdfUploadDetails inspection={result.inspection} />
+        {result.size < result.original && <p className="text-sm">
+          {(100 * (result.original - result.size) / result.original).toFixed(1)}% <SiteText source="smaller" />
+          {result.profile !== null && <> · <SiteText source="Image-based output" />, {compressionProfiles[result.profile].dpi} DPI</>}
+        </p>}
+        <p className="text-sm text-muted-foreground"><SiteText source="Check small text and stamps in the preview. Follow the rest of the upload form’s requirements." /></p>
+        <a className="inline-flex min-h-11 items-center font-medium text-signal underline" href="#result-preview"><SiteText source="Go to PDF preview" /></a>
         {missed && <p className="text-sm text-muted-foreground">{!result.rasterAllowed ? "Allow image-only output for stronger compression if losing searchable text and interactive features is acceptable." : "The available result exceeds your requested limit. Try Extreme compression or choose a larger target to retain readability."}</p>}
-        {result.size === result.original && <p className="text-sm text-muted-foreground"><SiteText source={"No smaller output was found. The original file is available to download."}/></p>}
+        {result.size === result.original && <p className="text-sm text-muted-foreground"><SiteText source={reached
+          ? "The original PDF already fits and was kept unchanged."
+          : "No smaller output was found. The original file is available to download."} /></p>}
         {result.rasterFailed && <p className="text-sm text-muted-foreground"><SiteText source={"Image-based compression could not finish. The best available result is shown."}/></p>}
         {result.profile !== null && <p className="text-sm text-muted-foreground"><SiteText source={"Image-only output: searchable text, links, forms and signatures are not retained. Review readability before downloading."}/></p>}
         {result.target === 0 && result.size > result.original * 0.5 && <p className="text-sm text-muted-foreground"><SiteText source={"Further reduction may affect readability. The smallest result found with the selected settings is shown."}/></p>}
