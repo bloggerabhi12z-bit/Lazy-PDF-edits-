@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { InlineAnalyticsConsent } from "@/components/site/PrivacyConsent";
 import { Breadcrumbs, getBreadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { POSTS, CATEGORIES, getAuthor, readingTime } from "@/lib/blog-data";
 import { Calendar, Clock, Tag as TagIcon } from "lucide-react";
@@ -87,6 +88,7 @@ function BlogIndex() {
             Tutorials, comparison guides, and productivity tips for working with PDFs.
           </p>
         </header>
+        <InlineAnalyticsConsent className="mt-6" />
 
         <section aria-labelledby="practice-guides" className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-signal">LazyPDF Labs</p>

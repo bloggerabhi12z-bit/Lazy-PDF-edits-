@@ -3,6 +3,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { InlineAnalyticsConsent } from "@/components/site/PrivacyConsent";
 import { TOOLS, PRIORITY_TOOL_SLUGS, CATEGORIES } from "@/lib/tools-registry";
 import { ArrowRight, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,7 @@ export function ToolsIndex() {
           </p>
         </section>
 
+        <InlineAnalyticsConsent className="mx-auto mt-6 max-w-2xl" />
         <div className="relative mx-auto mt-8 max-w-2xl">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input

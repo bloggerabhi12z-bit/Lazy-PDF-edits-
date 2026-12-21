@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { ShieldCheck, Server } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { InlineAnalyticsConsent } from "@/components/site/PrivacyConsent";
 import { useLastResult, publishResult } from "@/lib/result-store";
 const ResultPreview = lazy(() => import("@/components/site/ResultPreview").then(m => ({ default: m.ResultPreview })));
 import { ToolFavorite } from "./ToolFavorite";
@@ -97,6 +98,7 @@ export function ToolShell({
           if (event.target instanceof Element && event.target.closest("a[download]")) trackToolEvent("tool_download_clicked", tool.slug);
         }}><DeferredResultPreview /></div>
 
+        <InlineAnalyticsConsent className="mx-auto mt-4 max-w-3xl" />
         <ToolSeoContent tool={tool} seo={seo} />
       </main>
 

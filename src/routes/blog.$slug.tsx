@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { marked } from "marked";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { InlineAnalyticsConsent } from "@/components/site/PrivacyConsent";
 import { Breadcrumbs, getBreadcrumbSchema } from "@/components/site/Breadcrumbs";
 import {
   getPost,
@@ -150,6 +151,7 @@ function BlogPost() {
               </span>
             </div>
           </header>
+          <InlineAnalyticsConsent className="mt-6" />
 
           {post.slug === "pdf-version-differences-explained" && (
             <aside className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5">

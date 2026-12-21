@@ -171,9 +171,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <SiteCopyProvider>
-        <Outlet />
-        <PrivacyConsent />
-        <Toaster richColors position="top-right" />
+          <PrivacyConsent>
+            <Outlet />
+          </PrivacyConsent>
+          <Toaster richColors position="top-right" />
         </SiteCopyProvider>
       </AuthProvider>
     </QueryClientProvider>
