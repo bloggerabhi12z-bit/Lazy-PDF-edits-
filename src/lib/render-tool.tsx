@@ -54,18 +54,18 @@ function ToolLoading() {
   </div>;
 }
 
-function ClientTool({ slug }: { slug: string }) {
+function ClientTool({ slug, compressionSize }: { slug: string; compressionSize?: string }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   if (!mounted) return <ToolLoading />;
-  return <Suspense fallback={<ToolLoading />}>{renderSelectedTool(slug)}</Suspense>;
+  return <Suspense fallback={<ToolLoading />}>{renderSelectedTool(slug, compressionSize)}</Suspense>;
 }
 
 export function renderTool(slug: string, compressionSize?: string): ReactNode {
-  return <ClientTool key={slug} slug={slug} />;
+  return <ClientTool key={slug} slug={slug} compressionSize={compressionSize} />;
 }
 
-function renderSelectedTool(slug: string): ReactNode {
+function renderSelectedTool(slug: string, compressionSize?: string): ReactNode {
   switch (slug) {
     case "merge": return <MergeTool />;
     case "split": return <SplitTool />;
