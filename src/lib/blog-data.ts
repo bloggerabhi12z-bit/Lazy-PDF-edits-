@@ -253,7 +253,7 @@ The files are intentionally small and simple. They are not representative of com
 
 ## Rotation exercise
 
-Correct page 2 with [Organize PDF](/organize-pdf) and save a new copy. Reopen it in another reader and verify the TOP markers, page count and sequence. See our [rotation guide](/blog/how-to-rotate-pdf-pages-permanently).
+Correct page 2 with [Rotate PDF](/rotate-pdf) and save a new copy. Reopen it in another reader and verify the TOP markers, page count and sequence. See our [rotation guide](/blog/how-to-rotate-pdf-pages-permanently).
 
 ## Flattening exercise
 

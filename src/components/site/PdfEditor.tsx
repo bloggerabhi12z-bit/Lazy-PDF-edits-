@@ -161,6 +161,7 @@ function PdfEditorInner({
   file,
   actionLabel,
   busy = false,
+  selectionHint,
   onReplace,
   onApply,
   fileKey,
@@ -271,7 +272,7 @@ function PdfEditorInner({
   const [
     showPagePanel,
     setShowPagePanel,
-  ] = useState(false);
+  ] = useState(Boolean(selectionHint));
 
   const [
     showSearch,
@@ -1659,7 +1660,7 @@ function PdfEditorInner({
         const restoredPages =
           canRestore &&
           draft
-            ? draft.pages
+            ? draft.pages.map((page) => ({ ...page, selected: false }))
             : initialPages(
                 doc.numPages,
               );
@@ -2786,7 +2787,7 @@ function PdfEditorInner({
 
           // Never report a successful export with missing annotations.
           // If embedding fails, the outer catch retains all edits for retry.
-          const finalBlob = await stampElements(result.blob, pages, elements);
+          const finalBlob = await stampElements(result.blob, result.exportedPages ?? pages, elements);
 
           let thumbUrl:
             | string
@@ -2971,6 +2972,13 @@ function PdfEditorInner({
           onReplace
         }
       />
+    );
+  }
+
+  function togglePageSelection(index: number) {
+    commit(
+      pages.map((page, pageIndex) => pageIndex === index ? { ...page, selected: !page.selected } : page),
+      elements,
     );
   }
 
@@ -3177,9 +3185,8 @@ function PdfEditorInner({
               !value,
           )
         }
-        onPageClick={
-          handlePageClick
-        }
+        onPageClick={handlePageClick}
+        onTogglePageSelection={selectionHint ? togglePageSelection : undefined}
         onRotatePage={
           rotatePage
         }
@@ -3197,6 +3204,12 @@ function PdfEditorInner({
         }
       />
 
+      {selectionHint && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-card px-3 py-2 text-xs text-foreground sm:px-5 sm:text-sm">
+          <span>{selectionHint}</span>
+          <span role="status" className="font-medium">{pages.filter((page) => page.selected).length} selected</span>
+        </div>
+      )}
       <main className="min-h-0 min-w-0 flex-1">
         {phase ===
           "reading" ||
@@ -3223,30 +3236,8 @@ function PdfEditorInner({
               setCurrent
             }
             phase={phase}
-            onToggleSelect={(
-              index,
-            ) =>
-              commit(
-                pages.map(
-                  (
-                    page,
-                    pageIndex,
-                  ) =>
-                    pageIndex ===
-                    index
-                      ? {
-                          ...page,
-                          selected:
-                            !page.selected,
-                        }
-                      : page,
-                ),
-                elements,
-              )
-            }
-            selectionMode={
-              false
-            }
+            onToggleSelect={togglePageSelection}
+            selectionMode={Boolean(selectionHint) && activeTool === "select"}
             elements={
               elements
             }

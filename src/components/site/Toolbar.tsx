@@ -211,6 +211,7 @@ type Props = {
   onTogglePagePanel: () => void;
 
   onPageClick: (index: number) => void;
+  onTogglePageSelection?: (index: number) => void;
   onRotatePage: (
     index: number,
     delta: number,
@@ -1383,12 +1384,16 @@ export function Toolbar(props: Props) {
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      props.onPageClick(
-                        index,
-                      )
-                    }
-                    className="block w-full rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+                    aria-label={`Page ${index + 1}`}
+                    aria-pressed={props.onTogglePageSelection ? page.selected : undefined}
+                    onClick={() => {
+                      props.onPageClick(index);
+                      props.onTogglePageSelection?.(index);
+                    }}
+                    className={cn(
+                      "block w-full rounded-lg bg-slate-100 p-1 dark:bg-slate-800",
+                      props.onTogglePageSelection && page.selected && "ring-2 ring-signal",
+                    )}
                   >
                     {!page.isBlank && props.thumbs[page.originalIndex] ? (
                       <img
@@ -1408,11 +1413,18 @@ export function Toolbar(props: Props) {
                   </button>
 
                   <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-slate-400">
-                    <span>
-                      Page{" "}
-                      {index +
-                        1}
-                    </span>
+                    {props.onTogglePageSelection ? (
+                      <label className="inline-flex min-h-9 shrink-0 items-center gap-1.5 px-1 text-xs text-foreground">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select page ${index + 1}`}
+                          checked={page.selected}
+                          onChange={() => props.onTogglePageSelection?.(index)}
+                          className="h-4 w-4 accent-[var(--signal)]"
+                        />
+                        {index + 1}
+                      </label>
+                    ) : <span>Page {index + 1}</span>}
 
                     <div className="flex gap-0.5">
                       <button

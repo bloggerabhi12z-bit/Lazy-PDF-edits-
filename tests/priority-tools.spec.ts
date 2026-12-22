@@ -61,6 +61,32 @@ test("split copies the inclusive page range and rejects invalid ranges", async (
   await expect(page.locator("#result-preview")).toHaveCount(0);
 });
 
+test("extract pages exports the pages picked in the editor", async ({ page }) => {
+  await openTool(page, "extract-pdf-pages");
+  await selectPdf(page, await fixture([[300, 400], [500, 300], [200, 600]]));
+  await page.getByRole("button", { name: "Page 2", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "Select page 2" })).toBeChecked();
+  await page.getByRole("button", { name: "Extract selected", exact: true }).click();
+  const pdf = await PDFDocument.load(await output(page));
+  expect(pdf.getPages().map((p) => [p.getWidth(), p.getHeight()])).toEqual([[500, 300]]);
+});
+
+test("delete pages exports after ticking a page or removing it in the sidebar", async ({ page }) => {
+  const bytes = await fixture([[300, 400], [500, 300], [200, 600]]);
+  for (const method of ["checkbox", "sidebar"]) {
+    await openTool(page, "delete-pdf-pages");
+    await selectPdf(page, bytes, method + ".pdf");
+    if (method === "checkbox") {
+      await page.getByRole("checkbox", { name: "Select page 2" }).check();
+    } else {
+      await page.getByRole("button", { name: "Delete", exact: true }).nth(1).click();
+    }
+    await page.getByRole("button", { name: "Apply changes", exact: true }).click();
+    const pdf = await PDFDocument.load(await output(page));
+    expect(pdf.getPages().map((p) => [p.getWidth(), p.getHeight()])).toEqual([[300, 400], [200, 600]]);
+  }
+});
+
 test("JPG to PDF keeps one page per photo and original aspect ratios", async ({page}) => {
   await openTool(page,"jpg-to-pdf");
   const imgs=await page.evaluate(()=>[[120,80],[60,100]].map(([w,h])=>{
@@ -103,6 +129,18 @@ test("compression never grows the input and preserves page count", async ({page}
   const out=await output(page);
   expect(out.length).toBeLessThanOrEqual(bytes.length);
   expect((await PDFDocument.load(out)).getPageCount()).toBe(3);
+});
+
+test("compression preview flags an output above the requested byte limit", async ({ page }) => {
+  await openTool(page, "compress-pdf");
+  await selectPdf(page, await fixture([[300, 400], [500, 300], [200, 600]]));
+  await page.getByRole("combobox", { name: "Size unit" }).selectOption("bytes");
+  await page.getByRole("spinbutton", { name: "Maximum upload size (optional)" }).fill("1");
+  await page.getByRole("button", { name: "Compress PDF", exact: true }).click();
+  const preview = page.locator("#result-preview");
+  await expect(preview.getByText("File exceeds the size limit", { exact: true })).toBeVisible({ timeout: 120000 });
+  await expect(preview.getByText("Ready to use", { exact: true })).toHaveCount(0);
+  expect((await output(page)).length).toBeGreaterThan(1);
 });
 
 test("Word to PDF live conversion returns a readable PDF", async ({page}) => {

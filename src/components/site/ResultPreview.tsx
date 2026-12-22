@@ -1,7 +1,7 @@
 import { SiteText } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { useToolLanguage } from "@/lib/use-tool-language";
-import { Download, X, FileCheck2, FileText, RotateCcw, ShieldCheck } from "lucide-react";
+import { Download, X, FileCheck2, FileText, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLastResult } from "@/lib/result-store";
 import { publishResult } from "@/lib/result-store";
@@ -23,6 +23,8 @@ export function ResultPreview() {
   }, [result]);
 
   if (!result) return null;
+  const sizeLimit = result.sizeLimit;
+  const exceedsSizeLimit = sizeLimit !== undefined && result.size > sizeLimit;
   return (
         <section
           id="result-preview"
@@ -32,10 +34,10 @@ export function ResultPreview() {
           <div className="flex flex-col gap-4 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5">
             <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
               <div className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-signal-soft text-foreground sm:h-11 sm:w-11">
-                <FileCheck2 className="h-5 w-5" />
+                {exceedsSizeLimit ? <TriangleAlert className="h-5 w-5" /> : <FileCheck2 className="h-5 w-5" />}
               </div>
               <div className="min-w-0">
-                <div className="font-display text-xl leading-tight sm:text-2xl"><SiteText source="Your file is ready"/></div>
+                <div className="font-display text-xl leading-tight sm:text-2xl">{exceedsSizeLimit ? <SiteText source="File exceeds the size limit" /> : <SiteText source="Your file is ready" />}</div>
                 <div className="mt-0.5 text-sm text-muted-foreground"><SiteText source="Review the result before downloading."/></div>
               </div>
             </div>
@@ -93,6 +95,12 @@ export function ResultPreview() {
                     <dt className="text-muted-foreground">Size</dt>
                     <dd className="font-medium">{formatBytes(result.size)}</dd>
                   </div>
+                  {exceedsSizeLimit && (
+                    <div className="flex justify-between gap-4 py-2.5 sm:py-3">
+                      <dt className="text-muted-foreground"><SiteText source="Maximum upload size" /></dt>
+                      <dd className="font-medium">{formatBytes(sizeLimit)}</dd>
+                    </div>
+                  )}
                 </dl>
                 <div className="mt-4 flex gap-2 text-xs leading-relaxed text-muted-foreground sm:mt-5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-signal" />
@@ -110,10 +118,12 @@ export function ResultPreview() {
             </aside>
           </div>
 
-          <div className="hidden items-center justify-between border-t border-border px-5 py-3 text-xs text-muted-foreground sm:flex sm:px-7">
-            <span>Output generated successfully</span>
-            <span>Ready to use</span>
-          </div>
+          {!exceedsSizeLimit && (
+            <div className="hidden items-center justify-between border-t border-border px-5 py-3 text-xs text-muted-foreground sm:flex sm:px-7">
+              <span>Output generated successfully</span>
+              <span>Ready to use</span>
+            </div>
+          )}
 
           {/* Sticky mobile download bar — keeps the primary action reachable without scrolling past the preview */}
           <div className="sticky bottom-0 z-10 border-t border-border bg-card px-4 py-3 sm:hidden">

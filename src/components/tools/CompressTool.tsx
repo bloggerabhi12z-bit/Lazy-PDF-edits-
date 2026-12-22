@@ -528,7 +528,9 @@ export function CompressTool() {
         rasterFailed,
         inspection: outputInspection,
       });
-      downloadBlob(output === file ? file.slice(0, file.size, "application/pdf") : output, name);
+      downloadBlob(output === file ? file.slice(0, file.size, "application/pdf") : output, name, "application/pdf", {
+        sizeLimit: targetBytes || undefined,
+      });
       trackToolEvent("tool_completed", "compress");
       trackToolEvent("compression_completed", "compress", {
         savings: 100 * (original.byteLength - best.byteLength) / original.byteLength,

@@ -16,16 +16,16 @@ export function ExtractPagesTool() {
       if (!picked.length) throw new Error("Select at least one page to extract.");
       const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
       const out = await PDFDocument.create();
-      const copied = await out.copyPages(src, picked.map((p) => p.originalIndex));
-      copied.forEach((page, i) => {
-        const rot = picked[i].rotation;
-        if (rot) page.setRotation(degrees((page.getRotation().angle + rot) % 360));
-        out.addPage(page);
-      });
+      const copied = await out.copyPages(src, picked.filter((page) => !page.isBlank).map((page) => page.originalIndex));
+      let copiedIndex = 0;
+      for (const planned of picked) {
+        const page = planned.isBlank ? out.addPage([595, 842]) : out.addPage(copied[copiedIndex++]);
+        if (planned.rotation) page.setRotation(degrees((page.getRotation().angle + planned.rotation) % 360));
+      }
       const bytes = await out.save();
       const blob = new Blob([bytes as BlobPart], { type: "application/pdf" });
       toast.success(`Extracted ${picked.length} page(s).`);
-      return { blob, filename: `lazy-pdf-extracted-${file.name}` };
+      return { blob, filename: `lazy-pdf-extracted-${file.name}`, exportedPages: picked };
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Extract failed.");
     } finally {

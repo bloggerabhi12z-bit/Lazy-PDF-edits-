@@ -41,8 +41,9 @@ try:
     if layout != 'original':
         landscape = orientation == 'landscape' or (orientation == 'auto' and any(area.EndColumn-area.StartColumn >= 5 for _, area in visible))
         width, height = {'a4':(21000,29700),'a3':(29700,42000),'a2':(42000,59400),'a1':(59400,84100),'letter':(21590,27940)}[paper]
-        for sheet, area in visible:
-            if not sheet.getPrintAreas(): sheet.setPrintAreas((area,))
+        # Leave explicit print ranges intact and let Calc determine implicit
+        # ranges. A used-cell range clips text that spills into blank columns.
+        for sheet, _ in visible:
             style = styles.getByName(sheet.PageStyle)
             style.IsLandscape = landscape
             style.Width, style.Height = (height,width) if landscape else (width,height)

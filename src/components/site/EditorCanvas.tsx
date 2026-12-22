@@ -326,6 +326,7 @@ function PagePane(props: {
       className={cn(
         "group relative shrink-0 overflow-hidden bg-white shadow-[0_8px_30px_rgba(15,23,42,0.08)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.28)]",
         props.selectionMode && "cursor-pointer",
+        props.selectionMode && props.page.selected && "ring-2 ring-signal",
       )}
       style={{ width: displayW, height: displayH }}
       onClick={props.selectionMode ? props.onToggleSelect : undefined}

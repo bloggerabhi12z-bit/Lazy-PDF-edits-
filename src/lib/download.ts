@@ -1,6 +1,11 @@
-import { publishResult } from "./result-store";
+import { publishResult, type DownloadResult } from "./result-store";
 
-export function downloadBlob(bytes: Uint8Array | Blob, filename: string, mime = "application/pdf") {
+export function downloadBlob(
+  bytes: Uint8Array | Blob,
+  filename: string,
+  mime = "application/pdf",
+  options?: Pick<DownloadResult, "sizeLimit">,
+) {
   const blob = bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type: mime });
   const url = URL.createObjectURL(blob);
   publishResult({
@@ -9,6 +14,7 @@ export function downloadBlob(bytes: Uint8Array | Blob, filename: string, mime = 
     size: blob.size,
     url,
     createdAt: Date.now(),
+    ...options,
   });
 }
 

@@ -6,6 +6,7 @@ export type DownloadResult = {
   size: number;
   url: string;
   createdAt: number;
+  sizeLimit?: number;
 };
 
 let current: DownloadResult | null = null;

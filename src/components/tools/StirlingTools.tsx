@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { PDFDocument } from "pdf-lib";
-import { marked } from "marked";
-
 import { Copy, FileMinus2, FileOutput, ImageDown, Loader2, ScanText, Trash2 } from "lucide-react";
 import { DropZone } from "@/components/site/DropZone";
 import { SingleFilePicker } from "@/components/site/SingleFilePicker";
@@ -10,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { canvasToBlob, extractPdfText, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
-import { createTextPdf, stripHtml } from "@/lib/text-pdf";
+import { createMarkdownPdf } from "@/lib/text-pdf";
 import { downloadBlob, formatBytes } from "@/lib/download";
 import { toast } from "sonner";
 
@@ -124,8 +122,7 @@ export function MarkdownToPdfTool() {
     if (!markdown.trim()) { toast.error("Add some Markdown first."); return; }
     setBusy(true);
     try {
-      const html = await marked.parse(markdown);
-      const pdf = await createTextPdf("Markdown document", [{ heading: "Markdown document", body: stripHtml(html) }]);
+      const pdf = await createMarkdownPdf(markdown);
       downloadBlob(pdf, "lazy-pdf-markdown.pdf", "application/pdf");
       toast.success("Markdown PDF ready.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not convert Markdown."); }

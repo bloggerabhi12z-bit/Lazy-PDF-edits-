@@ -10,7 +10,7 @@ export type EditorPage = {
 };
 
 export type EditorApplyState = { pages: EditorPage[]; selectedIds: Set<string> };
-export type EditorApplyResult = { blob: Blob; filename: string } | void | undefined;
+export type EditorApplyResult = { blob: Blob; filename: string; exportedPages?: EditorPage[] } | void | undefined;
 
 export type Phase = "reading" | "rendering" | "ready" | "error";
 

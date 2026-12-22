@@ -16,23 +16,39 @@ export function WatermarkTool() {
   const [busy, setBusy] = useState(false);
 
   async function run() {
-    if (!file) return;
+    if (!file || !text.trim()) return;
     setBusy(true);
     try {
       const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
       const font = await src.embedFont(StandardFonts.HelveticaBold);
+      const label = text.trim();
+      const angle = -30;
+      const radians = angle * Math.PI / 180;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const textWidth = font.widthOfTextAtSize(label, 1);
+      const textHeight = font.heightAtSize(1);
+      const ascent = font.heightAtSize(1, { descender: false });
+      const rotatedWidth = Math.abs(textWidth * cos) + Math.abs(textHeight * sin);
+      const rotatedHeight = Math.abs(textWidth * sin) + Math.abs(textHeight * cos);
+
       src.getPages().forEach((page) => {
-        const { width, height } = page.getSize();
-        const size = Math.min(width, height) / 8;
-        const w = font.widthOfTextAtSize(text, size);
-        page.drawText(text, {
-          x: width / 2 - w / 2,
-          y: height / 2,
+        const { x, y, width, height } = page.getCropBox();
+        const size = Math.min(
+          Math.min(width, height) / 8,
+          width * 0.88 / rotatedWidth,
+          height * 0.88 / rotatedHeight,
+        );
+        const centerX = textWidth * size / 2;
+        const centerY = (ascent - textHeight / 2) * size;
+        page.drawText(label, {
+          x: x + width / 2 - (centerX * cos - centerY * sin),
+          y: y + height / 2 - (centerX * sin + centerY * cos),
           size,
           font,
           color: rgb(0.6, 0.1, 0.1),
           opacity,
-          rotate: degrees(-30),
+          rotate: degrees(angle),
         });
       });
       downloadBlob(await src.save(), `lazy-pdf-watermarked-${file.name}`);
@@ -63,7 +79,7 @@ export function WatermarkTool() {
         </SingleFilePicker>
       )}
       <div className="flex justify-end">
-        <Button variant="action" size="xl" onClick={run} disabled={!file || busy || !text}>
+        <Button variant="action" size="xl" onClick={run} disabled={!file || busy || !text.trim()}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Add watermark
         </Button>
