@@ -77,7 +77,11 @@ test("homepage search understands tasks and applies a compression limit", async 
   await expect(search.getByRole("link", { name: /Compress PDF/ })).toContainText("200 KB");
   await query.press("Enter");
   await expect(page).toHaveURL(/\/compress-pdf\?maxSize=200KB$/);
-  await selectPdf(page, await fixture([[300, 400]]));
+  const uploader = page.getByRole("region", { name: "PDF upload check" });
+  await expect(uploader.getByRole("button", { name: "Choose file", exact: true })).toBeEnabled();
+  await uploader.locator("input[type=file]").setInputFiles({
+    name: "home-compression-target.pdf", mimeType: "application/pdf", buffer: await fixture([[300, 400]]),
+  });
   await expect(page.locator("#compression-target")).toHaveValue("200");
   await expect(page.getByRole("combobox", { name: "Size unit" })).toHaveValue("KB");
 });
