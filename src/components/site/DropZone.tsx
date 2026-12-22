@@ -30,12 +30,28 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
   const localized = useToolLanguage();
   const t = useSiteStrings(["File upload","Choose files","Choose file"]);
   useEffect(() => {
-    const staged = takeStagedFiles();
-    if (!staged.length) return;
-    const accepted = staged.filter(file => file.size > 0 && file.size <= maxSize && (!accept || Object.entries(accept).some(([mime, extensions]) => file.type === mime || (mime.endsWith("/*") && file.type.startsWith(mime.slice(0, -1))) || extensions.some(ext => file.name.toLowerCase().endsWith(ext.toLowerCase())))));
-    if (accepted.length !== staged.length) { trackSelection("file_rejected"); toast.error("Some files were empty, unsupported, or exceeded this tool’s size limit."); }
-    if (accepted.length) { trackSelection(); onFiles(multiple ? accepted : accepted.slice(0, 1)); }
-  }, [multiple, onFiles, accept, maxSize]);
+    if (!ready) return;
+
+    // Deliver staged files after the tool's mount effects and their cleanups.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const staged = takeStagedFiles();
+      if (!staged.length) return;
+
+      const accepted = staged.filter(file => file.size > 0 && file.size <= maxSize && (!accept || Object.entries(accept).some(([mime, extensions]) => file.type === mime || (mime.endsWith("/*") && file.type.startsWith(mime.slice(0, -1))) || extensions.some(ext => file.name.toLowerCase().endsWith(ext.toLowerCase())))));
+      if (accepted.length !== staged.length) {
+        trackSelection("file_rejected");
+        toast.error("Some files were empty, unsupported, or exceeded this tool’s size limit.");
+      }
+      if (accepted.length) {
+        trackSelection();
+        onFiles(multiple ? accepted : accepted.slice(0, 1));
+      }
+    });
+
+    return () => { cancelled = true; };
+  }, [ready, multiple, onFiles, accept, maxSize]);
 
   const handleRejected = (rejections: FileRejection[]) => {
     if (rejections.length) trackSelection("file_rejected");

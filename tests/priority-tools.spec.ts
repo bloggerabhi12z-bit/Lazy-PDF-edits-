@@ -44,6 +44,24 @@ test("homepage offers compatible actions and stages a selected PDF", async ({ pa
   await actions.getByRole("button", { name: "Split PDF", exact: true }).click();
   await expect(page).toHaveURL(/\/split-pdf$/);
   await expect(page.locator("#to")).toHaveValue("2");
+  await expect(page.getByRole("button", { name: "Extract pages", exact: true })).toBeEnabled();
+});
+
+test("homepage sends a batch of PDFs to Merge PDF without discarding files", async ({ page }) => {
+  await openTool(page, "");
+  await expect(page.getByRole("button", { name: "Choose files", exact: true })).toBeEnabled();
+  const pdf = await fixture([[300, 400]]);
+  await page.locator("input[type=file]").first().setInputFiles([
+    { name: "home-first.pdf", mimeType: "application/pdf", buffer: pdf },
+    { name: "home-second.pdf", mimeType: "application/pdf", buffer: pdf },
+  ]);
+  const actions = page.getByRole("region", { name: "What would you like to do?" });
+  await expect(actions.getByRole("button")).toHaveCount(1);
+  await actions.getByRole("button", { name: "Merge PDF", exact: true }).click();
+  await expect(page).toHaveURL(/\/merge-pdf$/);
+  await expect(page.getByText("home-first.pdf", { exact: true })).toBeVisible();
+  await expect(page.getByText("home-second.pdf", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Merge PDF", exact: true })).toBeEnabled();
 });
 
 test("homepage search understands tasks and applies a compression limit", async ({ page }) => {
