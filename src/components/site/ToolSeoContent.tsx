@@ -68,6 +68,8 @@ export function ToolSeoContent({ tool, seo }: Props) {
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground"><SiteText source={"For searchable documents, start with structural optimization. For image-heavy files, stronger compression may help, but it can remove interactive features and blur small text. Keep the original."}/></p>
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm">
           <a href="#top" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"Choose a target in the compressor"}/></a>
+          <Link to="/blog/$slug" params={{ slug: "make-pdf-smaller-than-1mb" }} className="font-semibold text-signal underline underline-offset-4"><SiteText source="How to compress a PDF under 1 MB"/></Link>
+          <Link to="/blog/$slug" params={{ slug: "compress-pdf-to-100kb-or-200kb" }} className="font-semibold text-signal underline underline-offset-4"><SiteText source="How to compress a PDF to 100 KB or 200 KB"/></Link>
           <a href="/blog/compress-pdf-without-losing-quality" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"How to reduce PDF size while preserving quality"}/></a>
           <a href="/blog/compress-pdf-for-job-application-email" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"Compress a resume for job applications"}/></a>
         </div>
