@@ -71,6 +71,8 @@ test("homepage search understands tasks and applies a compression limit", async 
   const query = search.getByRole("searchbox", { name: "Search PDF tools" });
   await query.fill("combine my photos");
   await expect(search.getByRole("link", { name: /JPG to PDF/ })).toHaveAttribute("href", "/jpg-to-pdf");
+  await query.fill("combine my photos into one PDF");
+  await expect(search.getByRole("link").first()).toHaveAttribute("href", "/jpg-to-pdf");
   await query.fill("make my PDF smaller than 200 KB");
   await expect(search.getByRole("link", { name: /Compress PDF/ })).toContainText("200 KB");
   await query.press("Enter");

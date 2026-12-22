@@ -25,14 +25,14 @@ export function searchHomeTools(
   if (!query) return [];
 
   const terms = query.split(" ").filter(word => !commonWords.has(word));
-  const intents = new Set(taskPhrases.filter(([, pattern]) => pattern.test(query)).map(([slug]) => slug));
+  const intent = taskPhrases.find(([, pattern]) => pattern.test(query))?.[0];
 
   const score = (tool: ToolMeta) => {
     const names = [tool.name, translate(tool.name), tool.seoSlug].map(normalize);
     const keywords = tool.keywords.map(normalize);
     if (names.includes(query)) return 100;
     if (keywords.includes(query)) return 95;
-    if (intents.has(tool.slug)) return 90;
+    if (intent === tool.slug) return 90;
     if (names.some(name => name.startsWith(query))) return 80;
 
     const phrases = [...names, ...keywords, normalize(tool.tagline), normalize(translate(tool.tagline))];
