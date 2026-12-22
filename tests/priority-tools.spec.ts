@@ -33,6 +33,35 @@ test("priority tools have canonical homepage links", async ({page}) => {
   }
 });
 
+test("homepage offers compatible actions and stages a selected PDF", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTool(page, "");
+  await expect(page.getByRole("button", { name: "Choose files", exact: true })).toBeEnabled();
+  await selectPdf(page, await fixture([[300, 400], [400, 500]]), "home-selection.pdf");
+  const actions = page.getByRole("region", { name: "What would you like to do?" });
+  await expect(actions.getByRole("button", { name: "Compress PDF", exact: true })).toBeVisible();
+  await expect(actions.getByRole("button", { name: "Edit PDF", exact: true })).toBeVisible();
+  await actions.getByRole("button", { name: "Split PDF", exact: true }).click();
+  await expect(page).toHaveURL(/\/split-pdf$/);
+  await expect(page.locator("#to")).toHaveValue("2");
+});
+
+test("homepage search understands tasks and applies a compression limit", async ({ page }) => {
+  await page.goto(base);
+  await expect(page.getByRole("button", { name: "Choose files", exact: true })).toBeEnabled();
+  const search = page.getByRole("search");
+  const query = search.getByRole("searchbox", { name: "Search PDF tools" });
+  await query.fill("combine my photos");
+  await expect(search.getByRole("link", { name: /JPG to PDF/ })).toHaveAttribute("href", "/jpg-to-pdf");
+  await query.fill("make my PDF smaller than 200 KB");
+  await expect(search.getByRole("link", { name: /Compress PDF/ })).toContainText("200 KB");
+  await query.press("Enter");
+  await expect(page).toHaveURL(/\/compress-pdf\?maxSize=200KB$/);
+  await selectPdf(page, await fixture([[300, 400]]));
+  await expect(page.locator("#compression-target")).toHaveValue("200");
+  await expect(page.getByRole("combobox", { name: "Size unit" })).toHaveValue("KB");
+});
+
 test("merge keeps all pages, geometry and input order", async ({page}) => {
   await openTool(page,"merge-pdf");
   await page.locator("input[type=file]").first().setInputFiles([

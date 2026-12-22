@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { downloadBlob } from "@/lib/download";
 import { publishResult } from "@/lib/result-store";
 import { loadPdf, renderPdfPageToCanvas, canvasToBlob } from "@/lib/pdf-render";
-import { compressionProfiles } from "@/lib/compression-target";
+import { compressionProfiles, MAX_COMPRESSION_FILE_SIZE, parseCompressionSize, readTargetBytes, sizeUnits, type SizeUnit } from "@/lib/compression-target";
 import { toast } from "sonner";
 import { trackToolEvent } from "@/lib/privacy-consent";
 
@@ -28,17 +28,8 @@ type Result = {
 };
 
 const quickTargets = [10, 50, 100, 200, 500, 1024];
-const sizeUnits = { KB: 1024, MB: 1024 * 1024, bytes: 1 };
-type SizeUnit = keyof typeof sizeUnits;
 const textPageLimit = 8;
 const exampleUploadLimit = 200_000;
-
-function readTargetBytes(target: string, unit: SizeUnit) {
-  if (!target.trim()) return 0;
-  const value = Number(target) * sizeUnits[unit];
-  const bytes = unit === "bytes" ? value : Math.floor(value);
-  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null;
-}
 
 async function inspectUploadPdf(file: File, cancelled: () => boolean): Promise<PdfInspection> {
   try {
@@ -346,7 +337,7 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
 }
 
 
-export function CompressTool() {
+export function CompressTool({ initialMaxSize }: { initialMaxSize?: string }) {
   const localized = useToolLanguage("compress-pdf");
   const t=useSiteStrings(["Select a PDF up to 50 MB.","Size unit","e.g. 100","e.g. 200000","Compression cancelled.","Compression failed.","Advanced PDF optimization…","Preparing stronger compression…","Checking the output PDF…","Cancelling after the current page…"]);
   const [file, setFile] = useState<File | null>(null);
@@ -385,10 +376,11 @@ export function CompressTool() {
 
   function select(next: File | null) {
     if (running.current) return;
-    if (next && (next.size === 0 || next.size > 50 * 1024 * 1024)) { toast.error("Select a non-empty PDF up to 50 MB."); return; }
+    if (next && (next.size === 0 || next.size > MAX_COMPRESSION_FILE_SIZE)) { toast.error("Select a non-empty PDF up to 50 MB."); return; }
     setInspection(null);
     setFile(next);
-    setLimit("", "KB");
+    const preset = parseCompressionSize(initialMaxSize);
+    setLimit(preset?.target ?? "", preset?.unit ?? "KB");
     setRaster(false);
     setMode("balanced");
   }
@@ -556,7 +548,7 @@ export function CompressTool() {
           <p className="mt-1 text-sm text-muted-foreground"><SiteText source="Check a PDF’s exact size, page count and selectable text before you submit it." /></p>
         </div>
         <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }}
-          multiple={false} maxSize={50 * 1024 * 1024} hint={t("Select a PDF up to 50 MB.")} />
+          multiple={false} maxSize={MAX_COMPRESSION_FILE_SIZE} hint={t("Select a PDF up to 50 MB.")} />
       </section>
     ) : <>
       <SingleFilePicker file={file} onChange={() => select(null)} />

@@ -61,7 +61,7 @@ function ClientTool({ slug }: { slug: string }) {
   return <Suspense fallback={<ToolLoading />}>{renderSelectedTool(slug)}</Suspense>;
 }
 
-export function renderTool(slug: string): ReactNode {
+export function renderTool(slug: string, compressionSize?: string): ReactNode {
   return <ClientTool key={slug} slug={slug} />;
 }
 
@@ -69,7 +69,7 @@ function renderSelectedTool(slug: string): ReactNode {
   switch (slug) {
     case "merge": return <MergeTool />;
     case "split": return <SplitTool />;
-    case "compress": return <CompressTool />;
+    case "compress": return <CompressTool initialMaxSize={compressionSize} />;
     case "rotate": return <RotateTool />;
     case "extract-pages": return <ExtractPagesTool />;
     case "delete-pages": return <DeletePagesTool />;

@@ -1,3 +1,27 @@
+export const MAX_COMPRESSION_FILE_SIZE = 50 * 1024 * 1024;
+export const sizeUnits = { KB: 1024, MB: 1024 * 1024, bytes: 1 };
+export type SizeUnit = keyof typeof sizeUnits;
+
+export function readTargetBytes(target: string, unit: SizeUnit) {
+  if (!target.trim()) return 0;
+  const value = Number(target) * sizeUnits[unit];
+  const bytes = unit === "bytes" ? value : Math.floor(value);
+  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null;
+}
+
+export function parseCompressionSize(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  const sizes = [...value.normalize("NFKC").matchAll(/(?<![\w.,+\-])([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(kb|mb|bytes?)\b/gi)];
+  if (sizes.length !== 1) return undefined;
+
+  const [, amount, suffix] = sizes[0];
+  const target = String(Number(amount.replaceAll(",", "")));
+  const unit: SizeUnit = suffix.toLowerCase().startsWith("byte") ? "bytes" : suffix.toUpperCase() === "KB" ? "KB" : "MB";
+  if (!readTargetBytes(target, unit)) return undefined;
+
+  return { target, unit };
+}
+
 export const compressionProfiles = [
   { label: "High quality", dpi: 150, quality: 0.85 },
   { label: "Balanced", dpi: 110, quality: 0.65 },

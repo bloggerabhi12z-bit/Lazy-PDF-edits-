@@ -1,13 +1,12 @@
-import { SiteText, useSiteCopy, useSiteStrings } from "@/lib/site-copy";
+import { SiteText } from "@/lib/site-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowRight, Check, Gauge, Layers3, LockKeyhole, MonitorSmartphone, Search, ShieldCheck, Sparkles, WandSparkles, Zap } from "lucide-react";
+import { ArrowRight, Check, Gauge, Layers3, LockKeyhole, MonitorSmartphone, ShieldCheck, Sparkles, WandSparkles, Zap } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { HomeUpload } from "@/components/site/HomeUpload";
+import { HomeToolSearch } from "@/components/site/HomeToolSearch";
 import { TOOLS, PRIORITY_TOOL_SLUGS } from "@/lib/tools-registry";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Input } from "@/components/ui/input";
 import { InlineAnalyticsConsent } from "@/components/site/PrivacyConsent";
 
 export const Route = createFileRoute("/")({
@@ -25,17 +24,11 @@ const faqs = [
 ];
 
 function LandingPage() {
-  const {lookup}=useSiteCopy();
-  const t=useSiteStrings(["Search a tool, e.g. compress or merge","Search PDF tools"]);
-  const [toolQuery, setToolQuery] = useState("");
   const popular = popularSlugs.map((slug) => TOOLS.find((tool) => tool.slug === slug)).filter(Boolean) as typeof TOOLS;
-  const matchingTools = toolQuery.trim()
-    ? TOOLS.filter((tool) => tool.status === "ready" && `${tool.name} ${lookup(tool.name)} ${tool.tagline} ${lookup(tool.tagline)} ${tool.keywords.join(" ")}`.toLowerCase().includes(toolQuery.toLowerCase())).slice(0, 5)
-    : [];
   return <div className="min-h-screen"><a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-card focus:p-3 focus:text-foreground">Skip to main content</a><Header />
     <main id="main-content" tabIndex={-1}>
       <section className="relative overflow-hidden bg-[#fbf7ee] px-4 pb-8 pt-8 sm:px-6 sm:pb-16 sm:pt-12 dark:bg-background"><div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_18%,#fde4bd,transparent_32%)] dark:hidden" /><div className="relative mx-auto grid max-w-6xl items-center gap-6 lg:gap-12 lg:grid-cols-[1fr_0.88fr]">
-        <div><div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm ring-1 ring-black/5 dark:bg-card"><Sparkles className="h-3.5 w-3.5 text-signal" /><SiteText source={"Local-first processing"}/></div><h1 className="mt-6 max-w-4xl font-display text-3xl leading-[1.05] tracking-[-.045em] sm:text-6xl lg:text-7xl"><SiteText source={"Free online PDF tools"}/></h1><p className="mt-3 max-w-2xl text-base sm:text-lg leading-relaxed text-muted-foreground">Edit, merge, split, compress and convert PDFs without an account. Most tools run locally; Word, Excel and PowerPoint to PDF use our server.</p><div className="relative mt-4 max-w-xl"><Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><label htmlFor="home-tool-search" className="sr-only">{t("Search PDF tools")}</label><Input id="home-tool-search" value={toolQuery} onChange={(event) => setToolQuery(event.target.value)} placeholder={t("Search a tool, e.g. compress or merge")} aria-label={t("Search PDF tools")} className="h-14 rounded-2xl border-stone-200 bg-white pl-12 pr-5 text-base shadow-lg shadow-stone-900/5 dark:border-border dark:bg-card" />{matchingTools.length > 0 && <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-20 overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">{matchingTools.map((tool) => <Link key={tool.slug} to="/$slug" params={{ slug: tool.seoSlug }} className="flex items-center justify-between border-b border-border px-4 py-3 text-left last:border-0 hover:bg-secondary"><span><strong className="font-medium"><SiteText source={tool.name}/></strong><span className="ml-2 text-sm text-muted-foreground"><SiteText source={tool.tagline}/></span></span><ArrowRight className="h-4 w-4 shrink-0 text-signal" /></Link>)}</div>}</div><div className="mt-6 flex flex-wrap gap-3"><Link to="/tools" className="inline-flex items-center rounded-full bg-[#18202d] px-6 py-3 text-sm font-medium text-white shadow-lg shadow-black/10"><SiteText source={"Browse tools"}/> <ArrowRight className="ml-2 h-4 w-4" /></Link><Link to="/$slug" params={{ slug: "merge-pdf" }} className="inline-flex items-center rounded-full border border-stone-200 bg-white px-6 py-3 text-sm font-medium hover:border-amber-400 dark:border-border dark:bg-card"><SiteText source={"Try Merge PDF"}/></Link></div><div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">{["Private by design", "Local-first processing", "Desktop and mobile"].map((item) => <span key={item} className="flex items-center gap-2"><Check className="h-4 w-4 text-signal" />{item}</span>)}</div></div>
+        <div><div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm ring-1 ring-black/5 dark:bg-card"><Sparkles className="h-3.5 w-3.5 text-signal" /><SiteText source={"Local-first processing"}/></div><h1 className="mt-6 max-w-4xl font-display text-3xl leading-[1.05] tracking-[-.045em] sm:text-6xl lg:text-7xl"><SiteText source={"Free online PDF tools"}/></h1><p className="mt-3 max-w-2xl text-base sm:text-lg leading-relaxed text-muted-foreground">Edit, merge, split, compress and convert PDFs without an account. Most tools run locally; Word, Excel and PowerPoint to PDF use our server.</p><HomeToolSearch /><div className="mt-6 flex flex-wrap gap-3"><Link to="/tools" className="inline-flex items-center rounded-full bg-[#18202d] px-6 py-3 text-sm font-medium text-white shadow-lg shadow-black/10"><SiteText source={"Browse tools"}/> <ArrowRight className="ml-2 h-4 w-4" /></Link><Link to="/$slug" params={{ slug: "merge-pdf" }} className="inline-flex items-center rounded-full border border-stone-200 bg-white px-6 py-3 text-sm font-medium hover:border-amber-400 dark:border-border dark:bg-card"><SiteText source={"Try Merge PDF"}/></Link></div><div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">{["Private by design", "Local-first processing", "Desktop and mobile"].map((item) => <span key={item} className="flex items-center gap-2"><Check className="h-4 w-4 text-signal" />{item}</span>)}</div></div>
         <div id="upload" className="min-w-0">
           <HomeUpload />
           <InlineAnalyticsConsent className="mt-3" />

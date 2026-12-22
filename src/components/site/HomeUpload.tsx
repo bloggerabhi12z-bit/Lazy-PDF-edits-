@@ -1,17 +1,18 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Cloud, FileCheck2, FolderOpen, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Cloud, FolderOpen, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { DropZone } from "@/components/site/DropZone";
+import { SiteText } from "@/lib/site-copy";
 import { FileList } from "@/components/site/FileList";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { stageFiles } from "@/lib/pending-files";
-import { getTool } from "@/lib/tools-registry";
-
-import { homeFileRoute } from "@/lib/home-file-route";
+import { getTool, type ToolMeta } from "@/lib/tools-registry";
+import { homeFileActions } from "@/lib/home-file-route";
+import { MAX_COMPRESSION_FILE_SIZE } from "@/lib/compression-target";
 import { legacyNetlifyEnabled } from "@/lib/deployment-features";
 
 export function HomeUpload() {
@@ -21,15 +22,40 @@ export function HomeUpload() {
   const [cloudUrl, setCloudUrl] = useState("");
   const [importing, setImporting] = useState(false);
 
-  const continueToTool = async (selected = files) => {
-    if (!selected.length) return;
-    const route = homeFileRoute(selected.map(file => file.name));
-    if (!route) { toast.error("Choose one document, multiple PDFs, or images of the same format. Use separate conversions for mixed file types."); return; }
-    const tool = getTool(route);
-    if (!tool || tool.status !== "ready") { toast.error("This conversion is not available yet."); return; }
-    if (["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug) && (selected[0].size > 4 * 1024 * 1024)) { toast.error("Office conversion supports files up to 4 MB."); return; }
-    stageFiles(selected);
-    await navigate({ to: "/$slug", params: { slug: tool.seoSlug } });
+  const [openingTool, setOpeningTool] = useState(false);
+  const actionHeading = useRef<HTMLHeadingElement>(null);
+  const hasFiles = files.length > 0;
+  const actions = homeFileActions(files.map(file => file.name))
+    .map(getTool)
+    .filter((tool): tool is ToolMeta => tool?.status === "ready");
+
+  useEffect(() => {
+    if (hasFiles) actionHeading.current?.focus();
+  }, [hasFiles]);
+
+  const continueToTool = async (tool: ToolMeta) => {
+    if (openingTool || !actions.includes(tool)) return;
+
+    const isOffice = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug);
+    if (isOffice && files[0].size > 4 * 1024 * 1024) {
+      toast.error("Office conversion supports files up to 4 MB.");
+      return;
+    }
+    if (tool.slug === "compress" && files[0].size > MAX_COMPRESSION_FILE_SIZE) {
+      toast.error("Compress PDF accepts files up to 50 MB.");
+      return;
+    }
+
+    setOpeningTool(true);
+    stageFiles(files);
+    try {
+      await navigate({ to: "/$slug", params: { slug: tool.seoSlug } });
+    } catch {
+      stageFiles([]);
+      toast.error("The tool could not open. Please try again.");
+    } finally {
+      setOpeningTool(false);
+    }
   };
 
   const importCloudFile = async () => {
@@ -44,7 +70,7 @@ export function HomeUpload() {
       setCloudOpen(false);
       setCloudUrl("");
       toast.success("Cloud file imported securely.");
-      await continueToTool([imported]);
+      setFiles([imported]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Cloud import failed.");
     } finally { setImporting(false); }
@@ -53,7 +79,41 @@ export function HomeUpload() {
   return (
     <>
       <div className="glass-card rounded-[2rem] p-3 sm:p-5">
-        {files.length === 0 ? <DropZone onFiles={setFiles} accept={{ "application/pdf": [".pdf"], "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"], "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"], "text/html": [".html", ".htm"] }} hint="PDF, JPG, PNG, Word, Excel, PowerPoint, and HTML · local tools up to 200 MB; Office up to 4 MB" /> : <div className="space-y-4"><FileList files={files} onRemove={(index) => setFiles((items) => items.filter((_, itemIndex) => itemIndex !== index))} /><Button size="lg" className="w-full" onClick={() => void continueToTool()}><FileCheck2 className="mr-2 h-5 w-5" />Continue with the best tool</Button></div>}
+        {!hasFiles ? (
+          <DropZone onFiles={setFiles} accept={{ "application/pdf": [".pdf"], "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"], "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"], "text/html": [".html", ".htm"] }} hint="PDF, JPG, PNG, Word, Excel, PowerPoint, and HTML · local tools up to 200 MB; Office up to 4 MB" />
+        ) : (
+          <div className="space-y-4" aria-busy={openingTool}>
+            <FileList files={files} onRemove={index => {
+              if (!openingTool) setFiles(items => items.filter((_, itemIndex) => itemIndex !== index));
+            }} />
+            <section aria-labelledby="home-file-actions">
+              <h2 id="home-file-actions" ref={actionHeading} tabIndex={-1} className="font-display text-lg">
+                <SiteText source="What would you like to do?" />
+              </h2>
+              {actions.length ? (
+                <div className={actions.length > 1 ? "mt-3 grid gap-2 sm:grid-cols-2" : "mt-3"}>
+                  {actions.map(tool => (
+                    <Button
+                      key={tool.slug}
+                      type="button"
+                      variant={actions.length === 1 ? "action" : "outline"}
+                      className="min-h-11 w-full justify-between whitespace-normal text-left"
+                      disabled={openingTool}
+                      onClick={() => void continueToTool(tool)}
+                    >
+                      <SiteText source={tool.name} />
+                      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <p role="status" className="mt-2 text-sm text-muted-foreground">
+                  <SiteText source="Choose one document, several PDFs, or images of the same format. Remove files to change your selection." />
+                </p>
+              )}
+            </section>
+          </div>
+        )}
         {legacyNetlifyEnabled ? <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <Button variant="outline" onClick={() => setCloudOpen(true)}><Cloud className="mr-2 h-4 w-4" />Upload from Google Drive</Button>
           <Button variant="outline" onClick={() => setCloudOpen(true)}><FolderOpen className="mr-2 h-4 w-4" />Upload from Dropbox</Button>

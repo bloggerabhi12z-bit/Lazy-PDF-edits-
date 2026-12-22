@@ -8,9 +8,14 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { renderTool } from "@/lib/render-tool";
 import { getPublishedLanguage } from "@/lib/languages";
+import { parseCompressionSize } from "@/lib/compression-target";
 import { LocalizedDirectory } from "@/components/site/LocalizedDirectory";
 
 export const Route = createFileRoute("/$slug")({
+  validateSearch: (search: Record<string, unknown>): { maxSize?: string } => {
+    const preset = parseCompressionSize(search.maxSize);
+    return preset ? { maxSize: preset.target + preset.unit } : {};
+  },
   loader: ({ params }) => {
     const language = getPublishedLanguage(params.slug);
     if (language && language.code !== "en") return { slug: params.slug, seoSlug: params.slug, locale: language.code };
@@ -68,11 +73,12 @@ export const Route = createFileRoute("/$slug")({
 
 function ToolPage() {
   const { slug, locale } = Route.useLoaderData();
+  const { maxSize } = Route.useSearch();
   const language = locale ? getPublishedLanguage(locale) : undefined;
   if (language) return <LocalizedDirectory language={language}/>;
   const tool = TOOLS.find((t) => t.slug === slug);
   if (!tool) return null;
-  return <ToolShell tool={tool}>{renderTool(tool.slug)}</ToolShell>;
+  return <ToolShell tool={tool}>{renderTool(tool.slug, maxSize)}</ToolShell>;
 }
 
 function SeoSlugNotFound() {
