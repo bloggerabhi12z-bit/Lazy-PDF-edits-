@@ -312,7 +312,7 @@ Click **Merge**. Your selected PDFs are processed locally in your browser, and t
 
 ## Practice with sample documents
 
-Download the [three-page practice file](/samples/mixed-orientation.pdf) and [one-page expense table](/samples/expense-table.pdf). Correct the sideways page with [Organize PDF](/organize-pdf) and merge the corrected file with the expense table. The expected output has four pages: identifiers 1, 2, 3 followed by the expense table. Reopen the output and verify order, page count and orientation. Keep signed originals untouched.`
+Download the [three-page practice file](/samples/mixed-orientation.pdf) and [one-page expense table](/samples/expense-table.pdf). Correct the sideways page with [Rotate PDF](/rotate-pdf) and merge the corrected file with the expense table. The expected output has four pages: identifiers 1, 2, 3 followed by the expense table. Reopen the output and verify order, page count and orientation. Keep signed originals untouched.`
   },
   {
     slug: "compress-pdf-without-losing-quality",
@@ -770,7 +770,7 @@ Keep untouched originals and make working copies with names such as 01-applicati
 
 ## Practice without personal data
 
-Download our [three-page practice PDF](/samples/mixed-orientation.pdf). Its second page is sideways. Use [Organize PDF](/organize-pdf) to correct that page, then [Split PDF](/split-pdf) to extract page 3. Combine the resulting files in their original order using [Merge PDF](/merge-pdf). Reopen the export; the expected printed identifiers are 1, 2 and 3.
+Download our [three-page practice PDF](/samples/mixed-orientation.pdf). Use [Rotate PDF](/rotate-pdf) to correct the sideways second page. From the corrected PDF, use [Split PDF](/split-pdf) to save pages 1–2 and page 3 as separate files. Combine them in that order using [Merge PDF](/merge-pdf). Reopen the export and look for printed identifiers 1, 2 and 3.
 
 ## Meet the upload limit
 
@@ -839,13 +839,13 @@ Before sending, confirm recipient identity and permissions, inspect the exported
   },
   {
     slug: "how-to-rotate-pdf-pages-permanently",
-    title: "How to Rotate PDF Pages Permanently Online for Free",
+    title: "How to Rotate PDF Pages Permanently and Save the File",
     excerpt: "Fix sideways or upside-down PDF scans by saving a permanent page rotation. Learn the difference between rotating the view and saving a corrected PDF.",
     category: "tutorials",
     tags: ["rotate pdf", "fix scans", "formatting"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-15",
-    updatedAt: "2026-12-16",
+    updatedAt: "2026-12-24",
     content: `If a PDF opens sideways, rotating the view in a reader may only change how it appears on your screen. To share a corrected document, save the page rotation in a new PDF.
 
 ## How to rotate a PDF online
@@ -861,7 +861,7 @@ Page rotation normally changes the PDF page orientation without converting the c
 
 ## What if only one page is sideways?
 
-If you need to correct individual pages, open the [PDF editor](/edit-pdf) and use its page rotation controls, or separate the affected page with [Split PDF](/split-pdf), rotate it and combine the pages in the correct order using [Merge PDF](/merge-pdf).
+Open [Rotate PDF](/rotate-pdf) and use the clockwise or counterclockwise arrow on that page’s thumbnail. The thumbnail arrow changes only that page. To fix a group, clear **All pages**, select the affected thumbnails, then use a rotation button in the toolbar. Choose **Apply Rotation** and download the new file.
 
 ## Rotation versus scanning again
 
@@ -869,7 +869,7 @@ A 90-degree rotation fixes a sideways scan. It does not straighten a skewed scan
 
 ## Practice: fix just one sideways page
 
-Download the [three-page practice PDF](/samples/mixed-orientation.pdf). Page 2 has a deliberate clockwise quarter-turn. Open [Organize PDF](/organize-pdf), rotate only page 2 in the opposite direction until TOP reads normally, and export. Reopen in another viewer. The expected checks are three pages in order 1, 2, 3, all TOP labels upright, and the original text still selectable. This is a known-answer exercise, not a measured performance claim.
+Download the [three-page practice PDF](/samples/mixed-orientation.pdf). Page 2 has a deliberate clockwise quarter-turn. Open [Rotate PDF](/rotate-pdf) and choose the counterclockwise arrow on page 2. Select **Apply Rotation**, download the PDF, and reopen it in another viewer. Check that all three TOP labels are upright, pages 1–3 are in order, and the text is still selectable.
 
 If the back sides of a double-sided scan are upside down, follow the guide to [rotating every other PDF page](/blog/rotate-alternate-pdf-pages). It explains how covers and skipped blank sides change which thumbnails to select.`
   },
@@ -950,7 +950,7 @@ Open [Add Page Numbers](/add-page-numbers-to-pdf), select the PDF and choose ava
 
 ## Try an original sample
 
-Download the [three-page practice file](/samples/mixed-orientation.pdf), correct page 2 using [Organize PDF](/organize-pdf), then add numbers. The printed identifiers should still be readable. For a three-page file starting at 1, the expected sequence is 1, 2, 3. Inspect the actual output; this is a practice exercise, not a reported benchmark.
+Download the [three-page practice file](/samples/mixed-orientation.pdf), correct page 2 using [Rotate PDF](/rotate-pdf), then add numbers. The printed identifiers should still be readable. For a three-page file starting at 1, the expected sequence is 1, 2, 3. Inspect the actual output; this is a practice exercise, not a reported benchmark.
 
 If the tool cannot exclude a cover, separate the cover with [Split PDF](/split-pdf), number the remaining pages using the needed start setting if available, and join the cover back with [Merge PDF](/merge-pdf). Check the sequence again. Rewriting can affect bookmarks and digital signatures. For academic reports with multiple numbering styles, prefer the original source document.`
   },
@@ -1038,7 +1038,7 @@ Save an untouched copy and open [Crop PDF](/crop-pdf). Select conservative margi
 
 ## Practice on an original sample
 
-Use the [three-page practice PDF](/samples/mixed-orientation.pdf). Its TOP and BOTTOM markers make an overly aggressive crop easy to notice. Correct the sideways second page with [Organize PDF](/organize-pdf) before experimenting. Compare both versions at the same zoom. If a marker disappears, return to the original and reduce the crop.
+Use the [three-page practice PDF](/samples/mixed-orientation.pdf). Its TOP and BOTTOM markers make an overly aggressive crop easy to notice. Correct the sideways second page with [Rotate PDF](/rotate-pdf) before experimenting. Compare both versions at the same zoom. If a marker disappears, return to the original and reduce the crop.
 
 ## Cropping versus resizing and redaction
 
@@ -1181,7 +1181,7 @@ Keep a high-quality master. For resumes and certificates, verify small details a
 
 Keep editable masters and export the worksheets. Use [Merge PDF](/merge-pdf) to combine instructions, exercises and permitted answer sheets in the intended order. Open the result and check page count, answer space and print margins.
 
-Practice with the [three-page sample](/samples/mixed-orientation.pdf): fix page 2 using [Organize PDF](/organize-pdf), then create a two-page excerpt using [Extract PDF Pages](/extract-pdf-pages). The sample contains no student records.
+Practice with the [three-page sample](/samples/mixed-orientation.pdf): fix page 2 using [Rotate PDF](/rotate-pdf), then create a two-page excerpt using [Extract PDF Pages](/extract-pdf-pages). The sample contains no student records.
 
 ## Share smaller, readable handouts
 
@@ -2238,13 +2238,13 @@ If the printer or portal expects the file itself to have A4 dimensions, see [how
     tags: ["pdf errors", "troubleshooting", "corrupted pdf"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-09-19",
-    updatedAt: "2026-12-16",
+    updatedAt: "2026-12-24",
     content: `Make a copy before changing anything. Check the file size first. A zero-byte download contains no document to repair, so download it again or ask the sender to resend it.
 
 ## Which check should you try first?
 
-- **It opens on your laptop but the portal rejects it.** Check the portal’s file size, version and password rules. The [PDF version checker](/edit-pdf-metadata) shows the version without changing your document. Use [Compress PDF](/compress-pdf) only for a size problem.
-- **It opens in one viewer but fails in another.** Try a current desktop reader and check the first and last pages. If it is a form, confirm the filled values are visible.
+- **It opens on your laptop but the portal rejects it.** Check the portal’s file size, version and password rules. If the error mentions PDF 1.4, 1.7 or 2.0, [check which PDF version the file declares](/blog/pdf-version-differences-explained). If it gives a size limit, [set that target in Compress PDF](/compress-pdf) and compare the downloaded file’s size with the limit.
+- **It opens in one viewer but fails in another.** Try a current desktop reader and check the first and last pages. If a form opens but its answers look blank, [check whether the saved form still contains the answers](/blog/pdf-form-fields-disappear) before converting it.
 - **It stops partway through.** Compare the page count with the original. A missing last page after download is a reason to fetch a fresh copy before attempting repair.
 - **Neither viewer opens the file.** If a fresh copy also fails, try [Repair PDF](/repair-pdf) on a duplicate. This can rewrite some readable PDF structures. It cannot recreate missing bytes.
 

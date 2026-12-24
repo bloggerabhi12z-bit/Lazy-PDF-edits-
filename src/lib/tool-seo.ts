@@ -108,13 +108,16 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   rotate: () => ({
     h1: "Rotate PDF Online Free",
-    metaTitle: "Rotate PDF Pages Online Free – Save Permanently | LazyPDF",
-    metaDescription: "Rotate PDF pages by 90°, 180° or 270° online for free. Fix sideways or upside-down documents and save a corrected PDF without uploading your file.",
+    metaTitle: "Rotate PDF Online Free – Save Page Rotation | LazyPDF",
+    metaDescription: "Rotate one PDF page, selected pages, or the whole file by 90° or 180°. Download a copy that opens upright. Free, with no upload or account.",
     intro: "Fix sideways scans and upside-down PDF documents by rotating selected pages or the entire document 90°, 180° or 270°. Lazy PDF processes the document in your browser without uploading it. Download a corrected copy and check its orientation before sharing or printing.",
     benefits: [{ title: "Private processing", body: "Your document is processed locally in your browser." }, { title: "Permanent rotation", body: "Save a corrected PDF rather than temporarily rotating the view in a reader." }],
     features: ["90°, 180° and 270° rotation", "Selected-page or whole-document rotation", "Page thumbnails and undo/redo", "Browser-based processing", "Download a corrected PDF"],
     howTo: [{ name: "Select a PDF", text: "Open the document you want to rotate." }, { name: "Choose rotation", text: "All pages start selected. For just one page, use the arrow on its thumbnail. For a group, clear All pages, select the thumbnails and choose an angle." }, { name: "Download", text: "Choose Apply Rotation and save the new PDF. Reopen the file to verify the page orientation." }],
-    useCases: [{ title: "Correct sideways scans", body: "Turn scanned documents upright before sending or printing them." }],
+    useCases: [
+      { title: "Fix one sideways page", body: "If page 2 is the only page turned clockwise, use the counterclockwise arrow on its thumbnail. Apply Rotation and reopen the download to check that pages 1 and 3 stayed upright." },
+      { title: "Correct upside-down backs in a double-sided scan", body: "Clear All pages, then select the inverted backs and choose 180°. Check the thumbnails after any cover or skipped blank page before assuming that every even page needs rotation." },
+    ],
     tips: ["Keep your original PDF.", "Check the result in a PDF reader before sharing."],
     problems: [{ problem: "PDF is password protected", solution: "Unlock the document with its known password before rotating it." }],
     faqs: [{ q: "How can I rotate a PDF online for free?", a: "Select your PDF, choose the rotation angle and download the corrected document." }, { q: "Does rotating a PDF permanently save the orientation?", a: "The downloaded copy saves the rotation, unlike rotating the view in a PDF reader." }, { q: "Can I rotate a PDF without uploading it?", a: "Yes. This tool processes the selected PDF locally in your browser." }],
@@ -122,22 +125,26 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   flatten: () => ({
     h1: "Flatten PDF Online Free",
-    metaTitle: "Flatten PDF Online Free – Flatten Forms or Pages | LazyPDF",
-    metaDescription: "Turn filled PDF fields into fixed text, or flatten every page into an image. Check for fillable fields in your browser. No upload or sign-up required.",
+    metaTitle: "Flatten PDF Online – Make Form Fields Static | LazyPDF",
+    metaDescription: "Flatten completed PDF form fields and keep existing page text searchable, or make an image copy of every page. Free, with no upload or account.",
     intro: "Flatten a completed PDF form to convert interactive field values into regular page content, or choose Flatten entire PDF to create an image-based copy of visible pages. Both modes run locally in your browser. Form flattening preserves searchable page text; image-based flattening removes searchable text, links, interactive fields and digital signatures. Neither mode is encryption or secure redaction.",
     benefits: [{ title: "Preserve filled values", body: "Convert supported interactive form fields into page content." }, { title: "Flatten regular PDFs", body: "Render visible pages into an image-based copy when there are no interactive fields." }, { title: "Private processing", body: "The selected PDF is processed locally." }],
     features: ["Flatten supported PDF form fields", "Image-based full-page flattening", "Browser-based processing", "Download a separate PDF copy"],
     howTo: [{ name: "Select your PDF", text: "Open a regular PDF or a completed form saved with its intended values." }, { name: "Choose a flattening method", text: "Read the field count. Choose Flatten form fields to keep existing page text searchable, or Flatten entire PDF for an image copy." }, { name: "Download and review", text: "Reopen the saved copy and press Tab. Previously fillable boxes should no longer take focus. Compare names, dates and ticks with the original." }],
     useCases: [{ title: "Share completed forms", body: "Create a copy with form fields that cannot be edited as interactive fields." }, { title: "Share a visual copy", body: "Create image-based pages when interactive features are not needed. Check that all intended annotations render." }],
     tips: ["Keep the editable original. Flatten a copy before digital signing, as saving changes can invalidate a certificate signature.", "Image-based flattening may increase file size and removes selectable text.", "Check the exported file before submitting it."],
-    problems: [{ problem: "No interactive form fields found", solution: "Choose Flatten entire PDF if an image-based copy is acceptable." }, { problem: "An annotation is missing", solution: "Some annotations may not render or flatten as expected. Review the output and retain the original." }],
+    problems: [
+      { problem: "No interactive form fields found", solution: "Choose Flatten entire PDF if an image-based copy is acceptable." },
+      { problem: "Answers are missing or cut off", solution: "Reopen the editable original in a form-capable PDF reader. Check long answers and checkboxes after clicking away from their fields. Correct and save any missing answers, then flatten a fresh copy and compare it with the original." },
+      { problem: "An annotation is missing", solution: "Some annotations may not render or flatten as expected. Review the output and retain the original." },
+    ],
     faqs: [{ q: "What does flattening a PDF mean?", a: "Form flattening converts supported interactive fields into page content. Full-page flattening recreates visible pages as images." }, { q: "Can I flatten a regular PDF without form fields?", a: "Yes. Choose Flatten entire PDF to create an image-based copy. Searchable text and interactive features will be lost." }, { q: "Can I edit a flattened PDF?", a: "Flattened fields are no longer interactive, but PDF editing software may still modify page content." }, { q: "Is flattening the same as password protection?", a: "No. Flattening does not encrypt the document or prevent all editing." }],
     conclusion: "Choose the flattening method that fits your document, review the exported copy and retain the original.",
   }),
   compress: (base) => ({
     h1: "Compress PDF Online — Reduce PDF Size in KB or MB",
-    metaTitle: "Compress PDF Online to 50 KB, 100 KB or 200 KB | LazyPDF",
-    metaDescription: "Compress PDF online free to 50 KB, 100 KB, 200 KB, 500 KB or 1 MB. No file upload. Set a target, check the actual size and download.",
+    metaTitle: "Compress PDF Online – Set a KB or MB Limit | LazyPDF",
+    metaDescription: "Reduce PDF file size in your browser. Set a target such as 100 KB, 200 KB or 1 MB, then check the actual file size and readability before downloading.",
     intro: "Reduce PDF file size for email, applications or storage. Use the PDF upload check to compare the original and compressed file against the size limit on your application form. Check the page count, whether the file opens without a password and whether the pages checked contain selectable text. The checker and compressor run in your browser.",
     benefits: [
       { title: "Private processing", body: "Compression runs in your browser. No document upload is needed." },
@@ -163,7 +170,7 @@ const OVERRIDES: Record<string, OverrideFn> = {
     faqs: [
       { q: "Can I compress a PDF to 10 KB or 50 KB?", a: "Select the size or enter it manually. A very small PDF may require image-based output and can become difficult to read. The compressor reports the actual size and never guarantees an arbitrary target." },
       { q: "How do I reduce a PDF to 100 KB, 200 KB or 500 KB?", a: "Select a PDF up to 50 MB, choose the matching size button and compress. If structural optimization does not fit the limit, allow stronger image-based compression only if losing searchable text and interactive features is acceptable." },
-      { q: "How do I compress a PDF to 1 MB?", a: "Choose the 1 MB shortcut or enter 1 and select MB. Check the actual output size before submitting your file." },
+      { q: "How do I compress a PDF to 1 MB?", a: "Use the 1 MB shortcut for a 1,048,576-byte cap. If the upload limit is strictly 1,000,000 bytes, select Bytes and enter 1000000. Compare the output size with the portal’s limit before submitting." },
       { q: "Why is my compressed PDF still above the target size?", a: "Every PDF has document overhead, and text, images and page count affect the minimum practical size. Choose a larger limit, simplify the source document or split it if your upload service permits." },
       { q: "Are KB and MB the same as the upload portal uses?", a: "Lazy PDF uses 1,024 bytes for KB and 1,048,576 bytes for MB. If your portal uses a decimal 200 KB maximum, choose 200,000 bytes. Enter the exact byte limit directly when the portal gives one." },
       { q: "Will compression remove searchable text?", a: "Image-only output is opt-in and removes searchable text, links and interactive forms. Leave it disabled to avoid rasterizing the document. Rewriting signed PDFs can invalidate signatures even without rasterizing." },
@@ -177,8 +184,8 @@ const OVERRIDES: Record<string, OverrideFn> = {
 function prioritySeo(tool: ToolMeta, base: ToolSeo): ToolSeo | undefined {
   const data: Record<string, {title:string; description:string; input:string; action:string; detail:string; faq: FaqItem[]; features:string[]}> = {
     "jpg-to-pdf": {
-      title: "JPG to PDF Converter – Combine Images Online | LazyPDF",
-      description: "Convert JPG to PDF online for free. Combine multiple JPG or JPEG photos into one PDF, reorder pages, and choose A4, US Letter, or original size. No upload.",
+      title: "Convert JPG to PDF Online – Free, No Upload | LazyPDF",
+      description: "Combine one or more JPG or JPEG images into a single PDF. Reorder photos, choose A4, US Letter or original size, and download directly in your browser.",
       input: "Choose one or more JPG or JPEG images.",
       action: "Use the up and down arrows to arrange the pages. Choose Original image size, A4, or US Letter, then select Create PDF.",
       detail: "Combine JPG or JPEG photos into one PDF, with one photo per page. Choose Original image size to keep each photo's proportions, or A4 or US Letter for standard sheet sizes. A4 and US Letter automatically orient each sheet to match its photo and allow you to add margins. The converter runs in your browser and embeds the JPEGs without re-encoding them.",

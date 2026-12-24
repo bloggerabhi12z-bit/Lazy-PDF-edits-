@@ -20,8 +20,14 @@ const GUIDE_LINKS: Record<string, { slug: string; label: string }[]> = {
   unlock: [{ slug: "how-to-remove-password-from-pdf", label: "How to remove a known PDF password" }],
   "word-to-pdf": [{ slug: "convert-word-to-pdf-formatting", label: "Convert DOCX to PDF and check formatting" }],
   "pdf-to-png": [{ slug: "how-to-convert-pdf-to-png", label: "How to convert PDF pages to PNG" }],
-  rotate: [{ slug: "how-to-rotate-pdf-pages-permanently", label: "How to rotate PDF pages permanently" }],
-  flatten: [{ slug: "how-to-flatten-a-pdf", label: "How to flatten PDF forms and pages" }],
+  rotate: [
+    { slug: "how-to-rotate-pdf-pages-permanently", label: "How to rotate PDF pages permanently" },
+    { slug: "rotate-alternate-pdf-pages", label: "Fix upside-down pages in a double-sided scan" },
+  ],
+  flatten: [
+    { slug: "how-to-flatten-a-pdf", label: "How to flatten PDF forms and pages" },
+    { slug: "pdf-form-fields-disappear", label: "Find missing form answers before flattening" },
+  ],
   repair: [{ slug: "common-pdf-error-messages-explained", label: "Troubleshoot common PDF errors" }, { slug: "pdf-version-differences-explained", label: "Understand PDF version compatibility" }],
   protect: [{ slug: "can-you-stop-someone-from-screenshotting-a-pdf", label: "Understand the limits of PDF screenshot protection" }],
   "powerpoint-to-pdf": [{ slug: "how-to-convert-powerpoint-to-pdf", label: "How to convert PPTX slides to PDF" }],
