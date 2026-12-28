@@ -58,6 +58,21 @@ export function ToolSeoContent({ tool, seo }: Props) {
         </div>
       </section>}
 
+      {tool.slug === "jpg-to-pdf" && <section aria-labelledby="jpg-upload-size">
+        <h2 id="jpg-upload-size" className="font-display text-2xl tracking-tight sm:text-3xl">
+          <SiteText source="Fit your photo PDF to an upload size limit" />
+        </h2>
+        <p className="mt-3 leading-relaxed text-muted-foreground">
+          <SiteText source="For a form that accepts PDFs up to 200 KB, convert your photos here and check the downloaded file size. If the PDF is too large, open it in Compress PDF and set the limit shown by the form." />
+        </p>
+        <p className="mt-3 leading-relaxed text-muted-foreground">
+          <SiteText source="Before submitting, check the compressed file size and zoom in on small text, stamps and signatures. The size you can reach depends on the number and detail of the photos." />
+        </p>
+        <Link to="/$slug" params={{ slug: "compress-pdf" }} className="mt-4 inline-block font-medium text-signal underline underline-offset-4">
+          <SiteText source="Set a target in Compress PDF" />
+        </Link>
+      </section>}
+
       {tool.slug === "compress" && <section aria-labelledby="compression-size-guide">
         <h2 id="compression-size-guide" className="font-display text-2xl tracking-tight sm:text-3xl"><SiteText source={"Choose the right PDF size for your upload"}/></h2>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground"><SiteText source={"These are example targets, not universal requirements or guaranteed results. Always follow the receiving website's instructions."}/></p>
