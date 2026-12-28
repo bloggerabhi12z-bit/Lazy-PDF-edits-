@@ -427,7 +427,8 @@ const server = createServer(async (req, res) => {
     req.method === "GET" &&
     pathname === "/health"
   ) {
-    if (req.headers["x-lazypdf-check-auth"] === "1" && !isAuthorized(req)) {
+    const checkAuth = req.headers["x-lazypdf-check-auth"] === "1";
+    if (checkAuth && !isAuthorized(req)) {
       sendJson(res, 401, { error: "UNAUTHORIZED", message: "Missing or invalid authorization." }, origin);
       return;
     }
@@ -439,6 +440,7 @@ const server = createServer(async (req, res) => {
       libreOffice ? 200 : 503,
       {
         ok: Boolean(libreOffice),
+        ...(checkAuth ? { busy: activeConversion } : {}),
         service: "docx-converter",
         libreOffice: libreOffice
           ? "available"

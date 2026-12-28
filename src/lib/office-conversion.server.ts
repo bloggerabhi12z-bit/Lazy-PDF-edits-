@@ -64,6 +64,7 @@ export async function officeReadiness(request: Request): Promise<Response> {
       return reply(false, response.status === 401 ? (secret ? "CONVERTER_AUTH_REJECTED" : "CONVERTER_SECRET_MISSING") : response.status === 403 ? "HEALTH_ACCESS_DENIED" : response.status === 404 ? "HEALTH_NOT_FOUND" : "UPSTREAM_NOT_READY", 503);
     }
     const body = await response.json().catch(() => null);
+    if (body?.ok === true && body.busy === true) return reply(false, "WORKER_BUSY", 503);
     return body?.ok === true ? reply(true, "READY", 200) : reply(false, "UPSTREAM_NOT_READY", 503);
   } catch (error) {
     const reason = error instanceof Error && error.name === "TimeoutError" ? "STARTUP_TIMEOUT" : "UPSTREAM_UNREACHABLE";

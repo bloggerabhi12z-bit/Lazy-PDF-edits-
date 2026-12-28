@@ -28,7 +28,7 @@ async function timedFetch(url: string, init: RequestInit, ms: number, parent?: A
 }
 
 function useOfficeReadiness(file: File | null, endpoint: string) {
-  const [state, setState] = useState<"idle" | "starting" | "ready" | "unavailable">("idle");
+  const [state, setState] = useState<"idle" | "starting" | "waiting" | "ready" | "unavailable">("idle");
   const pending = useRef<Promise<boolean> | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const readyAt = useRef(0);
@@ -48,9 +48,12 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
           const info = await response.json().catch(() => null);
           if (response.ok && info?.ready === true) return true;
           reasonRef.current = typeof info?.reason === "string" ? info.reason : "HEALTH_HTTP_" + response.status;
+          if (!controller.signal.aborted && reasonRef.current === "WORKER_BUSY") setState("waiting");
           if (["CONFIG_MISSING", "CONFIG_INVALID", "HEALTH_ACCESS_DENIED", "HEALTH_NOT_FOUND", "CONVERTER_SECRET_MISSING", "CONVERTER_AUTH_REJECTED"].includes(reasonRef.current)) return false;
         } catch { reasonRef.current = "HEALTH_NETWORK_OR_TIMEOUT"; }
-        if (!controller.signal.aborted && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 1500));
+        if (!controller.signal.aborted && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, reasonRef.current === "WORKER_BUSY" ? 3000 : 1500));
+        }
       }
       return false;
     })();
@@ -84,9 +87,26 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
     if (["CONFIG_MISSING", "CONFIG_INVALID"].includes(reason)) return "The conversion service is not configured correctly. Your file has not been uploaded. Please contact support. (" + reason + ")";
     if (["CONVERTER_SECRET_MISSING", "CONVERTER_AUTH_REJECTED"].includes(reason)) return "The conversion service authorization failed. Your file has not been uploaded. Please contact support. (" + reason + ")";
     if (["HEALTH_ACCESS_DENIED", "HEALTH_NOT_FOUND"].includes(reason)) return "The conversion service is unavailable. Your file has not been uploaded. Please contact support. (" + reason + ")";
+    if (reason === "WORKER_BUSY") return "The conversion service is still busy. Your file has not been uploaded. Please try again shortly.";
     const safeReason = /^[A-Z_0-9]{1,40}$/.test(reason) ? " (" + reason + ")" : "";
     return "The conversion service did not become ready. Your file has not been uploaded. Please try again." + safeReason;
   } };
+}
+
+// After a busy response, check capacity without re-uploading the document.
+async function waitForOfficeSlot(endpoint: string, delay: number, deadline: number): Promise<boolean> {
+  while (Date.now() + delay < deadline) {
+    await new Promise(resolve => setTimeout(resolve, delay));
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return false;
+    try {
+      const response = await timedFetch(endpoint, { cache: "no-store" }, Math.min(6000, remaining));
+      const info = await response.json().catch(() => null);
+      if (response.ok && info?.ready === true) return Date.now() < deadline;
+      if (info?.reason !== "WORKER_BUSY") return false;
+    } catch { /* The status check can be retried without uploading the document. */ }
+  }
+  return false;
 }
 
 async function submitOfficeConversion(endpoint: string, form: FormData, onRetry?: () => void): Promise<Response> {
@@ -113,9 +133,13 @@ async function submitOfficeConversion(endpoint: string, form: FormData, onRetry?
     const retryAfter = Number(response.headers.get("Retry-After")) * 1000;
     const delay = Math.max(0, retryAfter || 0, Math.min(3000 + attempt * 1000, 7000));
     if (Date.now() + delay >= retryUntil) return response;
-    await response.body?.cancel();
     onRetry?.();
-    await new Promise(resolve => setTimeout(resolve, delay));
+    if (info.error === "WORKER_BUSY") {
+      if (!(await waitForOfficeSlot(endpoint, delay, retryUntil))) return response;
+    } else {
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+    await response.body?.cancel();
   }
 }
 
@@ -205,7 +229,7 @@ export function WordToPdfTool() {
               <div className="flex justify-between gap-3 p-3"><span className="text-muted-foreground">Page layout</span><span className="font-medium">Document settings</span></div>
             </div>
             {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="text-sm font-semibold">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
-            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Preparing the conversion service… The first request after inactivity may take about a minute. No document is uploaded until you convert." : busy ? "Converting your document…" : result ? "Your PDF is ready to review." : "Preview your PDF before downloading."}</p>
+            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Preparing the conversion service… The first request after inactivity may take about a minute. No document is uploaded until you convert." : readiness.state === "waiting" ? "Waiting for the conversion service to finish another document…" : busy ? "Converting your document…" : result ? "Your PDF is ready to review." : "Preview your PDF before downloading."}</p>
             <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? localized.processing ?? "Converting…" : failure ? "Try again" : localized.action ?? "Convert to PDF"}</Button>
           </aside>
         </div>
@@ -354,7 +378,7 @@ export function ExcelToPdfTool() {
             {layout === "fit" && <p className="mt-3 text-xs text-muted-foreground">Large worksheets may be difficult to read at this scale.</p>}
           {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="font-semibold text-sm">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
           <div className="flex flex-col gap-3 border-t border-border pt-5">
-            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service… Your file has not been uploaded yet." : waitingForSlot ? "The conversion service is busy. Retrying automatically…" : busy ? "Converting your workbook…" : readiness.state === "unavailable" ? "The conversion service is not ready. Try again to reconnect." : "Review the output before sharing."}</p>
+            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service… Your file has not been uploaded yet." : readiness.state === "waiting" || waitingForSlot ? "Waiting for the conversion service to finish another document…" : busy ? "Converting your workbook…" : readiness.state === "unavailable" ? "The conversion service is not ready. Try again to reconnect." : "Review the output before sharing."}</p>
             <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? localized.processing ?? "Converting…" : failure ? "Try again" : localized.action ?? "Convert Excel to PDF"}</Button>
           </div>
           </div>
@@ -407,6 +431,7 @@ export function PowerPointToPdfTool(){
     {!file?<DropZone multiple={false} maxSize={4*1024*1024} accept={{"application/vnd.openxmlformats-officedocument.presentationml.presentation":[".pptx"]}} onFiles={files=>{setFile(files[0]??null);setFailure("");publishResult(null);}} hint="PPTX · Up to 4 MB"/>:<div className="flex items-center gap-3 rounded-xl border border-border p-4"><FileText className="h-8 w-8 shrink-0"/><div className="min-w-0 flex-1"><p className="break-all font-medium">{file.name}</p><p className="text-sm text-muted-foreground">{formatBytes(file.size)}</p></div><Button variant="outline" disabled={busy} onClick={()=>{setFile(null);setFailure("");publishResult(null);}}>Replace</Button></div>}
     {failure&&<p role="alert" className="rounded-xl border border-red-500/30 p-3 text-sm text-destructive">{failure}</p>}
     {readiness.state==="starting"&&<p role="status" className="text-sm text-muted-foreground">Preparing the conversion server. The first request may take longer.</p>}
+    {readiness.state==="waiting"&&<p role="status" className="text-sm text-muted-foreground">Waiting for the conversion service to finish another document…</p>}
     <Button variant="action" size="xl" className="w-full" disabled={!file||busy} onClick={()=>void run()}>{busy&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy?"Converting presentation…":"Convert PowerPoint to PDF"}</Button>
   </section>;
 }
