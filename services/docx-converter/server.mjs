@@ -127,7 +127,7 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
 
   try {
   const prepareProfile = async () => {
-    if (kind !== "excel" && existsSync("/opt/lazypdf-profile/user")) {
+    if (existsSync("/opt/lazypdf-profile/user")) {
       try {
         await cp("/opt/lazypdf-profile", profile, { recursive: true });
         return;

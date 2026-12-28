@@ -89,9 +89,9 @@ function useOfficeReadiness(file: File | null, endpoint: string) {
   } };
 }
 
-async function submitOfficeConversion(endpoint: string, form: FormData): Promise<Response> {
-  const retryUntil = Date.now() + 30_000;
-  for (;;) {
+async function submitOfficeConversion(endpoint: string, form: FormData, onRetry?: () => void): Promise<Response> {
+  const retryUntil = Date.now() + 50_000;
+  for (let attempt = 0; ; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new DOMException("Conversion timed out", "TimeoutError")), 65_000);
     let response: Response;
@@ -110,8 +110,12 @@ async function submitOfficeConversion(endpoint: string, form: FormData): Promise
     const info = await response.clone().json().catch(() => null);
     // Only retry when the worker explicitly confirms it could not start.
     if (!info?.retryable) return response;
+    const retryAfter = Number(response.headers.get("Retry-After")) * 1000;
+    const delay = Math.max(0, retryAfter || 0, Math.min(3000 + attempt * 1000, 7000));
+    if (Date.now() + delay >= retryUntil) return response;
     await response.body?.cancel();
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    onRetry?.();
+    await new Promise(resolve => setTimeout(resolve, delay));
   }
 }
 
@@ -227,13 +231,45 @@ export function ExcelToPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
-  const [timing, setTiming] = useState<null | { total: number; readiness: number; request: number; download: number; preview: number; office: number | null }>(null);
+  const [waitingForSlot, setWaitingForSlot] = useState(false);
+  const [timing, setTiming] = useState<null | { total: number; readiness: number; request: number; validation: number; office: number | null }>(null);
   const readiness = useOfficeReadiness(file, "/api/excel-to-pdf");
   const [layout, setLayout] = useState("width");
   const [paper, setPaper] = useState("a3");
   const [orientation, setOrientation] = useState("auto");
   const [result, setResult] = useState<{ url: string; blob: Blob; name: string; smallText: boolean; pages: number } | null>(null);
-  useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
+  const resultUrl = result?.url;
+  const resultBlob = result?.blob;
+  useEffect(() => () => { if (resultUrl) URL.revokeObjectURL(resultUrl); }, [resultUrl]);
+
+  useEffect(() => {
+    if (!resultBlob || !resultUrl) return;
+    let cancelled = false;
+    async function checkReadability(blob: Blob) {
+      try {
+        const { loadPdf } = await import("@/lib/pdf-render");
+        if (cancelled) return;
+        const pdf = await loadPdf(new File([blob], "preview.pdf", { type: "application/pdf" }));
+        try {
+          for (let n = 1; !cancelled && n <= Math.min(pdf.numPages, 8); n++) {
+            const page = await pdf.getPage(n);
+            const content = await page.getTextContent();
+            const smallText = content.items.some(item =>
+              item.str && item.str.trim().length > 3 && item.transform &&
+              Math.hypot(item.transform[2], item.transform[3]) < 8,
+            );
+            if (!smallText) continue;
+            if (!cancelled) {
+              setResult(current => current && current.url === resultUrl ? { ...current, smallText: true } : current);
+            }
+            break;
+          }
+        } finally { await pdf.destroy(); }
+      } catch { /* The readability check is advisory. */ }
+    }
+    void checkReadability(resultBlob);
+    return () => { cancelled = true; };
+  }, [resultBlob, resultUrl]);
   async function run() {
     if (!file || busy) return;
     if (!/\.xlsx?$/i.test(file.name) || !file.size || file.size > 4 * 1024 * 1024) {
@@ -257,7 +293,7 @@ export function ExcelToPdfTool() {
       form.append("layout", layout);
       form.append("paper", paper);
       form.append("orientation", orientation);
-      const response = await submitOfficeConversion("/api/excel-to-pdf", form);
+      const response = await submitOfficeConversion("/api/excel-to-pdf", form, () => setWaitingForSlot(true));
       if (!response.ok) {
         setFailure(await officeErrorMessage(response));
         return;
@@ -265,7 +301,6 @@ export function ExcelToPdfTool() {
       const receivedAt = performance.now();
       const officeMetric = /(?:^|,\s*)office;dur=(\d+)(?:,|$)/.exec(response.headers.get("Server-Timing") || "");
       const blob = await response.blob();
-      const downloadedAt = performance.now();
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const library = await pdfLibrary;
       const { PDFDocument } = library || await import("pdf-lib");
@@ -273,27 +308,15 @@ export function ExcelToPdfTool() {
       if (!pdf.getPageCount() || !pdf.getPages().some(page => page.node.Contents())) {
         throw new Error("The workbook produced no printable content.");
       }
-      let smallText = false;
-      try {
-      const { loadPdf } = await import("@/lib/pdf-render");
-      const previewPdf = await loadPdf(new File([blob], "preview.pdf", { type: "application/pdf" })) as unknown as { numPages: number; getPage(n: number): Promise<{ getTextContent(): Promise<{ items: Array<{ str?: string; transform?: number[] }> }> }> ; destroy(): Promise<void> };
-      try {
-        for (let n = 1; n <= Math.min(previewPdf.numPages, 8); n++) {
-          const page = await previewPdf.getPage(n);
-          const content = await page.getTextContent();
-          if (content.items.some(item => item.str && item.str.trim().length > 3 && item.transform && Math.hypot(item.transform[2], item.transform[3]) < 8)) smallText = true;
-        }
-      } finally { await previewPdf.destroy(); }
-      } catch { /* Readability inspection is advisory; preserve valid output. */ }
       const finishedAt = performance.now();
-      setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, download: downloadedAt - receivedAt, preview: finishedAt - downloadedAt, office: officeMetric ? Number(officeMetric[1]) : null });
-      setResult({ pages: pdf.getPageCount(), smallText, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
+      setTiming({ total: finishedAt - started, readiness: readyAt - started, request: receivedAt - readyAt, validation: finishedAt - receivedAt, office: officeMetric ? Number(officeMetric[1]) : null });
+      setResult({ pages: pdf.getPageCount(), smallText: false, url: URL.createObjectURL(blob), blob, name: "lazy-pdf-" + file.name.replace(/\.xlsx?$/i, "") + ".pdf" });
       completed = true;
       notifyExport("excel-to-pdf");
       toast.success("Excel converted. Review the PDF before sharing.");
     } catch (error) {
       setFailure(error instanceof Error && error.name === "TimeoutError" ? "Conversion took too long. Please try again." : "We couldn’t convert your workbook right now. Please try again or choose another file.");
-    } finally { trackToolEvent(completed ? "tool_completed" : "tool_failed", "excel-to-pdf"); setBusy(false); }
+    } finally { trackToolEvent(completed ? "tool_completed" : "tool_failed", "excel-to-pdf"); setWaitingForSlot(false); setBusy(false); }
   }
   const chooseFile = (next: File | null) => { setFile(next); setResult(null); setFailure(""); };
   const selectClass = "mt-2 block w-full rounded-xl border border-border bg-background px-3 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-60";
@@ -331,13 +354,13 @@ export function ExcelToPdfTool() {
             {layout === "fit" && <p className="mt-3 text-xs text-muted-foreground">Large worksheets may be difficult to read at this scale.</p>}
           {failure && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4"><p className="font-semibold text-sm">Conversion unsuccessful</p><p className="mt-1 text-sm text-muted-foreground">{failure}</p></div>}
           <div className="flex flex-col gap-3 border-t border-border pt-5">
-            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service… Your file has not been uploaded yet." : busy ? "Converting your workbook…" : readiness.state === "unavailable" ? "The conversion service is not ready. Try again to reconnect." : "Review the output before sharing."}</p>
+            <p role="status" className="text-sm text-muted-foreground">{readiness.state === "starting" ? "Starting the conversion service… Your file has not been uploaded yet." : waitingForSlot ? "The conversion service is busy. Retrying automatically…" : busy ? "Converting your workbook…" : readiness.state === "unavailable" ? "The conversion service is not ready. Try again to reconnect." : "Review the output before sharing."}</p>
             <Button variant="action" size="xl" className="w-full" disabled={!file || busy} onClick={run}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? localized.processing ?? "Converting…" : failure ? "Try again" : localized.action ?? "Convert Excel to PDF"}</Button>
           </div>
           </div>
         </div>
       </div>
-      {result && timing && <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium">Converted in {(timing.total / 1000).toFixed(1)} seconds · View timing</summary><p className="mt-2">Waiting for server: {(timing.readiness / 1000).toFixed(1)}s · Request and conversion: {(timing.request / 1000).toFixed(1)}s · Download: {(timing.download / 1000).toFixed(1)}s · Validation and preview setup: {(timing.preview / 1000).toFixed(1)}s</p>{timing.office !== null && <p className="mt-1">Conversion engine time (included in request): {(timing.office / 1000).toFixed(1)}s</p>}</details>}
+      {result && timing && <details className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium">Converted in {(timing.total / 1000).toFixed(1)} seconds · View timing</summary><p className="mt-2">Waiting for server: {(timing.readiness / 1000).toFixed(1)}s · Request, conversion and download: {(timing.request / 1000).toFixed(1)}s · Validation: {(timing.validation / 1000).toFixed(1)}s</p>{timing.office !== null && <p className="mt-1">Conversion engine time (included in request): {(timing.office / 1000).toFixed(1)}s</p>}</details>}
       {result && <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-semibold">Your PDF is ready</h2><p className="mt-1 text-sm text-muted-foreground">{result.pages} {result.pages === 1 ? "page" : "pages"} · {formatBytes(result.blob.size)}</p></div>
