@@ -158,7 +158,18 @@ async function convertDocxToPdf(docx, originalName, kind = "word", layout = "ori
         throw error;
       }
       const { stdout } = await execFileAsync("pdftotext", [output, "-"], { timeout: 5000, maxBuffer: 16 * 1024 * 1024 });
-      if (!stdout.trim()) throw new Error("No printable spreadsheet text found. Check the workbook print area or choose a different layout.");
+      if (!stdout.trim()) {
+        const { stdout: images } = await execFileAsync("pdfimages", ["-list", output], {
+          timeout: 5000,
+          maxBuffer: 1024 * 1024,
+        });
+        // Poppler prints column headings even for a blank PDF. Require an image row.
+        if (!/^[ \t]*\d+[ \t]+\d+[ \t]+(?:image|stencil)[ \t]+/m.test(images)) {
+          const error = new Error("No printable spreadsheet text or images found.");
+          error.code = "PDF_NOT_GENERATED";
+          throw error;
+        }
+      }
     } else await new Promise((resolve, reject) => {
       const args = [
         "--headless",
