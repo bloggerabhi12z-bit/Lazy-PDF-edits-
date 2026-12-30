@@ -1,11 +1,11 @@
 import { useHydrated } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useSiteStrings } from "@/lib/site-copy";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { FileCheck2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
-import { takeStagedFiles } from "@/lib/pending-files";
+import { takeStagedFiles, ToolFileDestinationContext } from "@/lib/pending-files";
 import { getTool, getToolBySeoSlug } from "@/lib/tools-registry";
 import { trackToolEvent } from "@/lib/privacy-consent";
 
@@ -27,16 +27,18 @@ function trackSelection(event: "file_selected" | "file_rejected" = "file_selecte
 
 export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
   const ready = useHydrated();
+  const destination = useContext(ToolFileDestinationContext);
   const localized = useToolLanguage();
   const t = useSiteStrings(["File upload","Choose files","Choose file"]);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !destination) return;
 
-    // Deliver staged files after the tool's mount effects and their cleanups.
+    // The router can update the URL while the previous tool is still mounted.
+    // Match the rendered tool and wait for its mount effects before delivering files.
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      const staged = takeStagedFiles();
+      const staged = takeStagedFiles(destination);
       if (!staged.length) return;
 
       const accepted = staged.filter(file => file.size > 0 && file.size <= maxSize && (!accept || Object.entries(accept).some(([mime, extensions]) => file.type === mime || (mime.endsWith("/*") && file.type.startsWith(mime.slice(0, -1))) || extensions.some(ext => file.name.toLowerCase().endsWith(ext.toLowerCase())))));
@@ -51,7 +53,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     });
 
     return () => { cancelled = true; };
-  }, [ready, multiple, onFiles, accept, maxSize]);
+  }, [ready, destination, multiple, onFiles, accept, maxSize]);
 
   const handleRejected = (rejections: FileRejection[]) => {
     if (rejections.length) trackSelection("file_rejected");

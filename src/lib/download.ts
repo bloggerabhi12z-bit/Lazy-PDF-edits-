@@ -4,9 +4,10 @@ export function downloadBlob(
   bytes: Uint8Array | Blob,
   filename: string,
   mime = "application/pdf",
-  options?: Pick<DownloadResult, "sizeLimit">,
+  options?: Pick<DownloadResult, "sizeLimit"> & { offerCompression?: boolean },
 ) {
   const blob = bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type: mime });
+  const { offerCompression, ...resultOptions } = options ?? {};
   const url = URL.createObjectURL(blob);
   publishResult({
     name: filename,
@@ -14,7 +15,8 @@ export function downloadBlob(
     size: blob.size,
     url,
     createdAt: Date.now(),
-    ...options,
+    ...resultOptions,
+    ...(offerCompression ? { compressionSource: blob } : {}),
   });
 }
 

@@ -13,6 +13,7 @@ import { ToolSeoContent } from "@/components/site/ToolSeoContent";
 import type { ToolMeta } from "@/lib/tools-registry";
 import { getToolSeo } from "@/lib/tool-seo";
 import { trackToolEvent } from "@/lib/privacy-consent";
+import { ToolFileDestinationContext } from "@/lib/pending-files";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { legacyNetlifyEnabled } from "@/lib/deployment-features";
 
@@ -87,7 +88,9 @@ export function ToolShell({
           </div>
         </header>
 
-        <div className="mt-4 min-w-0 sm:mt-9">{children}</div>
+        <div className="mt-4 min-w-0 sm:mt-9">
+          <ToolFileDestinationContext.Provider value={tool.seoSlug}>{children}</ToolFileDestinationContext.Provider>
+        </div>
 
         <div className="mx-auto mt-4 flex max-w-3xl items-start justify-center gap-2 px-2 text-center text-xs leading-relaxed text-muted-foreground sm:items-center">
           {serverAssisted ? <Server aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}

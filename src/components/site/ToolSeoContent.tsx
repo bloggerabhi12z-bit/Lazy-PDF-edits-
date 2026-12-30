@@ -67,10 +67,10 @@ export function ToolSeoContent({ tool, seo }: Props) {
           <SiteText source="Fit your photo PDF to an upload size limit" />
         </h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          <SiteText source="For a form that accepts PDFs up to 200 KB, convert your photos here and check the downloaded file size. If the PDF is too large, open it in Compress PDF and set the limit shown by the form." />
+          <SiteText source="Convert your photos and check the PDF size in the preview. If the file is too large, choose a size limit and select Open in Compress PDF. The generated PDF carries over in the same tab." />
         </p>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          <SiteText source="Before submitting, check the compressed file size and zoom in on small text, stamps and signatures. The size you can reach depends on the number and detail of the photos." />
+          <SiteText source="Choose the limit shown on your upload form. Compress PDF accepts generated PDFs up to 50 MB. Check the output size and zoom in on small text, stamps and signatures before submitting." />
         </p>
         <Link to="/$slug" params={{ slug: "compress-pdf" }} className="mt-4 inline-block font-medium text-signal underline underline-offset-4">
           <SiteText source="Set a target in Compress PDF" />

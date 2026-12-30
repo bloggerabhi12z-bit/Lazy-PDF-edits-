@@ -86,6 +86,37 @@ test("homepage search understands tasks and applies a compression limit", async 
   await expect(page.getByRole("combobox", { name: "Size unit" })).toHaveValue("KB");
 });
 
+test("JPG to PDF carries the generated PDF and selected limit into compression", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTool(page, "jpg-to-pdf");
+  await expect(page).toHaveTitle("Free JPG to PDF Converter – Combine Photos | LazyPDF");
+  await page.locator("input[type=file]").first().setInputFiles([
+    "public/samples/practice-application-photo.jpg",
+    "public/samples/practice-expense-photo.jpg",
+  ]);
+  await page.getByLabel("Page size").selectOption("a4");
+  await page.getByRole("button", { name: "Create PDF", exact: true }).click();
+  const original = await output(page);
+  expect(original.length).toBeGreaterThan(100_000);
+  const limit = page.getByRole("combobox", { name: "Upload size limit", exact: true });
+  await expect(limit.locator("option")).toHaveText([
+    "Set in Compress PDF", "100 KB (100,000 bytes)", "200 KB (200,000 bytes)", "Under 1 MB (993,280 bytes)",
+  ]);
+  await limit.selectOption("100000bytes");
+  await page.getByRole("button", { name: "Open in Compress PDF" }).click();
+  await expect(page).toHaveURL(/\/compress-pdf\?maxSize=100000bytes$/);
+  await expect(page.getByText("lazy-pdf-images.pdf", { exact: true })).toBeVisible();
+  await expect(page.locator("#compression-target")).toHaveValue("100000");
+  await expect(page.getByRole("combobox", { name: "Size unit" })).toHaveValue("bytes");
+  await page.getByRole("checkbox", { name: /Allow image-only output/ }).check();
+  await page.getByRole("button", { name: "Compress PDF", exact: true }).click();
+  await expect(page.getByText("Meets the size limit.", { exact: true })).toBeVisible({ timeout: 90_000 });
+  const compressed = await output(page);
+  expect(compressed.length).toBeLessThanOrEqual(100_000);
+  const pageSizes = (pdf: PDFDocument) => pdf.getPages().map(page => page.getSize());
+  expect(pageSizes(await PDFDocument.load(compressed))).toEqual(pageSizes(await PDFDocument.load(original)));
+});
+
 test("merge keeps all pages, geometry and input order", async ({page}) => {
   await openTool(page,"merge-pdf");
   await page.locator("input[type=file]").first().setInputFiles([

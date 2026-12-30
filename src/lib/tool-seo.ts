@@ -184,8 +184,8 @@ const OVERRIDES: Record<string, OverrideFn> = {
 function prioritySeo(tool: ToolMeta, base: ToolSeo): ToolSeo | undefined {
   const data: Record<string, {title:string; description:string; input:string; action:string; detail:string; faq: FaqItem[]; features:string[]}> = {
     "jpg-to-pdf": {
-      title: "Convert JPG to PDF Online – Free, No Upload | LazyPDF",
-      description: "Combine one or more JPG or JPEG images into a single PDF. Reorder photos, choose A4, US Letter or original size, and download directly in your browser.",
+      title: "Free JPG to PDF Converter – Combine Photos | LazyPDF",
+      description: "Combine JPG photos into one PDF. Reorder pages, choose A4 or Letter, and check the file size before downloading. Free, with no account or upload.",
       input: "Choose one or more JPG or JPEG images.",
       action: "Use the up and down arrows to arrange the pages. Choose Original image size, A4, or US Letter, then select Create PDF.",
       detail: "Combine JPG or JPEG photos into one PDF, with one photo per page. Choose Original image size to keep each photo's proportions, or A4 or US Letter for standard sheet sizes. A4 and US Letter automatically orient each sheet to match its photo and allow you to add margins. The converter runs in your browser and embeds the JPEGs without re-encoding them.",

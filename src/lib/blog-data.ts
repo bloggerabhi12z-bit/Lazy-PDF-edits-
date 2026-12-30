@@ -236,12 +236,13 @@ For a larger upload cap, the [1 MB compression guide](/blog/make-pdf-smaller-tha
   {
     slug: "lazypdf-labs-practice-files",
     title: "LazyPDF Labs: Free PDF Practice Files and Verification Guides",
-    excerpt: "Download original synthetic PDFs for rotating pages, flattening forms and extracting tables, with known expected results.",
+    excerpt: "Download sample PDFs and photos to practice rotating pages, flattening forms, extracting tables and preparing a small PDF for an upload.",
     category: "tutorials",
     tags: ["lazypdf labs","sample pdf","pdf testing","practice files"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-12-16",
-    content: `Practice with documents that have known expected outputs. These original synthetic PDFs contain no real personal records and can be used with LazyPDF or other PDF applications.
+    updatedAt: "2026-12-30",
+    content: `Practice with documents that have known expected outputs. These sample files contain no real personal records and can be used with LazyPDF or other PDF applications.
 
 ## Download the practice files
 
@@ -264,6 +265,10 @@ Change the field in the practice application using a compatible PDF viewer and s
 ## Table extraction exercise
 
 Open the expense table with [PDF to Excel](/pdf-to-excel). Verify 120.50 and -20.00, then sum them to obtain 100.50. Check cell types and avoid counting the displayed total as a transaction. See the [table extraction guide](/blog/how-to-convert-pdf-to-excel-extract-tables).
+
+## Photo upload exercise
+
+Use the [practice application JPG](/samples/practice-application-photo.jpg) and [practice expense JPG](/samples/practice-expense-photo.jpg) to make a two-page PDF and check it against a 100,000-byte example limit. The sample images are rendered from the practice PDFs above. Follow the [photo-to-PDF walkthrough](/blog/how-to-convert-jpg-images-to-pdf#try-it-with-two-practice-photos).
 
 ## Record results transparently
 
@@ -423,12 +428,12 @@ Protect PDF processes the selected document locally. Review our [privacy policy]
   {
     slug: "how-to-convert-jpg-images-to-pdf",
     title: "How to Combine Multiple JPG Photos into One PDF",
-    excerpt: "Turn receipt photos and scans into one PDF in the right order. Choose a page size and check readability before submitting the file.",
+    excerpt: "Combine photos into one PDF, then check the file size and readability before an upload. Follow the walkthrough with two sample JPGs.",
     category: "tutorials",
     tags: ["jpg to pdf", "convert images", "images to pdf"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-01",
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-30",
     content: `A single PDF is easier to submit than a collection of image attachments. The order and quality of your photos matter more than the conversion itself.
 
 ## Prepare your images
@@ -450,7 +455,17 @@ For a three-receipt claim, put the oldest receipt first if the form requires chr
 
 ## Reduce the size only when necessary
 
-If an upload portal rejects the file because of size, try [Compress PDF](/compress-pdf) and inspect the result. For a 1 MB cap, follow the [under 1 MB upload guide](/blog/make-pdf-smaller-than-1mb) to set a target in bytes. Strong image compression can blur fine print. A photo-based PDF is not automatically searchable: use [OCR PDF](/ocr-pdf) if you need selectable text, and check recognition errors before relying on it.`
+If the result is too large, choose the upload size limit in the preview and select **Open in Compress PDF**. The generated PDF carries over in the same tab. For a strict 1 MB cap, see the [under 1 MB upload guide](/blog/make-pdf-smaller-than-1mb). Strong image compression can blur fine print. To add searchable text to a photo-based PDF, use [OCR PDF](/ocr-pdf) and check the recognition results.
+
+## Try it with two practice photos
+
+1. Save the [practice application JPG](/samples/practice-application-photo.jpg) and [practice expense JPG](/samples/practice-expense-photo.jpg). Both contain fictional information.
+2. Add both JPGs to [JPG to PDF](/jpg-to-pdf). Put the application first and the expense table second, choose **A4**, and select **Create PDF**.
+3. In the result, choose **100 KB (100,000 bytes)** and select **Open in Compress PDF**. The compressor shows the file size and requested limit before you start.
+4. Enable **Allow image-only output for additional savings** and select **Compress PDF**. Check the exact output size before downloading.
+5. Confirm that the output still has two pages in order. Zoom in and read the application reference **DEMO-2026-001** and the expense total **100.50**. If the result misses the size limit or is hard to read, keep the original and retry with a target allowed by your upload form.
+
+This is a practice limit. Use the specific file-size and readability requirements for your real submission. See [LazyPDF Labs](/blog/lazypdf-labs-practice-files) for the original PDF files.`
   },
   {
     slug: "how-to-convert-pdf-to-word",

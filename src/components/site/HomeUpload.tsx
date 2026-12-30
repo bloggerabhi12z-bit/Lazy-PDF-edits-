@@ -47,11 +47,11 @@ export function HomeUpload() {
     }
 
     setOpeningTool(true);
-    stageFiles(files);
+    const clearStaged = stageFiles(tool.seoSlug, files);
     try {
       await navigate({ to: "/$slug", params: { slug: tool.seoSlug } });
     } catch {
-      stageFiles([]);
+      clearStaged();
       toast.error("The tool could not open. Please try again.");
     } finally {
       setOpeningTool(false);

@@ -1,11 +1,63 @@
-import { SiteText } from "@/lib/site-copy";
-import { useEffect, useState } from "react";
+import { SiteText, useSiteStrings } from "@/lib/site-copy";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useId, useRef, useState } from "react";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { Download, X, FileCheck2, FileText, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useLastResult } from "@/lib/result-store";
-import { publishResult } from "@/lib/result-store";
+import { publishResult, useLastResult } from "@/lib/result-store";
 import { formatBytes } from "@/lib/download";
+import { stageFiles } from "@/lib/pending-files";
+import { toast } from "sonner";
+
+function CompressResult({ source, name }: { source: Blob; name: string }) {
+  const navigate = useNavigate();
+  const t = useSiteStrings([
+    "Set in Compress PDF", "100 KB (100,000 bytes)", "200 KB (200,000 bytes)", "Under 1 MB (993,280 bytes)",
+  ]);
+  const limitId = useId();
+  const [limit, setLimit] = useState("");
+  const [opening, setOpening] = useState(false);
+  const navigating = useRef(false);
+
+  async function openCompressor() {
+    if (navigating.current) return;
+    navigating.current = true;
+    setOpening(true);
+    const clearStaged = stageFiles("compress-pdf", [new File([source], name, { type: "application/pdf" })]);
+    try {
+      await navigate({
+        to: "/$slug",
+        params: { slug: "compress-pdf" },
+        search: limit ? { maxSize: limit } : {},
+      });
+    } catch {
+      clearStaged();
+      toast.error("Compress PDF could not open. Please try again.");
+    } finally {
+      navigating.current = false;
+      setOpening(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-end gap-3 border-b border-border px-4 py-4 sm:px-7">
+      <div className="min-w-0 flex-1 basis-56">
+        <label htmlFor={limitId} className="block text-sm font-medium"><SiteText source="Upload size limit" /></label>
+        <select id={limitId} value={limit} onChange={event => setLimit(event.target.value)} disabled={opening}
+          className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm sm:max-w-xs">
+          <option value="">{t("Set in Compress PDF")}</option>
+          <option value="100000bytes">{t("100 KB (100,000 bytes)")}</option>
+          <option value="200000bytes">{t("200 KB (200,000 bytes)")}</option>
+          <option value="970KB">{t("Under 1 MB (993,280 bytes)")}</option>
+        </select>
+      </div>
+      <Button type="button" variant="outline" className="min-h-11 w-full sm:w-auto" disabled={opening}
+        onClick={() => void openCompressor()}>
+        <SiteText source={opening ? "Opening Compress PDF…" : "Open in Compress PDF"} />
+      </Button>
+    </div>
+  );
+}
 
 export function ResultPreview() {
   const localized = useToolLanguage();
@@ -55,6 +107,9 @@ export function ResultPreview() {
           <div className="border-b border-border px-4 py-3 sm:hidden">
             <Button asChild size="lg" className="w-full"><a href={result.url} download={result.name}><Download className="mr-2 h-5 w-5" />{result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}</a></Button>
           </div>
+          {result.compressionSource && (
+            <CompressResult key={result.url} source={result.compressionSource} name={result.name} />
+          )}
           {/* Body */}
           <div className="grid w-full max-w-full grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_300px]">
             {/* Preview pane */}
