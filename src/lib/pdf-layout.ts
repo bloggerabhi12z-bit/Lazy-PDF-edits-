@@ -1,48 +1,111 @@
-import { loadPdf } from "./pdf-render";
+import { loadPdf, renderPdfPageToCanvas } from "./pdf-render";
+import type { OcrLanguage, createPdfOcrWorker } from "./pdf-ocr";
 
 export type LayoutCell = {text:string;x:number;end:number;size:number;font:string};
 export type LayoutRow = {y:number;cells:LayoutCell[]};
 export type LayoutPage = {width:number;height:number;rows:LayoutRow[]};
 export type Grid = {columns:number[];rows:string[][]};
-export async function readPdfLayout(file:File):Promise<LayoutPage[]> {
-  const pdf=await loadPdf(file);
-  try {
-    const pages:LayoutPage[]=[];
-    for(let n=1;n<=pdf.numPages;n++){
-      const page=await pdf.getPage(n);
-      const vp=page.getViewport({scale:1}) as ReturnType<typeof page.getViewport>&{transform?:number[]};
-      const data=await page.getTextContent();
-      const items=data.items.flatMap(item=>{
-        const t=item.transform;
-        if(!item.str?.trim()||!t||t.length<6)return [];
-        const v=vp.transform??[1,0,0,-1,0,vp.height];
-        const x=v[0]*t[4]+v[2]*t[5]+v[4],y=v[1]*t[4]+v[3]*t[5]+v[5];
-        const size=Math.max(1,Math.hypot(t[2],t[3]));
-        return [{text:item.str,x,y,end:x+Math.max(0,item.width??0),size,font:(item as {fontName?:string}).fontName??""}];
-      }).filter(i=>Number.isFinite(i.x)&&Number.isFinite(i.y)).sort((a,b)=>a.y-b.y||a.x-b.x);
-      const bands:{y:number;size:number;items:typeof items}[]=[];
-      for(const item of items){
-        const last=bands[bands.length-1];
-        if(last&&Math.abs(item.y-last.y)<=Math.max(2,Math.min(last.size,item.size)*0.4))last.items.push(item);
-        else bands.push({y:item.y,size:item.size,items:[item]});
-      }
-      const rows=bands.map(b=>{
-        const cells:LayoutCell[]=[];
-        for(const it of b.items.sort((a,b)=>a.x-b.x)){
-          const last=cells[cells.length-1];
-          const gap=last?it.x-last.end:Infinity;
-          if(last&&gap<=Math.max(5,Math.min(last.size,it.size)*0.85)){
-            const sep=gap>Math.max(0.8,it.size*0.12)&&!/\s$/.test(last.text)&&!/^\s/.test(it.text)?" ":"";
-            last.text+=sep+it.text;last.end=Math.max(last.end,it.end);
-          }else cells.push({text:it.text.trim(),x:it.x,end:it.end,size:it.size,font:it.font});
-        }
-        return {y:b.y,cells};
-      });
-      pages.push({width:vp.width,height:vp.height,rows});
+type PositionedText = LayoutCell & { y: number; rtl?: boolean };
+
+type ScanOptions = {
+  language: OcrLanguage;
+  includeEnglish: boolean;
+  signal?: AbortSignal;
+  onScan?: (pageNumber: number, pageCount: number) => void;
+};
+
+function groupRows(items: PositionedText[], recognized: boolean): LayoutRow[] {
+  items.sort((a, b) => a.y - b.y || a.x - b.x);
+  const bands: { y: number; size: number; items: PositionedText[] }[] = [];
+  for (const item of items) {
+    const last = bands.at(-1);
+    if (last && Math.abs(item.y - last.y) <= Math.max(2, Math.min(last.size, item.size) * 0.4)) {
+      last.items.push(item);
+    } else {
+      bands.push({ y: item.y, size: item.size, items: [item] });
     }
-    if(!pages.length)throw new Error("PDF has no pages.");
+  }
+  return bands.map(band => {
+    const cells: LayoutCell[] = [];
+    for (const item of band.items.sort((a, b) => a.x - b.x)) {
+      const last = cells.at(-1);
+      const gap = last ? item.x - last.end : Infinity;
+      if (last && gap <= Math.max(5, Math.min(last.size, item.size) * 0.85)) {
+        const separate = recognized || gap > Math.max(0.8, item.size * 0.12);
+        const space = separate && !/\s$/.test(last.text) && !/^\s/.test(item.text) ? " " : "";
+        last.text = item.rtl ? item.text + space + last.text : last.text + space + item.text;
+        last.end = Math.max(last.end, item.end);
+      } else {
+        cells.push({ text: item.text.trim(), x: item.x, end: item.end, size: item.size, font: item.font });
+      }
+    }
+    return { y: band.y, cells };
+  });
+}
+
+export async function readPdfLayout(file: File, scan?: ScanOptions): Promise<LayoutPage[]> {
+  const pdf = await loadPdf(file);
+  let worker: Awaited<ReturnType<typeof createPdfOcrWorker>> | undefined;
+  try {
+    const pages: LayoutPage[] = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      scan?.signal?.throwIfAborted();
+      const page = await pdf.getPage(n);
+      const vp = page.getViewport({ scale: 1 }) as ReturnType<typeof page.getViewport> & { transform?: number[] };
+      const data = await page.getTextContent();
+      const items = data.items.flatMap(item => {
+        const t = item.transform;
+        if (!item.str?.trim() || !t || t.length < 6) return [];
+        const v = vp.transform ?? [1, 0, 0, -1, 0, vp.height];
+        const x = v[0] * t[4] + v[2] * t[5] + v[4];
+        const y = v[1] * t[4] + v[3] * t[5] + v[5];
+        return [{ text: item.str, x, y, end: x + Math.max(0, item.width ?? 0),
+          size: Math.max(1, Math.hypot(t[2], t[3])), font: (item as { fontName?: string }).fontName ?? "" }];
+      }).filter(item => Number.isFinite(item.x) && Number.isFinite(item.y));
+      if (scan && !items.length) {
+        scan.onScan?.(n, pdf.numPages);
+        if (!worker) {
+          const ocr = await import("./pdf-ocr");
+          worker = await ocr.createPdfOcrWorker(scan.language, scan.includeEnglish);
+        }
+        scan.signal?.throwIfAborted();
+        const canvas = await renderPdfPageToCanvas(pdf, n, 3);
+        try {
+          await worker.setParameters({ user_defined_dpi: String(Math.max(70, Math.round(canvas.width / vp.width * 72))) });
+          const { data: recognized } = await worker.recognize(canvas, {}, { blocks: true });
+          scan.signal?.throwIfAborted();
+          const xScale = vp.width / canvas.width;
+          const yScale = vp.height / canvas.height;
+          const words: PositionedText[] = [];
+          for (const block of recognized.blocks ?? []) for (const paragraph of block.paragraphs) {
+            for (const line of paragraph.lines) for (const word of line.words) {
+              if (!word.text.trim()) continue;
+              words.push({
+                text: word.text,
+                x: word.bbox.x0 * xScale,
+                end: word.bbox.x1 * xScale,
+                y: (line.baseline?.y0 ?? line.bbox.y1) * yScale,
+                size: Math.max(1, (word.bbox.y1 - word.bbox.y0) * yScale),
+                font: word.font_name,
+                rtl: paragraph.is_ltr === false,
+              });
+            }
+          }
+          pages.push({ width: vp.width, height: vp.height, rows: groupRows(words, true) });
+        } finally {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      } else {
+        pages.push({ width: vp.width, height: vp.height, rows: groupRows(items, false) });
+      }
+    }
+    if (!pages.length) throw new Error("PDF has no pages.");
     return pages;
-  }finally{await pdf.destroy();}
+  } finally {
+    await worker?.terminate().catch(() => {});
+    await pdf.destroy();
+  }
 }
 // Column anchors cluster left-aligned entries. Right-aligned numbers can
 // match a recurring right edge. Unmatched entries get their own column.

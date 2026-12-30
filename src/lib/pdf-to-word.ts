@@ -1,5 +1,5 @@
 import { Document, ImageRun, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType } from "docx";
-import { readPdfLayout,tableGroups } from "./pdf-layout";
+import { readPdfLayout, tableGroups, type LayoutPage } from "./pdf-layout";
 import { canvasToBlob, extractPdfText as extractPdfTextFromRender, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 
 /**
@@ -105,8 +105,8 @@ export async function extractPdfText(file: File): Promise<string[]> {
 }
 
 /** Approximate editable reconstruction of text and recurring aligned tables. */
-export async function convertPdfToEditableWord(file:File):Promise<Blob>{
-  const pages=await readPdfLayout(file);
+export async function convertPdfToEditableWord(file: File, layout?: LayoutPage[]): Promise<Blob> {
+  const pages = layout ?? await readPdfLayout(file);
   const sections=pages.map((page,n)=>{
     if(!page.rows.length)throw new Error("Page "+(n+1)+" has no extractable text. Use visual mode or OCR first.");
     const children:(Paragraph|Table)[]=[];

@@ -21,6 +21,7 @@ import { createTextPdf, stripHtml } from "@/lib/text-pdf";
 import { convertPdfToWord, convertPdfToEditableWord } from "@/lib/pdf-to-word";
 import { readPdfLayout,inferGrid,type LayoutPage } from "@/lib/pdf-layout";
 import { convertPdfToExcel } from "@/lib/pdf-to-excel";
+import { createPdfOcrWorker, OCR_LANGUAGES, type OcrLanguage } from "@/lib/pdf-ocr";
 import { extractEmbeddedImages } from "@/lib/pdf-embedded-images";
 import { printableDocument,renderHtmlToPdfBlob,epubToPrintableHtml } from "@/lib/local-html-pdf";
 import { FileText, Loader2, X } from "lucide-react";
@@ -840,10 +841,9 @@ export function ComparePdfsTool() {
   );
 }
 
-const OCR_LANGUAGES=[["eng","English"],["hin","Hindi"],["mar","Marathi"],["ben","Bengali"],["tam","Tamil"],["tel","Telugu"],["guj","Gujarati"],["kan","Kannada"],["mal","Malayalam"],["pan","Punjabi"],["urd","Urdu"],["ori","Odia"],["asm","Assamese"],["nep","Nepali"],["san","Sanskrit"]] as const;
 export function OcrPdfTool() {
   const [file,setFile]=useState<File|null>(null);
-  const [language,setLanguage]=useState("eng");
+  const [language,setLanguage]=useState<OcrLanguage>("eng");
   const [mixed,setMixed]=useState(true);
   const [format,setFormat]=useState<"pdf"|"text">("pdf");
   const [busy,setBusy]=useState(false);
@@ -856,9 +856,7 @@ export function OcrPdfTool() {
     trackToolEvent("tool_started","ocr");
     try{
       pdf=await loadPdf(file);
-      const {createWorker,PSM}=await import("tesseract.js");
-      worker=await createWorker(language==="eng"||!mixed?[language]:[language,"eng"]);
-      await worker.setParameters({tessedit_pageseg_mode:PSM.AUTO,preserve_interword_spaces:"1"});
+      worker=await createPdfOcrWorker(language, mixed);
       const output= format==="pdf"?await PDFDocument.create():null;
       const text:string[]=[];
       for(let n=1;n<=pdf.numPages;n++){
@@ -890,7 +888,7 @@ export function OcrPdfTool() {
     finally{try{await worker?.terminate();}catch{ /* Continue releasing PDF resources. */ }await pdf?.destroy();setBusy(false);setProgress(null);}
   }
   return <div className="space-y-4"><SinglePdfPicker file={file} onFile={next=>{if(!busy){setFile(next);setStatus("");publishResult(null);}}} hint="Choose a scanned PDF to recognize in your browser."/>
-  <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Document language<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={language} disabled={busy} onChange={e=>{setLanguage(e.target.value);publishResult(null);}}>{OCR_LANGUAGES.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><label className="text-sm font-medium">Output format<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={format} disabled={busy} onChange={e=>{setFormat(e.target.value as "pdf"|"text");publishResult(null);}}><option value="pdf">Searchable PDF</option><option value="text">Plain text (.txt)</option></select></label>{language!=="eng"&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mixed} disabled={busy} onChange={e=>{setMixed(e.target.checked);publishResult(null);}}/>Also recognize English</label>}</div>
+  <div className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"><label className="text-sm font-medium">Document language<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={language} disabled={busy} onChange={e=>{setLanguage(e.target.value as OcrLanguage);publishResult(null);}}>{OCR_LANGUAGES.map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><label className="text-sm font-medium">Output format<select className="mt-1 block w-full rounded-lg border border-border bg-background p-2" value={format} disabled={busy} onChange={e=>{setFormat(e.target.value as "pdf"|"text");publishResult(null);}}><option value="pdf">Searchable PDF</option><option value="text">Plain text (.txt)</option></select></label>{language!=="eng"&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mixed} disabled={busy} onChange={e=>{setMixed(e.target.checked);publishResult(null);}}/>Also recognize English</label>}</div>
   <p className="text-xs text-muted-foreground">Language models download on first use; document images stay on your device. Searchable PDF recreates each page as an image with OCR text, so original links, forms, signatures and vector content are not retained. OCR may misread text.</p>{status&&<p role="status" className="text-sm">{status}</p>}{progress&&<ToolProgressBar {...progress} label="Recognizing pages"/>}<Button variant="action" size="xl" className="w-full" disabled={!file||busy} onClick={()=>void run()}>{busy&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{busy?"Recognizing…":"Run OCR"}</Button></div>;
 }
 
@@ -1042,8 +1040,20 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [wordMode, setWordMode] = useState<"visual"|"editable">("visual");
+  const [scanPages, setScanPages] = useState(true);
+  const [scanLanguage, setScanLanguage] = useState<OcrLanguage>("eng");
+  const [scanEnglish, setScanEnglish] = useState(true);
+  const [ocrProgress, setOcrProgress] = useState<{ page: number; total: number } | null>(null);
+  const [ocrPreview, setOcrPreview] = useState<LayoutPage[] | null>(null);
   const active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const exportSession = useRef<AbortController | null>(null);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      exportSession.current?.abort();
+    };
+  }, []);
   const [preview, setPreview] = useState<LayoutPage[]>([]);
   const [previewImages, setPreviewImages] = useState<Array<{ page: number; url: string }>>([]);
   const [previewBusy, setPreviewBusy] = useState(false);
@@ -1102,12 +1112,34 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
   }, [file, type]);
 
   async function run() {
-    if (!file || busy) return;
+    if (!file || exportSession.current) return;
+    const session = new AbortController();
+    exportSession.current = session;
     const slug = type === "word" ? "pdf-to-word" : "pdf-to-excel";
     setBusy(true); publishResult(null); trackToolEvent("tool_started", slug);
     try {
+      let layout: LayoutPage[] | undefined;
+      if (scanPages && (type === "excel" || wordMode === "editable")) {
+        let recognized = false;
+        layout = await readPdfLayout(file, {
+          language: scanLanguage,
+          includeEnglish: scanEnglish,
+          signal: session.signal,
+          onScan(page, total) {
+            recognized = true;
+            setOcrProgress({ page, total });
+          },
+        });
+        session.signal.throwIfAborted();
+        setOcrProgress(null);
+        const unreadable = layout.findIndex(page => !page.rows.length);
+        if (unreadable >= 0) {
+          throw new Error(`No text could be recognized on page ${unreadable + 1}. Check the OCR language or remove blank pages.`);
+        }
+        if (recognized && type === "excel") setOcrPreview(layout);
+      }
       if (type === "word") {
-        const docxBlob = await (wordMode === "editable" ? convertPdfToEditableWord(file) : convertPdfToWord(file));
+        const docxBlob = await (wordMode === "editable" ? convertPdfToEditableWord(file, layout) : convertPdfToWord(file));
         if (!active.current) return;
         downloadBlob(
           docxBlob,
@@ -1115,7 +1147,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         );
       } else {
-        const workbook = await convertPdfToExcel(file);
+        const workbook = await convertPdfToExcel(file, layout);
         if (!active.current) return;
         downloadBlob(
           workbook,
@@ -1126,20 +1158,61 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
       trackToolEvent("tool_completed", slug);
       toast.success("Export ready.");
     } catch (error) {
-      trackToolEvent("tool_failed", slug);
-      if (active.current) toast.error(error instanceof Error ? error.message : "Export failed.");
+      if (!session.signal.aborted) {
+        trackToolEvent("tool_failed", slug);
+        if (active.current) toast.error(error instanceof Error ? error.message : "Export failed.");
+      }
     } finally {
-      setBusy(false);
+      exportSession.current = null;
+      if (active.current) {
+        setBusy(false);
+        setOcrProgress(null);
+      }
     }
+  }
+
+  function clearExportPreview() {
+    setOcrPreview(null);
+    publishResult(null);
   }
   return (
     <div className="space-y-6">
       <SinglePdfPicker
         file={file}
-        onFile={next => { if (!busy) { publishResult(null); setFile(next); } }}
-        hint={type === "word" ? "Choose a PDF to convert to Word." : "Choose a PDF with selectable text or tables."}
+        onFile={next => { if (!busy) { clearExportPreview(); setFile(next); } }}
+        hint={type === "word" ? "Choose a PDF to convert to Word." : "Choose a PDF with a text or scanned table."}
       />
-      {type === "word" && <fieldset className="grid gap-3 rounded-2xl border border-border p-4"><legend className="px-2 text-sm font-semibold">Word conversion mode</legend><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="visual" checked={wordMode==="visual"} disabled={busy} onChange={()=>{setWordMode("visual");publishResult(null);}}/><span><strong>Preserve appearance</strong><span className="mt-1 block text-sm text-muted-foreground">Keeps page images, but text is not editable.</span></span></label><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="editable" checked={wordMode==="editable"} disabled={busy} onChange={()=>{setWordMode("editable");publishResult(null);}}/><span><strong>Editable document and tables</strong><span className="mt-1 block text-sm text-muted-foreground">Reconstructs editable paragraphs, approximate text sizes and aligned tables. Images and complex layouts may differ. Scans need OCR first.</span></span></label></fieldset>}
+      {type === "word" && <fieldset className="grid gap-3 rounded-2xl border border-border p-4"><legend className="px-2 text-sm font-semibold">Word conversion mode</legend><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="visual" checked={wordMode==="visual"} disabled={busy} onChange={()=>{setWordMode("visual");publishResult(null);}}/><span><strong>Preserve appearance</strong><span className="mt-1 block text-sm text-muted-foreground">Keeps page images, but text is not editable.</span></span></label><label className="flex items-start gap-3 rounded-xl border border-border p-3"><input type="radio" name="word-mode" value="editable" checked={wordMode==="editable"} disabled={busy} onChange={()=>{setWordMode("editable");publishResult(null);}}/><span><strong>Editable document and tables</strong><span className="mt-1 block text-sm text-muted-foreground">Reconstructs editable paragraphs and aligned tables. Images and complex layouts may differ.</span></span></label></fieldset>}
+      {file && (type === "excel" || wordMode === "editable") && (
+        <fieldset disabled={busy} className="space-y-3 rounded-2xl border border-border p-4">
+          <legend className="px-2 text-sm font-semibold">Scanned pages</legend>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" className="size-4 accent-signal" checked={scanPages}
+              onChange={event => { setScanPages(event.target.checked); clearExportPreview(); }} />
+            Recognize text with OCR
+          </label>
+          {scanPages && (
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="text-sm font-medium">
+                Scan language
+                <select value={scanLanguage}
+                  onChange={event => { setScanLanguage(event.target.value as OcrLanguage); clearExportPreview(); }}
+                  className="mt-1 block min-h-11 rounded-lg border border-border bg-background px-3">
+                  {OCR_LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                </select>
+              </label>
+              {scanLanguage !== "eng" && (
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-4 accent-signal" checked={scanEnglish}
+                    onChange={event => { setScanEnglish(event.target.checked); clearExportPreview(); }} />
+                  Also recognize English
+                </label>
+              )}
+            </div>
+          )}
+          {scanPages && <p className="text-sm text-muted-foreground">OCR runs locally on pages without selectable text. The first scan may need to download a language model. Review recognized words and numbers.</p>}
+        </fieldset>
+      )}
       {file && type === "word" && (previewBusy || previewImages.length > 0) && (
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-live="polite">
           <div className="border-b border-border px-5 py-4 sm:px-6">
@@ -1164,7 +1237,7 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
           </div>
         </section>
       )}
-      {file && type === "excel" && (previewBusy || preview.length > 0) && (
+      {file && type === "excel" && (previewBusy || (ocrPreview ?? preview).length > 0) && (
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-live="polite">
           <div className="border-b border-border px-5 py-4 sm:px-6">
             <h2 className="font-display text-2xl">Table preview</h2>
@@ -1174,10 +1247,11 @@ function PdfTextExportTool({ type }: { type: "word" | "excel" }) {
           </div>
           <div className="max-h-[28rem] space-y-5 overflow-auto bg-secondary/35 p-4 sm:p-6">
             {previewBusy && <div className="rounded-xl bg-white p-5 text-sm text-slate-500">Reading PDF text...</div>}
-            {!previewBusy && preview.map((p,index)=>{let grid;try{grid=inferGrid(p.rows);}catch{return <p key={index} role="alert">Page {index+1} has too many inferred columns. Split the PDF into simpler sections.</p>;}return <article key={index} className="rounded-xl bg-white p-3 text-slate-900 shadow-sm"><h3 className="mb-2 text-xs font-semibold">Page {index+1}</h3>{grid.rows.length?<div className="overflow-x-auto"><table className="min-w-full border-collapse text-xs"><tbody>{grid.rows.slice(0,50).map((row,n)=><tr key={n}>{row.map((value,j)=><td key={j} className="min-w-16 border border-slate-200 p-2 whitespace-pre-wrap">{value}</td>)}</tr>)}</tbody></table></div>:<p>No selectable text; OCR required.</p>}{grid.rows.length>50&&<p className="mt-2 text-xs">Preview shows 50 rows; export includes all rows.</p>}</article>;})}
+            {!previewBusy && (ocrPreview ?? preview).map((p,index)=>{let grid;try{grid=inferGrid(p.rows);}catch{return <p key={index} role="alert">Page {index+1} has too many inferred columns. Split the PDF into simpler sections.</p>;}return <article key={index} className="rounded-xl bg-white p-3 text-slate-900 shadow-sm"><h3 className="mb-2 text-xs font-semibold">Page {index+1}</h3>{grid.rows.length?<div className="overflow-x-auto"><table className="min-w-full border-collapse text-xs"><tbody>{grid.rows.slice(0,50).map((row,n)=><tr key={n}>{row.map((value,j)=><td key={j} className="min-w-16 border border-slate-200 p-2 whitespace-pre-wrap">{value}</td>)}</tr>)}</tbody></table></div>:<p>{scanPages ? "OCR will recognize this page when you export." : "Enable OCR to recognize text on this page."}</p>}{grid.rows.length>50&&<p className="mt-2 text-xs">Preview shows 50 rows; export includes all rows.</p>}</article>;})}
           </div>
         </section>
       )}
+      {ocrProgress && <p role="status" className="text-sm">Recognizing scanned page {ocrProgress.page} of {ocrProgress.total}…</p>}
       <div className="flex w-full justify-stretch sm:justify-end">
         <Button variant="action" size="xl" className="w-full sm:w-auto" onClick={run} disabled={!file || busy}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy && localized.processing ? localized.processing : localized.action ?? (type === "word" ? "Export to Word" : "Export to Excel")}

@@ -112,7 +112,7 @@ test("JPG to PDF carries the generated PDF and selected limit into compression",
   await page.getByRole("button", { name: "Compress PDF", exact: true }).click();
   await expect(page.getByText("Meets the size limit.", { exact: true })).toBeVisible({ timeout: 90_000 });
   const compressed = await output(page);
-  expect(compressed.length).toBeLessThanOrEqual(100_000);
+  expect(compressed.length).toBeLessThanOrEqual(45_000);
   const pageSizes = (pdf: PDFDocument) => pdf.getPages().map(page => page.getSize());
   expect(pageSizes(await PDFDocument.load(compressed))).toEqual(pageSizes(await PDFDocument.load(original)));
 });
@@ -579,6 +579,49 @@ test("PDF to Word creates editable tables",async({page})=>{
   const xml=await zip.file("word/document.xml")!.async("string");
   expect(xml).toContain("<w:tbl>");expect(xml).toContain("Pen");expect(xml).toContain("Book");
 });
+
+test("scanned PDF exports editable Word text and Excel cells from the same screen", async ({ page }) => {
+  await openTool(page, "pdf-to-word");
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1120;
+    canvas.height = 840;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "black";
+    ctx.font = "34px sans-serif";
+    [["Item", "Qty", "Price"], ["Notebook", "2", "12.50"], ["Pencil", "3", "45.00"]]
+      .forEach((row, i) => row.forEach((value, j) => ctx.fillText(value, [80, 490, 880][j], 165 + i * 52)));
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const pdf = await PDFDocument.create();
+  const image = await pdf.embedPng(Buffer.from(png, "base64"));
+  pdf.addPage([560, 420]).drawImage(image, { x: 0, y: 0, width: 560, height: 420 });
+  pdf.addPage([560, 420]).drawText("Already selectable", { x: 40, y: 360 });
+  const mixed = Buffer.from(await pdf.save());
+
+  await selectPdf(page, mixed);
+  await page.locator('input[name="word-mode"][value="editable"]').check();
+  await expect(page.getByRole("checkbox", { name: "Recognize text with OCR" })).toBeChecked();
+  await page.getByRole("button", { name: "Export to Word", exact: true }).click();
+  const word = await JSZip.loadAsync(await output(page));
+  const document = await word.file("word/document.xml")!.async("string");
+  expect(document).toContain("Notebook");
+  expect(document).toContain("Already selectable");
+
+  await openTool(page, "pdf-to-excel");
+  await selectPdf(page, mixed);
+  await page.getByRole("button", { name: "Export to Excel", exact: true }).click();
+  const excel = await JSZip.loadAsync(await output(page));
+  const first = await excel.file("xl/worksheets/sheet1.xml")!.async("string");
+  const second = await excel.file("xl/worksheets/sheet2.xml")!.async("string");
+  expect(first).toContain("Notebook");
+  expect(first).toContain('<c r="B2"><v>2</v></c>');
+  expect(first).toContain('<c r="C2"><v>12.50</v></c>');
+  expect(second).toContain("Already selectable");
+});
+
 test("image extraction returns embedded pixel dimensions not full page",async({page})=>{
   await openTool(page,"extract-images-from-pdf");
   const png=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=32;c.height=24;const ctx=c.getContext("2d")!;ctx.fillStyle="red";ctx.fillRect(0,0,32,24);return c.toDataURL("image/png").split(",")[1];});

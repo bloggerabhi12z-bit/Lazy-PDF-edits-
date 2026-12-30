@@ -245,9 +245,45 @@ function undoPredictor(raw: Uint8Array, width: number, height: number, channels:
   return out;
 }
 
+function isMonochromeScan(source: CanvasRenderingContext2D) {
+  const { width, height } = source.canvas;
+  if (width * height < 500_000) return false;
+  const pixels = source.getImageData(0, 0, width, height).data;
+  let paper = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+    if (Math.max(r, g, b) - Math.min(r, g, b) > 3) return false;
+    if (Math.min(r, g, b) >= 245) paper++;
+  }
+  return paper >= width * height * 0.9;
+}
+
+function compressMonochromeScan(doc: PDFDocument, canvas: HTMLCanvasElement) {
+  const { width, height } = canvas;
+  const context = canvas.getContext("2d");
+  if (!context) return undefined;
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const stride = Math.ceil(width / 2);
+  const packed = new Uint8Array(stride * height);
+  // Sixteen shades retain antialiased character edges while white paper
+  // and dark ink compress efficiently as repeated values.
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const pixel = (y * width + x) * 4;
+    const gray = Math.round((pixels[pixel] + pixels[pixel + 1] + pixels[pixel + 2]) / 51);
+    packed[y * stride + (x >> 1)] |= gray << (x % 2 ? 0 : 4);
+  }
+  return doc.context.flateStream(packed, {
+    Type: "XObject", Subtype: "Image", Width: width, Height: height,
+    ColorSpace: "DeviceGray", BitsPerComponent: 4,
+  });
+}
+
 // Replace only supported opaque RGB/gray image streams. Preserve page content,
 // resource references, text, links and geometry. Unsupported images stay intact.
-async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSide: number, check: () => void, report: (s: string) => void) {
+async function optimizeEmbeddedImages(
+  input: Uint8Array, quality: number, maxSide: number, tryMonochrome: boolean,
+  check: () => void, report: (s: string) => void,
+) {
   const doc = await PDFDocument.load(input, { updateMetadata: false });
   const key = (s: string) => PDFName.of(s);
   const entries = doc.context.enumerateIndirectObjects();
@@ -311,20 +347,37 @@ async function optimizeEmbeddedImages(input: Uint8Array, quality: number, maxSid
         }
         ctx.putImageData(pixels, 0, 0);
       }
-      const scale = softMaskRef ? 1 : Math.min(1, maxSide / Math.max(width, height));
-      scaled.width = Math.max(1, Math.round(width * scale));
-      scaled.height = Math.max(1, Math.round(height * scale));
-      const dest = scaled.getContext("2d");
-      if (!dest) continue;
-      dest.drawImage(canvas, 0, 0, scaled.width, scaled.height);
-      const jpeg = await canvasToBlob(scaled, "image/jpeg", quality);
-      if (jpeg.type !== "image/jpeg" || jpeg.size >= obj.getContents().length * 0.95) continue;
-      const bytes = new Uint8Array(await jpeg.arrayBuffer());
-      const replacement = doc.context.stream(bytes, {
-        Type: "XObject", Subtype: "Image", Width: scaled.width, Height: scaled.height,
-        ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "DCTDecode",
-      });
+      function resize(limit: number) {
+        const scale = softMaskRef ? 1 : Math.min(1, limit / Math.max(width, height));
+        scaled.width = Math.max(1, Math.round(width * scale));
+        scaled.height = Math.max(1, Math.round(height * scale));
+        const dest = scaled.getContext("2d");
+        if (!dest) throw new Error("Canvas unavailable");
+        dest.imageSmoothingQuality = "high";
+        dest.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+      }
+      let replacement: PDFRawStream | undefined;
+      const maxBytes = obj.getContents().length * 0.95;
+      if (tryMonochrome && !softMaskRef && isMonochromeScan(ctx)) {
+        resize(1750);
+        const compact = compressMonochromeScan(doc, scaled);
+        if (compact && compact.getContents().length < maxBytes) replacement = compact;
+      }
+      if (!replacement) {
+        resize(maxSide);
+        const jpeg = await canvasToBlob(scaled, "image/jpeg", quality);
+        if (jpeg.type !== "image/jpeg" || jpeg.size >= maxBytes) continue;
+        const bytes = new Uint8Array(await jpeg.arrayBuffer());
+        replacement = doc.context.stream(bytes, {
+          Type: "XObject", Subtype: "Image", Width: scaled.width, Height: scaled.height,
+          ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "DCTDecode",
+        });
+      }
       if (softMaskRef) replacement.dict.set(key("SMask"), softMaskRef);
+      for (const name of ["Interpolate", "Intent"]) {
+        const value = d.get(key(name));
+        if (value) replacement.dict.set(key(name), value);
+      }
       doc.context.assign(ref, replacement);
       changed++;
       report("Optimized " + changed + " embedded image(s)…");
@@ -419,10 +472,10 @@ export function CompressTool({ initialMaxSize }: { initialMaxSize?: string }) {
       checkCancelled();
       const smartLimit = targetBytes || Math.max(1, Math.floor(original.byteLength * (mode === "extreme" ? 0.25 : mode === "balanced" ? 0.49 : 0.8)));
       const presets = mode === "high" ? [[0.92, 3200]] : mode === "balanced" ? [[0.85, 2400], [0.75, 1800], [0.6, 1400], ...(targetBytes ? [[0.5, 1100], [0.4, 900]] : [])] : [[0.65, 1600], [0.45, 1200], [0.3, 900]];
-      for (const [quality, maxSide] of presets) {
+      for (const [index, [quality, maxSide]] of presets.entries()) {
         if (best.byteLength <= smartLimit) break;
         try {
-          const candidate = await optimizeEmbeddedImages(original, quality, maxSide, checkCancelled, setProgress);
+          const candidate = await optimizeEmbeddedImages(original, quality, maxSide, mode === "balanced" && index === 0, checkCancelled, setProgress);
           if (candidate.byteLength < best.byteLength) best = candidate;
         } catch (error) {
           checkCancelled();
