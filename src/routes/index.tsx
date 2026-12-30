@@ -44,8 +44,10 @@ function LandingPage() {
       <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6" aria-labelledby="home-pdf-guides">
         <h2 id="home-pdf-guides" className="font-display text-2xl">PDF help and practical guides</h2>
         <p className="mt-2 text-sm text-muted-foreground">Find the right tool for common document problems, then follow the steps to check your result.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
+            ["make-pdf-smaller-than-1mb", "Compress a PDF to under 1 MB", "Set a size target for an upload and check the exact byte count.", "compress-pdf", "Compress PDF"],
+            ["make-existing-scan-searchable", "Make a scanned PDF searchable", "Use OCR to find text in scans and check names and numbers.", "ocr-pdf", "OCR PDF"],
             ["compress-pdf-for-job-application-email", "Compress a resume or application PDF", "Meet an upload size limit while keeping text readable.", "compress-pdf", "Compress PDF"],
             ["how-to-rotate-pdf-pages-permanently", "Rotate PDF pages permanently", "Fix sideways scans and save the corrected orientation.", "rotate-pdf", "Rotate PDF"],
             ["how-to-flatten-a-pdf", "Flatten PDF forms", "Understand form flattening and when to keep the editable original.", "flatten-pdf", "Flatten PDF"],

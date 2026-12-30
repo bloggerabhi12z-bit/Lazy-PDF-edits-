@@ -10,7 +10,11 @@ const GUIDE_LINKS: Record<string, { slug: string; label: string }[]> = {
   merge: [{ slug: "how-to-merge-pdf-files", label: "How to merge files in the right order" }],
   split: [{ slug: "how-to-split-pdf-pages", label: "How to split a PDF into smaller files" }],
   "pdf-to-word": [{ slug: "how-to-convert-pdf-to-word", label: "Choose editable text or preserve the page layout" }],
-  ocr: [{ slug: "what-is-ocr-how-does-it-work", label: "How to make scans searchable" }],
+  ocr: [
+    { slug: "make-existing-scan-searchable", label: "Make a scanned PDF searchable and check the text" },
+    { slug: "ocr-marathi-scanned-pdf", label: "Recognize Marathi and mixed Marathi-English text" },
+    { slug: "what-is-ocr-how-does-it-work", label: "How optical character recognition works" },
+  ],
   "fill-forms": [{ slug: "how-to-flatten-a-pdf", label: "Save a fixed copy of a completed form" }],
   "scan-to-pdf": [{ slug: "how-to-scan-documents-with-phone-to-pdf", label: "Get clearer scans from a phone camera" }],
   "extract-images": [{ slug: "how-to-extract-images-from-pdf", label: "Extract a picture or save the whole page" }],
