@@ -4,7 +4,6 @@ import { PDFDocument, pushGraphicsState, popGraphicsState, concatTransformationM
 import { DropZone } from "@/components/site/DropZone";
 import { Button } from "@/components/ui/button";
 import { downloadBlob, formatBytes } from "@/lib/download";
-import { MAX_COMPRESSION_FILE_SIZE } from "@/lib/compression-target";
 import { publishResult } from "@/lib/result-store";
 import { trackToolEvent } from "@/lib/privacy-consent";
 import { Loader2, X, ChevronUp, ChevronDown, GripVertical } from "lucide-react";
@@ -199,7 +198,7 @@ export function ImagesToPdfTool({
       if (check.getPageCount() !== items.length) throw new Error("Image page count mismatch.");
       if (!active.current) return;
       downloadBlob(bytes, toolSlug === "scan-to-pdf" ? "lazy-pdf-scan.pdf" : "lazy-pdf-images.pdf", "application/pdf", {
-        offerCompression: toolSlug === "jpg-to-pdf" && bytes.byteLength <= MAX_COMPRESSION_FILE_SIZE,
+        offerPdfActions: true,
       });
       trackToolEvent("tool_completed", toolSlug);
       toast.success("PDF created successfully.");

@@ -132,7 +132,7 @@ export function SplitTool() {
       } else {
         const bytes=await copy(groups.flat());
         if(id!==selection.current)return;
-        downloadBlob(bytes,multi?"lazy-pdf-selected-pages.pdf":`lazy-pdf-split-${from}-${to}.pdf`);
+        downloadBlob(bytes,multi?"lazy-pdf-selected-pages.pdf":`lazy-pdf-split-${from}-${to}.pdf`, "application/pdf", { offerPdfActions: true });
       }
       trackToolEvent("tool_completed", "split");
       toast.success("Split PDF ready.");

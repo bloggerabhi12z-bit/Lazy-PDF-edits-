@@ -3,9 +3,9 @@ type Workflow = [input: string, action: string, check: string, question: string,
 
 const specificSteps: Record<string, [string, string, string]> = {
   edit: [
-    "Choose a PDF and open the page that needs a change.",
-    "Pick Text, Image or a drawing tool. Place the object and drag its handles to adjust it. Use Save changes to export.",
-    "Reopen the saved PDF and check the position of each addition, especially on rotated pages.",
+    "Choose Add text and annotations or Replace original text, then select your PDF.",
+    "Add and position annotations in the editor, or select eligible original text and enter the replacement.",
+    "Save a copy and reopen it to check the text and placement of your changes.",
   ],
   "powerpoint-to-pdf": [
     "Select a PPTX file up to 4 MB. Remove private slides from a separate copy if necessary.",

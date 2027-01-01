@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Cloud, FolderOpen, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { DropZone } from "@/components/site/DropZone";
-import { SiteText } from "@/lib/site-copy";
+import { SiteText, useSiteStrings } from "@/lib/site-copy";
 import { FileList } from "@/components/site/FileList";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +17,12 @@ import { legacyNetlifyEnabled } from "@/lib/deployment-features";
 
 export function HomeUpload() {
   const navigate = useNavigate();
+  const t = useSiteStrings([
+    "PDF, images, Word, Excel, PowerPoint, and HTML",
+    "Office conversion supports files up to 4 MB.",
+    "Compress PDF accepts files up to 50 MB.",
+    "The tool could not open. Please try again.",
+  ]);
   const [files, setFiles] = useState<File[]>([]);
   const [cloudOpen, setCloudOpen] = useState(false);
   const [cloudUrl, setCloudUrl] = useState("");
@@ -38,11 +44,11 @@ export function HomeUpload() {
 
     const isOffice = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug);
     if (isOffice && files[0].size > 4 * 1024 * 1024) {
-      toast.error("Office conversion supports files up to 4 MB.");
+      toast.error(t("Office conversion supports files up to 4 MB."));
       return;
     }
     if (tool.slug === "compress" && files[0].size > MAX_COMPRESSION_FILE_SIZE) {
-      toast.error("Compress PDF accepts files up to 50 MB.");
+      toast.error(t("Compress PDF accepts files up to 50 MB."));
       return;
     }
 
@@ -52,7 +58,7 @@ export function HomeUpload() {
       await navigate({ to: "/$slug", params: { slug: tool.seoSlug } });
     } catch {
       clearStaged();
-      toast.error("The tool could not open. Please try again.");
+      toast.error(t("The tool could not open. Please try again."));
     } finally {
       setOpeningTool(false);
     }
@@ -78,9 +84,9 @@ export function HomeUpload() {
 
   return (
     <>
-      <div className="glass-card rounded-[2rem] p-3 sm:p-5">
+      <div className="glass-card rounded-2xl p-2.5 sm:p-4">
         {!hasFiles ? (
-          <DropZone onFiles={setFiles} accept={{ "application/pdf": [".pdf"], "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"], "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"], "text/html": [".html", ".htm"] }} hint="PDF, JPG, PNG, Word, Excel, PowerPoint, and HTML · local tools up to 200 MB; Office up to 4 MB" />
+          <DropZone compact onFiles={setFiles} accept={{ "application/pdf": [".pdf"], "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"], "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"], "text/html": [".html", ".htm"] }} hint={t("PDF, images, Word, Excel, PowerPoint, and HTML")} />
         ) : (
           <div className="space-y-4" aria-busy={openingTool}>
             <FileList files={files} onRemove={index => {
@@ -117,8 +123,11 @@ export function HomeUpload() {
         {legacyNetlifyEnabled ? <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <Button variant="outline" onClick={() => setCloudOpen(true)}><Cloud className="mr-2 h-4 w-4" />Upload from Google Drive</Button>
           <Button variant="outline" onClick={() => setCloudOpen(true)}><FolderOpen className="mr-2 h-4 w-4" />Upload from Dropbox</Button>
-        </div> : <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">Using Google Drive or Dropbox? Download the file to your device, then choose it here.</p>}
-        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-signal" />Most tools process files locally. Word, Excel and PowerPoint to PDF use a server.</div>
+        </div> : null}
+        <p className="mt-2 flex items-start justify-center gap-2 px-1 text-xs leading-relaxed text-muted-foreground">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-signal" />
+          <SiteText source="Most tools process files on your device. Office to PDF uses a server." />
+        </p>
       </div>
       <Dialog open={cloudOpen} onOpenChange={setCloudOpen}><DialogContent><DialogHeader><DialogTitle>Import a shared cloud file</DialogTitle><DialogDescription>Paste a public Google Drive or Dropbox file link. The file is streamed once and immediately handed to your browser.</DialogDescription></DialogHeader><div className="grid gap-3"><Label htmlFor="cloud-url">Shared file URL</Label><Input id="cloud-url" type="url" value={cloudUrl} onChange={(event) => setCloudUrl(event.target.value)} placeholder="https://drive.google.com/file/d/..." /><Button onClick={() => void importCloudFile()} disabled={importing || !cloudUrl}>{importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Import file</Button></div></DialogContent></Dialog>
     </>

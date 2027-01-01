@@ -110,7 +110,6 @@ type SaveStatus =
 type SuccessState = {
   blob: Blob;
   filename: string;
-  thumb: string | null;
   pages: number;
 };
 
@@ -2787,56 +2786,15 @@ function PdfEditorInner({
 
           // Never report a successful export with missing annotations.
           // If embedding fails, the outer catch retains all edits for retry.
-          const finalBlob = await stampElements(result.blob, result.exportedPages ?? pages, elements);
-
-          let thumbUrl:
-            | string
-            | null = null;
-
-          let pageCount =
-            pages.length;
-
-          try {
-            const {
-              loadPdf,
-              renderPdfPageToCanvas,
-              canvasToBlob,
-            } = await import(
-              "@/lib/pdf-render"
-            );
-
-            const doc =
-              await loadPdf(
-                new File(
-                  [
-                    finalBlob,
-                  ],
-                  result.filename,
-                  {
-                    type: "application/pdf",
-                  },
-                ),
-              );
-
-            try {
-              pageCount=doc.numPages;
-              const canvas=await renderPdfPageToCanvas(doc,1,1.2);
-              try {const blob=await canvasToBlob(canvas,"image/png");thumbUrl=URL.createObjectURL(blob);}
-              finally{canvas.width=0;canvas.height=0;}
-            } finally {await doc.destroy();}
-          } catch {
-            /* preview is optional */
-          }
+          const exportedPages = result.exportedPages ?? pages;
+          const finalBlob = await stampElements(result.blob, exportedPages, elements);
 
           setSuccess({
             blob:
               finalBlob,
             filename:
               result.filename,
-            thumb:
-              thumbUrl,
-            pages:
-              pageCount,
+            pages: exportedPages.length,
           });
 
           setSaveStatus(
@@ -3378,10 +3336,57 @@ function SuccessScreen({
   onEditAgain: () => void;
   onNewFile: () => void;
 }) {
+  const [preview, setPreview] = useState<{ url: string | null; pages: number }>({
+    url: null,
+    pages: result.pages,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    let previewUrl: string | undefined;
+    let destroyPreviewDocument: (() => Promise<void>) | undefined;
+
+    async function loadPreview() {
+      try {
+        const { loadPdf, renderPdfPageToCanvas, canvasToBlob } = await import("@/lib/pdf-render");
+        if (cancelled) return;
+
+        const file = new File([result.blob], result.filename, { type: "application/pdf" });
+        const doc = await loadPdf(file);
+        destroyPreviewDocument = doc.destroy;
+        try {
+          if (cancelled) return;
+          setPreview({ url: null, pages: doc.numPages });
+          const canvas = await renderPdfPageToCanvas(doc, 1, 1.2);
+          try {
+            const blob = await canvasToBlob(canvas, "image/png");
+            if (cancelled) return;
+            previewUrl = URL.createObjectURL(blob);
+            setPreview({ url: previewUrl, pages: doc.numPages });
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+        } finally {
+          await doc.destroy();
+        }
+      } catch {
+        // A failed preview leaves the saved PDF available for download.
+      }
+    }
+
+    void loadPreview();
+    return () => {
+      cancelled = true;
+      void destroyPreviewDocument?.();
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [result]);
+
   return (
-    <div className="fixed inset-0 z-[9999] grid place-items-center overflow-y-auto bg-slate-100 p-6 dark:bg-slate-950">
+    <div className="fixed inset-0 z-[9999] grid place-items-center overflow-y-auto bg-slate-100 p-3 dark:bg-slate-950 sm:p-6">
       <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-col items-center gap-5 border-b border-slate-100 px-7 py-8 text-center dark:border-slate-800">
+        <div className="flex flex-col items-center gap-3 border-b border-slate-100 px-4 py-5 text-center dark:border-slate-800 sm:gap-5 sm:px-7 sm:py-8">
           <div className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10">
             <span className="text-2xl">
               ✓
@@ -3393,7 +3398,7 @@ function SuccessScreen({
               PDF saved
             </h2>
 
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 break-all text-sm text-slate-500 dark:text-slate-400" translate="no">
               {
                 result.filename
               }
@@ -3401,13 +3406,11 @@ function SuccessScreen({
           </div>
         </div>
 
-        <div className="grid gap-6 p-7 sm:grid-cols-[180px_1fr]">
-          <div className="aspect-[3/4] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
-            {result.thumb && (
+        <div className="grid gap-4 p-4 sm:grid-cols-[180px_1fr] sm:gap-6 sm:p-7">
+          <div className="h-32 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950 sm:aspect-[3/4] sm:h-auto">
+            {preview.url && (
               <img
-                src={
-                  result.thumb
-                }
+                src={preview.url}
                 alt="Saved PDF preview"
                 className="h-full w-full object-contain"
               />
@@ -3417,10 +3420,10 @@ function SuccessScreen({
           <div className="flex flex-col justify-center">
             <div className="text-sm text-slate-500 dark:text-slate-400">
               {
-                result.pages
+                preview.pages
               }{" "}
               {
-                result.pages ===
+                preview.pages ===
                 1
                   ? "page"
                   : "pages"
@@ -3437,7 +3440,7 @@ function SuccessScreen({
                 onClick={
                   onDownload
                 }
-                className="inline-flex h-10 items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 sm:w-auto"
               >
                 Download PDF
               </button>
@@ -3447,7 +3450,7 @@ function SuccessScreen({
                 onClick={
                   onEditAgain
                 }
-                className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Keep editing
               </button>
@@ -3457,7 +3460,7 @@ function SuccessScreen({
                 onClick={
                   onNewFile
                 }
-                className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 New PDF
               </button>

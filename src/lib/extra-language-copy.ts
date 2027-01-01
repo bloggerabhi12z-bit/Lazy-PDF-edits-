@@ -1,4 +1,93 @@
 // Expanded compressor, search, result and consent copy. Native review still required.
+export const WORKFLOW_COPY: Record<string, readonly [marathi: string, hindi: string]> = {
+  "Edit, merge, compress and convert PDFs without an account.": [
+    "खाते तयार न करता PDF संपादित करा, एकत्र करा, लहान करा आणि रूपांतरित करा.",
+    "खाता बनाए बिना PDF संपादित करें, जोड़ें, छोटा करें और बदलें।",
+  ],
+  "PDF, images, Word, Excel, PowerPoint, and HTML": [
+    "PDF, प्रतिमा, Word, Excel, PowerPoint आणि HTML",
+    "PDF, इमेज, Word, Excel, PowerPoint और HTML",
+  ],
+  "Most tools process files on your device. Office to PDF uses a server.": [
+    "बहुतेक साधने तुमच्या डिव्हाइसवर फाइलवर प्रक्रिया करतात. Office ते PDF रूपांतरणासाठी सर्व्हर वापरला जातो.",
+    "ज़्यादातर टूल आपके डिवाइस पर फ़ाइल प्रोसेस करते हैं। Office से PDF बनाने के लिए सर्वर का इस्तेमाल होता है।",
+  ],
+  "Or drag and drop files here": ["किंवा फाइल इथे ओढून सोडा", "या फ़ाइल यहाँ खींचकर छोड़ें"],
+  "What would you like to do?": ["तुम्हाला काय करायचे आहे?", "आप क्या करना चाहते हैं?"],
+  "Choose one document, several PDFs, or images of the same format. Remove files to change your selection.": [
+    "एक दस्तऐवज, अनेक PDF किंवा एकाच स्वरूपाच्या प्रतिमा निवडा. निवड बदलण्यासाठी फाइल काढा.",
+    "एक दस्तावेज़, कई PDF या एक ही फ़ॉर्मैट की इमेज चुनें। चयन बदलने के लिए फ़ाइलें हटाएँ।",
+  ],
+  "The tool could not open. Please try again.": ["साधन उघडता आले नाही. पुन्हा प्रयत्न करा.", "टूल नहीं खुल सका। फिर कोशिश करें।"],
+  "Empty files cannot be processed.": ["रिकाम्या फाइलवर प्रक्रिया करता येत नाही.", "खाली फ़ाइल प्रोसेस नहीं की जा सकती।"],
+  "That file type is not supported by this tool.": [
+    "हे साधन या प्रकारच्या फाइलला समर्थन देत नाही.",
+    "यह टूल इस प्रकार की फ़ाइल को सपोर्ट नहीं करता।",
+  ],
+  "Some files were empty, unsupported, or exceeded this tool’s size limit.": [
+    "काही फाइल रिकाम्या होत्या, त्यांचे स्वरूप समर्थित नव्हते किंवा त्या साधनाच्या आकारमर्यादेपेक्षा मोठ्या होत्या.",
+    "कुछ फ़ाइलें खाली थीं, उनका फ़ॉर्मैट समर्थित नहीं था या वे टूल की आकार सीमा से बड़ी थीं।",
+  ],
+  "Office conversion supports files up to 4 MB.": [
+    "Office रूपांतरणासाठी ४ MB पर्यंतच्या फाइल समर्थित आहेत.",
+    "Office रूपांतरण के लिए 4 MB तक की फ़ाइलें समर्थित हैं।",
+  ],
+  "Compress PDF accepts files up to 50 MB.": [
+    "PDF लहान करण्यासाठी ५० MB पर्यंतची फाइल निवडा.",
+    "PDF छोटा करने के लिए 50 MB तक की फ़ाइल चुनें।",
+  ],
+  "More PDF tools": ["आणखी PDF साधने", "और PDF टूल"],
+  "PDF guides": ["PDF मार्गदर्शिका", "PDF गाइड"],
+  "Optional Google Analytics helps us understand which pages and tools people use.": [
+    "लोक कोणती पाने आणि साधने वापरतात हे समजण्यासाठी ऐच्छिक Google Analytics मदत करते.",
+    "वैकल्पिक Google Analytics से हमें पता चलता है कि लोग किन पन्नों और टूल का इस्तेमाल करते हैं।",
+  ],
+  "Edit PDF": ["PDF संपादित करा", "PDF संपादित करें"],
+  "Rotate PDF": ["PDF फिरवा", "PDF घुमाएँ"],
+  "File upload": ["फाइल अपलोड", "फ़ाइल अपलोड"],
+  "Choose files": ["फाइल निवडा", "फ़ाइलें चुनें"],
+  "Choose file": ["फाइल निवडा", "फ़ाइल चुनें"],
+  "Add your file": ["तुमची फाइल जोडा", "अपनी फ़ाइल जोड़ें"],
+  "Add your files": ["तुमच्या फाइल जोडा", "अपनी फ़ाइलें जोड़ें"],
+  "This file cannot be used": ["ही फाइल वापरता येत नाही", "इस फ़ाइल का इस्तेमाल नहीं हो सकता"],
+  "Drop your files": ["तुमच्या फाइल इथे सोडा", "अपनी फ़ाइलें यहाँ छोड़ें"],
+  "Choose from your device or drag and drop here": [
+    "डिव्हाइसवरून फाइल निवडा किंवा इथे ओढून सोडा",
+    "डिवाइस से फ़ाइल चुनें या यहाँ खींचकर छोड़ें",
+  ],
+  "Choose a PDF to open the editor. Your document is processed locally.": [
+    "संपादक उघडण्यासाठी PDF निवडा. दस्तऐवजावर तुमच्या डिव्हाइसवर प्रक्रिया होते.",
+    "संपादक खोलने के लिए PDF चुनें। दस्तावेज़ आपके डिवाइस पर प्रोसेस होता है।",
+  ],
+  "Save changes": ["बदल जतन करा", "बदलाव सहेजें"],
+  "PDF saved": ["PDF जतन झाला", "PDF सहेज लिया गया"],
+  "Download PDF": ["PDF डाउनलोड करा", "PDF डाउनलोड करें"],
+  "New PDF": ["नवीन PDF", "नई PDF"],
+  "Keep editing": ["संपादन सुरू ठेवा", "संपादन जारी रखें"],
+  "Your edited document is ready.": ["तुमचा संपादित दस्तऐवज तयार आहे.", "आपका संपादित दस्तावेज़ तैयार है।"],
+  "Saving…": ["जतन करत आहे…", "सहेजा जा रहा है…"],
+  "Saved": ["जतन झाले", "सहेजा गया"],
+  "Unsaved changes": ["जतन न केलेले बदल", "सहेजे नहीं गए बदलाव"],
+  "File name": ["फाइलचे नाव", "फ़ाइल का नाम"],
+  "Select": ["निवडा", "चुनें"],
+  "Text": ["मजकूर", "टेक्स्ट"],
+  "Image": ["प्रतिमा", "इमेज"],
+  "Draw": ["चित्र काढा", "बनाएँ"],
+  "Signature": ["स्वाक्षरी", "हस्ताक्षर"],
+  "Sticky note": ["चिकट टीप", "स्टिकी नोट"],
+  "Undo": ["मागील बदल रद्द करा", "पिछला बदलाव हटाएँ"],
+  "Redo": ["बदल पुन्हा करा", "बदलाव दोहराएँ"],
+  "Search": ["शोधा", "खोजें"],
+  "Annotate PDF pages with movable and resizable text, images, signatures, shapes and drawings. Reorder pages and download your edited PDF.": [
+    "PDF पानांवर हलवता आणि आकार बदलता येणारा मजकूर, प्रतिमा, स्वाक्षऱ्या, आकार आणि रेखाचित्रे जोडा. पानांचा क्रम बदला आणि संपादित PDF डाउनलोड करा.",
+    "PDF पन्नों पर टेक्स्ट, इमेज, हस्ताक्षर, आकार और चित्र जोड़ें। इन्हें खिसकाएँ या इनका आकार बदलें। पन्नों का क्रम बदलें और संपादित PDF डाउनलोड करें।",
+  ],
+  "Local document processing · Selected files stay on your device.": [
+    "दस्तऐवजावर स्थानिक प्रक्रिया · निवडलेल्या फाइल तुमच्या डिव्हाइसवर राहतात.",
+    "दस्तावेज़ आपके डिवाइस पर प्रोसेस होता है · चुनी गई फ़ाइलें आपके डिवाइस पर रहती हैं।",
+  ],
+};
+
 export const EXTRA_KEYS = ["Compression settings","Target file size (optional)","Compression level","High quality","Recommended","Extreme compression","Lighter image compression to retain more detail.","Aim for over 50% savings when possible, with automatic image-based fallback if needed.","Prioritize the smallest practical file. Very small targets can make text difficult to read.","Allow image-only output for additional savings","We first optimize the original PDF. Recommended and Extreme may create an image-only copy when more savings are needed. Rewriting signed PDFs may invalidate signatures.","On by default in Recommended and Extreme. If the size goal is missed, the tool may remove searchable text, links, form fields and signatures by converting pages into images. Uncheck to keep the original text and interactive features instead.","Target reached","Target not reached","Compression complete","Original","Output","Requested limit","Your file is ready","Review the result before downloading.","Search PDF tools","Search for a PDF tool","Popular tools","Open tool","No tools match that search.","Free online PDF tools. Most files are processed on your device.","Your privacy choices","Decline optional","Allow analytics","Close without changes","Optional analytics help us improve Lazy PDF. You can decline and still use every available tool for free. Advertising is not enabled."] as const;
 export const EXTRA_COPY: Record<string,string[]> = {
   "mr": [

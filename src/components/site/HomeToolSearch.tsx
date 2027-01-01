@@ -10,7 +10,7 @@ import { TOOLS, type ToolMeta } from "@/lib/tools-registry";
 export function HomeToolSearch() {
   const navigate = useNavigate();
   const { lookup } = useSiteCopy();
-  const t = useSiteStrings(["Search a tool, e.g. compress or merge", "Search PDF tools"]);
+  const t = useSiteStrings(["Search PDF tools"]);
   const [query, setQuery] = useState("");
   const matches = searchHomeTools(query, TOOLS, lookup);
   const preset = parseCompressionSize(query);
@@ -26,7 +26,7 @@ export function HomeToolSearch() {
   return (
     <form
       role="search"
-      className="relative mt-4 max-w-xl"
+      className="relative max-w-xl"
       onSubmit={event => {
         event.preventDefault();
         if (matches[0]) void navigate(destination(matches[0]));
@@ -42,8 +42,8 @@ export function HomeToolSearch() {
         type="search"
         value={query}
         onChange={event => setQuery(event.target.value)}
-        placeholder={t("Search a tool, e.g. compress or merge")}
-        className="h-14 rounded-2xl border-stone-200 bg-white pl-12 pr-5 text-base shadow-lg shadow-stone-900/5 dark:border-border dark:bg-card"
+        placeholder={t("Search PDF tools")}
+        className="h-12 rounded-xl border-border bg-card pl-12 pr-4 text-base"
       />
       {query.trim() && (
         <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl">

@@ -2,64 +2,80 @@ import { SiteText, useSiteStrings } from "@/lib/site-copy";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { useToolLanguage } from "@/lib/use-tool-language";
-import { Download, X, FileCheck2, FileText, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Download, X, FileCheck2, FileText, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { publishResult, useLastResult } from "@/lib/result-store";
 import { formatBytes } from "@/lib/download";
-import { stageFiles } from "@/lib/pending-files";
+import { DEFAULT_LOCAL_FILE_LIMIT, stageFiles } from "@/lib/pending-files";
+import { MAX_COMPRESSION_FILE_SIZE } from "@/lib/compression-target";
 import { toast } from "sonner";
 
-function CompressResult({ source, name }: { source: Blob; name: string }) {
+const pdfActions = [
+  { slug: "compress-pdf", label: "Open in Compress PDF", maxSize: MAX_COMPRESSION_FILE_SIZE },
+  { slug: "edit-pdf", label: "Open in Edit PDF", maxSize: DEFAULT_LOCAL_FILE_LIMIT },
+  { slug: "rotate-pdf", label: "Open in Rotate PDF", maxSize: DEFAULT_LOCAL_FILE_LIMIT },
+] as const;
+
+function PdfResultActions({ source, name, toolSlug }: { source: Blob; name: string; toolSlug: string }) {
   const navigate = useNavigate();
   const t = useSiteStrings([
     "Set in Compress PDF", "100 KB (100,000 bytes)", "200 KB (200,000 bytes)", "Under 1 MB (993,280 bytes)",
+    "The tool could not open. Please try again.",
   ]);
   const limitId = useId();
   const [limit, setLimit] = useState("");
-  const [opening, setOpening] = useState(false);
+  const [opening, setOpening] = useState<string | null>(null);
   const navigating = useRef(false);
+  const actions = pdfActions.filter(action => action.slug !== toolSlug && source.size <= action.maxSize);
+  const canCompress = actions.some(action => action.slug === "compress-pdf");
 
-  async function openCompressor() {
+  async function openTool(slug: (typeof pdfActions)[number]["slug"]) {
     if (navigating.current) return;
     navigating.current = true;
-    setOpening(true);
-    const clearStaged = stageFiles("compress-pdf", [new File([source], name, { type: "application/pdf" })]);
+    setOpening(slug);
+    const clearStaged = stageFiles(slug, [new File([source], name, { type: "application/pdf" })]);
     try {
       await navigate({
         to: "/$slug",
-        params: { slug: "compress-pdf" },
-        search: limit ? { maxSize: limit } : {},
+        params: { slug },
+        search: slug === "compress-pdf" && limit ? { maxSize: limit } : {},
       });
     } catch {
       clearStaged();
-      toast.error("Compress PDF could not open. Please try again.");
+      toast.error(t("The tool could not open. Please try again."));
     } finally {
       navigating.current = false;
-      setOpening(false);
+      setOpening(null);
     }
   }
 
+  if (!actions.length) return null;
+
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-border px-4 py-4 sm:px-7">
-      <div className="min-w-0 flex-1 basis-56">
+      {canCompress && <div className="min-w-0 flex-1 basis-56">
         <label htmlFor={limitId} className="block text-sm font-medium"><SiteText source="Upload size limit" /></label>
-        <select id={limitId} value={limit} onChange={event => setLimit(event.target.value)} disabled={opening}
+        <select id={limitId} value={limit} onChange={event => setLimit(event.target.value)} disabled={opening !== null}
           className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm sm:max-w-xs">
           <option value="">{t("Set in Compress PDF")}</option>
           <option value="100000bytes">{t("100 KB (100,000 bytes)")}</option>
           <option value="200000bytes">{t("200 KB (200,000 bytes)")}</option>
           <option value="970KB">{t("Under 1 MB (993,280 bytes)")}</option>
         </select>
+      </div>}
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+        {actions.map(({ slug, label }) => (
+          <Button key={slug} type="button" variant="outline" className="min-h-11 flex-1 sm:flex-none" disabled={opening !== null}
+            onClick={() => void openTool(slug)}>
+            <SiteText source={opening === slug ? "Opening tool…" : label} />
+          </Button>
+        ))}
       </div>
-      <Button type="button" variant="outline" className="min-h-11 w-full sm:w-auto" disabled={opening}
-        onClick={() => void openCompressor()}>
-        <SiteText source={opening ? "Opening Compress PDF…" : "Open in Compress PDF"} />
-      </Button>
     </div>
   );
 }
 
-export function ResultPreview() {
+export function ResultPreview({ toolSlug }: { toolSlug: string }) {
   const localized = useToolLanguage();
   const result = useLastResult();
 
@@ -94,9 +110,11 @@ export function ResultPreview() {
               </div>
             </div>
             <div className="flex items-center justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => publishResult(null)} className="shrink-0">
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Start over
+              <Button asChild size="lg" className="w-full sm:w-auto">
+                <a href={result.url} download={result.name}>
+                  <Download className="mr-2 h-5 w-5" />
+                  {result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}
+                </a>
               </Button>
               <Button variant="ghost" size="icon" onClick={() => publishResult(null)} aria-label="Dismiss preview" className="shrink-0">
                 <X className="h-4 w-4" />
@@ -104,11 +122,8 @@ export function ResultPreview() {
             </div>
           </div>
 
-          <div className="border-b border-border px-4 py-3 sm:hidden">
-            <Button asChild size="lg" className="w-full"><a href={result.url} download={result.name}><Download className="mr-2 h-5 w-5" />{result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}</a></Button>
-          </div>
-          {result.compressionSource && (
-            <CompressResult key={result.url} source={result.compressionSource} name={result.name} />
+          {result.pdfSource && (
+            <PdfResultActions key={result.url} source={result.pdfSource} name={result.name} toolSlug={toolSlug} />
           )}
           {/* Body */}
           <div className="grid w-full max-w-full grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -163,13 +178,6 @@ export function ResultPreview() {
                 </div>
               </div>
 
-              {/* Desktop / tablet download button — hidden on mobile in favor of the sticky bar below */}
-              <Button asChild size="lg" className="hidden w-full sm:flex">
-                <a href={result.url} download={result.name}>
-                  <Download className="mr-2 h-5 w-5" />
-                  {result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}
-                </a>
-              </Button>
             </aside>
           </div>
 
@@ -180,15 +188,6 @@ export function ResultPreview() {
             </div>
           )}
 
-          {/* Sticky mobile download bar — keeps the primary action reachable without scrolling past the preview */}
-          <div className="sticky bottom-0 z-10 border-t border-border bg-card px-4 py-3 sm:hidden">
-            <Button asChild size="lg" className="w-full">
-              <a href={result.url} download={result.name}>
-                <Download className="mr-2 h-5 w-5" />
-                {result.mime === "application/zip" ? "Download ZIP" : localized.download ?? "Download file"}
-              </a>
-            </Button>
-          </div>
         </section>
   );
 }

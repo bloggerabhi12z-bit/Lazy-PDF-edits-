@@ -3,10 +3,16 @@ const base=process.env.LAZY_PDF_TEST_URL||"http://localhost:5173";
 test("homepage exposes labeled file and search controls and opens native picker",async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto(base);
- await expect(page.getByRole("textbox",{name:"Search PDF tools"})).toBeVisible();
- await expect(page.getByRole("button",{name:"Choose files",exact:true})).toHaveCount(1);
+ await expect(page.getByRole("searchbox",{name:"Search PDF tools"})).toBeVisible();
+ const choose=page.getByRole("button",{name:"Choose files",exact:true});
+ await expect(choose).toHaveCount(1);
+ const shortcuts=page.getByRole("navigation",{name:"Popular tools"});
+ for(const title of ["Merge PDF","Compress PDF","Edit PDF","JPG to PDF","PDF to Word","Rotate PDF"]){
+   await expect(shortcuts.getByRole("link",{name:title,exact:true})).toBeInViewport({ratio:1});
+ }
+ expect((await choose.boundingBox())!.y).toBeLessThan(400);
  await expect(page.locator("input[type=file]").first()).toHaveAttribute("aria-hidden","true");
- const [chooser]=await Promise.all([page.waitForEvent("filechooser"),page.getByRole("button",{name:"Choose files",exact:true}).click()]);
+ const [chooser]=await Promise.all([page.waitForEvent("filechooser"),choose.click()]);
  await chooser.setFiles({name:"fixture.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.4\n")});
  await expect(page.getByText("fixture.pdf",{exact:true})).toBeVisible();
 });

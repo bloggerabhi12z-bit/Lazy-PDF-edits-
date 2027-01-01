@@ -5,7 +5,7 @@ import { useToolLanguage } from "@/lib/use-tool-language";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { FileCheck2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
-import { takeStagedFiles, ToolFileDestinationContext } from "@/lib/pending-files";
+import { DEFAULT_LOCAL_FILE_LIMIT, takeStagedFiles, ToolFileDestinationContext } from "@/lib/pending-files";
 import { getTool, getToolBySeoSlug } from "@/lib/tools-registry";
 import { trackToolEvent } from "@/lib/privacy-consent";
 
@@ -15,9 +15,9 @@ interface DropZoneProps {
   multiple?: boolean;
   hint?: string;
   maxSize?: number;
+  compact?: boolean;
+  disabled?: boolean;
 }
-
-const DEFAULT_MAX_SIZE = 200 * 1024 * 1024;
 
 function trackSelection(event: "file_selected" | "file_rejected" = "file_selected") {
   const parts = window.location.pathname.split("/").filter(Boolean);
@@ -25,11 +25,15 @@ function trackSelection(event: "file_selected" | "file_rejected" = "file_selecte
   if (tool?.status === "ready") trackToolEvent(event, tool.slug);
 }
 
-export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_MAX_SIZE }: DropZoneProps) {
+export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEFAULT_LOCAL_FILE_LIMIT, compact = false, disabled = false }: DropZoneProps) {
   const ready = useHydrated();
   const destination = useContext(ToolFileDestinationContext);
   const localized = useToolLanguage();
-  const t = useSiteStrings(["File upload","Choose files","Choose file"]);
+  const t = useSiteStrings([
+    "File upload", "Choose files", "Choose file", "Empty files cannot be processed.",
+    "That file type is not supported by this tool.", "Some files were empty, unsupported, or exceeded this tool’s size limit.",
+  ]);
+  const stagedRejection = t("Some files were empty, unsupported, or exceeded this tool’s size limit.");
   useEffect(() => {
     if (!ready || !destination) return;
 
@@ -44,7 +48,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
       const accepted = staged.filter(file => file.size > 0 && file.size <= maxSize && (!accept || Object.entries(accept).some(([mime, extensions]) => file.type === mime || (mime.endsWith("/*") && file.type.startsWith(mime.slice(0, -1))) || extensions.some(ext => file.name.toLowerCase().endsWith(ext.toLowerCase())))));
       if (accepted.length !== staged.length) {
         trackSelection("file_rejected");
-        toast.error("Some files were empty, unsupported, or exceeded this tool’s size limit.");
+        toast.error(stagedRejection);
       }
       if (accepted.length) {
         trackSelection();
@@ -53,7 +57,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     });
 
     return () => { cancelled = true; };
-  }, [ready, destination, multiple, onFiles, accept, maxSize]);
+  }, [ready, destination, multiple, onFiles, accept, maxSize, stagedRejection]);
 
   const handleRejected = (rejections: FileRejection[]) => {
     if (rejections.length) trackSelection("file_rejected");
@@ -61,8 +65,8 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     const message = first?.errors[0]?.code === "file-too-large"
       ? `Files must be smaller than ${Math.round(maxSize / 1024 / 1024)} MB.`
       : first?.errors[0]?.code === "file-too-small"
-        ? "Empty files cannot be processed."
-        : "That file type is not supported by this tool.";
+        ? t("Empty files cannot be processed.")
+        : t("That file type is not supported by this tool.");
     toast.error(message);
   };
 
@@ -73,6 +77,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
     multiple,
     maxSize,
     minSize: 1,
+    disabled,
     noClick: true,
     noKeyboard: true,
   });
@@ -80,7 +85,7 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
   return (
     <div
       {...getRootProps({ role: "group", "aria-label": t("File upload") })}
-      className={`group relative overflow-hidden rounded-2xl border-2 border-dashed bg-card px-4 py-7 text-center outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-8 sm:py-14 ${
+      className={`group relative overflow-hidden rounded-2xl border-2 border-dashed bg-card px-4 text-center outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-8 ${compact ? "py-4 sm:py-6" : "py-7 sm:py-14"} ${
         isDragReject
           ? "border-destructive bg-destructive/5"
           : isDragActive
@@ -106,22 +111,24 @@ export function DropZone({ onFiles, accept, multiple = true, hint, maxSize = DEF
           },
         })}
       />
-      <div
+      {!compact && <div aria-hidden="true"
         className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-signal-soft text-signal transition-transform group-hover:-translate-y-1"
       >
         {isDragActive && !isDragReject ? <FileCheck2 className="h-8 w-8" /> : <UploadCloud className="h-8 w-8" />}
-      </div>
-      <div className="mt-5 text-lg font-semibold tracking-tight sm:text-xl">
+      </div>}
+      {(!compact || isDragActive || isDragReject) && <div className={`${compact ? "" : "mt-5"} text-lg font-semibold tracking-tight sm:text-xl`}>
         {isDragReject ? "This file cannot be used" : isDragActive ? "Drop your files" : multiple ? "Add your files" : "Add your file"}
-      </div>
-      <p className="mt-2 text-sm text-muted-foreground">
+      </div>}
+      {!compact && <p className="mt-2 text-sm text-muted-foreground">
         {isDragActive ? "" : "Choose from your device or drag and drop here"}
-      </p>
+      </p>}
       {!isDragActive && !isDragReject && (
-        <button type="button" disabled={!ready} onClick={open} className="mt-5 inline-flex min-h-12 cursor-pointer items-center rounded-lg bg-signal px-6 text-sm font-semibold text-signal-foreground shadow-sm transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <button type="button" disabled={!ready || disabled} onClick={open} className={`${compact ? "w-full justify-center sm:w-auto" : "mt-5"} inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-signal px-6 text-sm font-semibold text-signal-foreground shadow-sm transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50`}>
+          {compact && <UploadCloud aria-hidden="true" className="h-5 w-5 shrink-0" />}
           {localized.choose ? <span lang={localized.language.code} dir={localized.language.dir}>{localized.choose}</span> : t(multiple ? "Choose files" : "Choose file")}
         </button>
       )}
+      {compact && <p className="mt-2 hidden text-sm text-muted-foreground sm:block">Or drag and drop files here</p>}
       <p className="mt-3 text-xs text-muted-foreground">
         {hint ?? `PDF and supported source files up to ${Math.round(maxSize / 1024 / 1024)} MB`}
       </p>

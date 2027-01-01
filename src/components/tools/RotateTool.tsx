@@ -231,6 +231,7 @@ export function RotateTool() {
         name: filename,
         mime: "application/pdf",
         size: blob.size,
+        pdfSource: blob,
         url: URL.createObjectURL(blob),
         createdAt: Date.now(),
       });

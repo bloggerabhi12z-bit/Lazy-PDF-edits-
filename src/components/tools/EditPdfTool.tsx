@@ -1,13 +1,22 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { PDFDocument, degrees } from "pdf-lib";
 import { DropZone } from "@/components/site/DropZone";
+import { Button } from "@/components/ui/button";
+import { useSiteStrings } from "@/lib/site-copy";
 import { PdfEditor, type EditorApplyState } from "@/components/site/PdfEditor";
 import { toast } from "sonner";
+
+const ReplacePdfText = lazy(() => import("./ReplacePdfText").then(module => ({ default: module.ReplacePdfText })));
 
 /** Export the page plan first; PdfEditor embeds the actual user annotations next. */
 export function EditPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [replaceText, setReplaceText] = useState(false);
+  const t = useSiteStrings([
+    "Save changes", "Choose a PDF to open the editor. Your document is processed locally.",
+    "Choose a PDF with selectable text in a standard font.",
+  ]);
 
   async function apply(state: EditorApplyState) {
     if (!file) return;
@@ -61,7 +70,28 @@ export function EditPdfTool() {
     } finally { setBusy(false); }
   }
 
-  return file
-    ? <PdfEditor file={file} mode="select" actionLabel="Save changes" busy={busy} onReplace={() => setFile(null)} onApply={apply} />
-    : <DropZone onFiles={files => setFile(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }} multiple={false} hint="Choose a PDF to open the editor. Your document is processed locally." />;
+  if (file && replaceText) {
+    return <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading text replacement…</p>}>
+      <ReplacePdfText original={file} onChangeFile={() => setFile(null)} onOpenEditor={next => {
+        setFile(next);
+        setReplaceText(false);
+      }} />
+    </Suspense>;
+  }
+
+  if (file) return <PdfEditor file={file} mode="select" actionLabel={t("Save changes")} busy={busy} onReplace={() => setFile(null)} onApply={apply} />;
+
+  return <div className="mx-auto max-w-2xl space-y-3">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Edit PDF mode">
+      <Button type="button" variant={replaceText ? "outline" : "secondary"} className="min-h-11" aria-pressed={!replaceText} onClick={() => setReplaceText(false)}>Add text and annotations</Button>
+      <Button type="button" variant={replaceText ? "secondary" : "outline"} className="min-h-11" aria-pressed={replaceText} onClick={() => setReplaceText(true)}>Replace original text</Button>
+    </div>
+    <DropZone
+      compact
+      onFiles={files => setFile(files[0] ?? null)}
+      accept={{ "application/pdf": [".pdf"] }}
+      multiple={false}
+      hint={replaceText ? t("Choose a PDF with selectable text in a standard font.") : t("Choose a PDF to open the editor. Your document is processed locally.")}
+    />
+  </div>;
 }

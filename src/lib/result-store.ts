@@ -7,7 +7,7 @@ export type DownloadResult = {
   url: string;
   createdAt: number;
   sizeLimit?: number;
-  compressionSource?: Blob;
+  pdfSource?: Blob;
 };
 
 let current: DownloadResult | null = null;

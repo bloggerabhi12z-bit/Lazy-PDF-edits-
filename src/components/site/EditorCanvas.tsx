@@ -6,6 +6,7 @@ import type { EditorPage, Phase, Tool } from "./editor-types";
 
 type PdfPage = {
   rotate?: number;
+  userUnit?: number;
   getViewport: (o: { scale: number; rotation?: number }) => { width: number; height: number };
   render: (o: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void>; cancel: () => void };
 };
@@ -253,7 +254,7 @@ function PagePane(props: {
       try {
         const page = await props.pdf.getPage(props.page.originalIndex + 1);
         const original = page.rotate ?? 0;
-        const viewport = page.getViewport({ scale: 1, rotation: (original + props.page.rotation + 360) % 360 });
+        const viewport = page.getViewport({ scale: 1 / (page.userUnit ?? 1), rotation: (original + props.page.rotation + 360) % 360 });
         if (!cancelled) { setSourceRotation(original); setDims({ w: viewport.width, h: viewport.height }); }
       } catch { /* render failure is handled by the page state */ }
     })();
@@ -290,7 +291,7 @@ function PagePane(props: {
         if (cancelled) return;
         const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
         const rasterScale = Math.min(scale * dpr, 4096 / Math.max(dims.w, dims.h), Math.sqrt(8_000_000 / (dims.w * dims.h)));
-        const viewport = page.getViewport({ scale: rasterScale, rotation: ((page.rotate ?? 0) + props.page.rotation + 360) % 360 });
+        const viewport = page.getViewport({ scale: rasterScale / (page.userUnit ?? 1), rotation: ((page.rotate ?? 0) + props.page.rotation + 360) % 360 });
         // Each render owns a separate canvas, avoiding concurrent PDF.js draws.
         const scratch = document.createElement("canvas");
         scratch.width = Math.ceil(viewport.width);

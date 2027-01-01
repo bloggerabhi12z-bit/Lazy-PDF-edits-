@@ -150,6 +150,8 @@ function createDragGhost(
   ghost.removeAttribute(
     "data-element-id",
   );
+  ghost.dataset.dragPreview = "true";
+  ghost.inert = true;
 
   ghost
     .querySelectorAll<HTMLElement>(
@@ -990,7 +992,7 @@ export function AnnotationLayer(
             event.clientY - centerY,
           ghostWidth: node.offsetWidth,
           ghostHeight: node.offsetHeight,
-          rotation: item.rotation || 0,
+          rotation: (item.rotation ?? 0) + pageRotation,
           pdfWidth: item.width,
           pdfHeight: item.height,
         };
@@ -2075,9 +2077,7 @@ export function AnnotationLayer(
               element.height,
             );
 
-          const elementRotation =
-            element.rotation ||
-            0;
+          const elementRotation = (element.rotation ?? 0) + pageRotation;
 
           const style: CSSProperties =
             {

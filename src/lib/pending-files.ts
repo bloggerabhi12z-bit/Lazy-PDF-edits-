@@ -1,6 +1,7 @@
 import { createContext } from "react";
 
 export const ToolFileDestinationContext = createContext<string | null>(null);
+export const DEFAULT_LOCAL_FILE_LIMIT = 200 * 1024 * 1024;
 
 let pending: { destination: string; files: File[]; clear: () => void } | undefined;
 

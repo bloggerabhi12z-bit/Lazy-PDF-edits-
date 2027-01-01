@@ -13,9 +13,9 @@ test("every published tool is reachable through a category", async ({ page }) =>
       .click();
     const expected = TOOLS.filter((t) => t.category === category.id && t.status === "ready");
     expect(expected.length).toBeGreaterThan(0);
-    const links = await page
-      .locator("main a")
-      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href")));
+    const results = page.getByRole("region", { name: category.label, exact: true });
+    await expect(results.getByRole("link")).toHaveCount(expected.length);
+    const links = await results.getByRole("link").evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
     expect(links.sort()).toEqual(expected.map((t) => "/" + t.seoSlug).sort());
   }
 });
@@ -47,8 +47,9 @@ test("verification is present without sending analytics or ad requests when decl
     /^ca-pub-\d{16}$/,
   );
   await expect(page.getByTestId("header-sign-in")).toBeEnabled();
-  await page.getByRole("button", { name: "Manage privacy choices" }).click();
-  await page.getByRole("button", { name: "Decline optional" }).click();
+  await page.getByRole("button", { name: "Privacy choices", exact: true }).click();
+  await page.getByRole("complementary", { name: "Privacy choices", exact: true })
+    .getByRole("button", { name: "Decline optional" }).click();
   await page.goto(new URL("/flatten-pdf", base).href);
   await expect(page.getByRole("button", { name: "Flatten PDF", exact: true })).toBeVisible();
   expect(requests).toEqual([]);

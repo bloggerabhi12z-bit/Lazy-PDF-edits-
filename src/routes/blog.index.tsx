@@ -67,13 +67,13 @@ export const Route = createFileRoute("/blog/")({
 function BlogIndex() {
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
-  const query = search.trim().toLowerCase();
+  const terms = search.toLowerCase().match(/[\p{L}\p{N}]+(?:\.[\p{N}]+)*/gu)?.filter(term => term !== "vs" && term !== "versus") ?? [];
   const sorted = POSTS.filter(
-    (p) =>
-      !p.translationGroup &&
-      !p.noindex &&
-      (!category || p.category === category) &&
-      (!query || [p.title, p.excerpt, ...p.tags].join(" ").toLowerCase().includes(query)),
+    (post) => {
+      if (post.translationGroup || post.noindex || (category && post.category !== category)) return false;
+      const searchable = [post.title, post.excerpt, ...post.tags].join(" ").toLowerCase();
+      return terms.every(term => searchable.includes(term));
+    },
   ).sort((a, b) => (b.updatedAt ?? b.publishedAt).localeCompare(a.updatedAt ?? a.publishedAt));
 
   return (

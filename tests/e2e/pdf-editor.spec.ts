@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PDFDocument } from 'pdf-lib';
+import { degrees, PDFDict, PDFDocument, PDFHexString, PDFName, rgb, StandardFonts } from 'pdf-lib';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+
+test.use({ baseURL: process.env.LAZY_PDF_TEST_URL || 'http://localhost:5173' });
 
 const BLUE_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAFAAAAAoCAIAAADmAupWAAAATUlEQVR4nO3PQQ0AMAwDsUIrf1IdiUl5xNIBOM/sdZU/AAYGBgYGBq4pfwAMDAwMDAxcU/4AGBgYGBgYuKb8ATAwMDAwMHBN+QNg4J89B36UYvVg1ocAAAAASUVORK5CYII=';
 
@@ -20,7 +22,7 @@ async function openEditor(page: Page, pdfPath: string) {
   await page.goto('/edit-pdf');
   await page.locator('input[type="file"]').first().setInputFiles(pdfPath);
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
-  await expect(page.locator('[data-page-index="0"]')).toBeVisible();
+  await expect(page.locator('[data-page-index="0"] [data-annotation-layer]')).toBeVisible({ timeout: 15_000 });
 }
 
 async function pageBox(page: Page) {
@@ -97,9 +99,26 @@ test('PDF editor exports text, image, and shape at matching positions', async ({
   if (!shape) throw new Error('Rectangle was not measurable');
   const expectedX = (shape.x - box.x) / box.width;
   const expectedY = (shape.y - box.y) / box.height;
-  const downloadEvent = page.waitForEvent('download');
+
+  const releasePreview = await page.evaluateHandle(() => {
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    const pending: Array<() => void> = [];
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      pending.push(() => toBlob.apply(this, args));
+    };
+    return () => {
+      HTMLCanvasElement.prototype.toBlob = toBlob;
+      pending.forEach(convert => convert());
+    };
+  });
   await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByText('PDF saved')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'PDF saved' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+  await releasePreview.evaluate(release => release());
+  await releasePreview.dispose();
+  await expect(page.getByRole('img', { name: 'Saved PDF preview' })).toBeVisible({ timeout: 15_000 });
+
+  const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PDF' }).click();
   const download = await downloadEvent;
   const savedPath = await download.path();
@@ -190,6 +209,135 @@ test('mobile editor fits the page and exposes page navigation', async ({ page },
   await page.getByRole('button', { name: 'Pages', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Close pages' })).toBeVisible();
   await page.getByRole('button', { name: 'Close pages' }).click();
+});
+
+test('annotations export at the same position on a rotated, cropped source page', async ({ page }, testInfo) => {
+  const fixture = await writeFixture(testInfo.outputPath('cropped'));
+  const doc = await PDFDocument.load(await fs.readFile(fixture.sourcePdf));
+  const source = doc.getPage(0);
+  source.setCropBox(65, 105, 360, 510);
+  source.setRotation(degrees(90));
+  source.drawRectangle({ x: 68, y: 110, width: 10, height: 10, color: rgb(0, 0, 1) });
+  await fs.writeFile(fixture.sourcePdf, await doc.save());
+
+  await openEditor(page, fixture.sourcePdf);
+  await page.getByRole('button', { name: 'Shapes' }).click();
+  await page.getByRole('button', { name: 'Rectangle' }).click();
+  const box = await pageBox(page);
+  await page.mouse.move(box.x + 120, box.y + 105);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 215, box.y + 165);
+  await page.mouse.up();
+
+  const shape = page.locator('[data-element-id]').first();
+  await expect(shape).toBeVisible();
+  const initial = await shape.boundingBox();
+  if (!initial) throw new Error('Rectangle was not measurable');
+  const pageBeforeDrag = await pageBox(page);
+  const centerX = initial.x + initial.width / 2;
+  const centerY = initial.y + initial.height / 2;
+  const dx = 30;
+  const dy = 20;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  await page.mouse.move(centerX + dx, centerY + dy);
+  const preview = page.locator('[data-drag-preview]');
+  await expect.poll(async () => (await preview.boundingBox())?.width ?? 0).toBeCloseTo(initial.width, 0);
+  await expect.poll(async () => (await preview.boundingBox())?.height ?? 0).toBeCloseTo(initial.height, 0);
+  await page.mouse.up();
+  await expect(preview).toHaveCount(0);
+
+  const shapeBox = await shape.boundingBox();
+  if (!shapeBox) throw new Error('Rectangle was not measurable');
+  const editedPage = await pageBox(page);
+  expect((shapeBox.x - editedPage.x) - (initial.x - pageBeforeDrag.x)).toBeCloseTo(dx, 0);
+  expect((shapeBox.y - editedPage.y) - (initial.y - pageBeforeDrag.y)).toBeCloseTo(dy, 0);
+  const expectedLeft = (shapeBox.x - editedPage.x) / editedPage.width;
+  const expectedTop = (shapeBox.y - editedPage.y) / editedPage.height;
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('PDF saved')).toBeVisible();
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  const download = await downloadEvent;
+  const exported = testInfo.outputPath('cropped-annotated.pdf');
+  await download.saveAs(exported);
+  await openEditor(page, exported);
+
+  await expect.poll(async () => (await visibleColorBounds(page, 'blue')).count).toBeGreaterThan(10);
+  const canvas = await page.locator('[data-page-index="0"] canvas').boundingBox();
+  if (!canvas) throw new Error('Exported page was not measurable');
+  const red = await visibleColorBounds(page, 'red');
+  expect(red.count).toBeGreaterThan(20);
+  expect(Math.abs((red.left ?? 0) - expectedLeft * canvas.width)).toBeLessThanOrEqual(2);
+  expect(Math.abs((red.top ?? 0) - expectedTop * canvas.height)).toBeLessThanOrEqual(2);
+});
+
+test('mobile sticky notes can move and export with their full Unicode text', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fixture = await writeFixture(testInfo.outputPath('sticky'));
+  await openEditor(page, fixture.sourcePdf);
+  await page.getByRole('button', { name: 'Sticky note', exact: true }).click();
+  const box = await pageBox(page);
+  await page.mouse.click(box.x + 90, box.y + 90);
+  const content = 'तारीख तपासा. Please check the date.';
+  await page.getByRole('textbox', { name: 'Sticky note text' }).fill(content);
+  const handle = page.getByRole('button', { name: 'Move sticky note' });
+  const before = await handle.boundingBox();
+  if (!before) throw new Error('Missing sticky note');
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 + 60, before.y + before.height / 2 + 28, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => (await handle.boundingBox())?.x ?? 0).toBeGreaterThan(before.x + 45);
+
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('PDF saved')).toBeVisible();
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  const download = await downloadEvent;
+  const downloaded = await download.path();
+  if (!downloaded) throw new Error('Missing PDF download');
+  const doc = await PDFDocument.load(await fs.readFile(downloaded));
+  const annotations = doc.getPage(0).node.Annots();
+  const note = annotations?.lookup(0, PDFDict);
+  expect(note?.lookup(PDFName.of('Contents'), PDFHexString).decodeText()).toBe(content);
+});
+
+test('replaces original text and preserves other selectable text in the exported PDF', async ({ page }, testInfo) => {
+  const fixture = await writeFixture(testInfo.outputPath('replace-original'));
+  const doc = await PDFDocument.load(await fs.readFile(fixture.sourcePdf));
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  doc.getPage(0).drawText('Order: DRAFT', { x: 50, y: 735, size: 18, font });
+  doc.getPage(0).drawText('Reference: 12345', { x: 50, y: 710, size: 18, font });
+  doc.addPage([595, 842]);
+  await fs.writeFile(fixture.sourcePdf, await doc.save());
+
+  await page.goto('/edit-pdf');
+  await page.getByRole('button', { name: 'Replace original text', exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles(fixture.sourcePdf);
+  const original = page.getByRole('combobox', { name: 'Original text' });
+  await original.selectOption({ label: '1. Order: DRAFT' }, { timeout: 15000 });
+  await page.getByRole('textbox', { name: 'Replacement text' }).fill('Order: FINAL');
+  await page.getByRole('button', { name: 'Replace text', exact: true }).click();
+  await expect(page.getByText(/Text replaced/)).toBeVisible();
+  await page.getByRole('button', { name: 'Review and download PDF' }).click();
+  const link = page.locator('a[download="lazy-pdf-edited-source.pdf"]').first();
+  const downloadEvent = page.waitForEvent('download');
+  await link.click();
+  const download = await downloadEvent;
+  const exported = testInfo.outputPath('replaced.pdf');
+  await download.saveAs(exported);
+
+  await openEditor(page, exported);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const search = page.getByPlaceholder('Search in document…');
+  await search.fill('Order: FINAL');
+  await expect(page.getByText(/1 \/ 1/)).toBeVisible();
+  await search.fill('Order: DRAFT');
+  await expect(page.getByText('No results', { exact: true })).toBeVisible();
+  await search.fill('Reference: 12345');
+  await expect(page.getByText(/1 \/ 1/)).toBeVisible();
+  expect((await PDFDocument.load(await fs.readFile(exported))).getPageCount()).toBe(2);
 });
 
 

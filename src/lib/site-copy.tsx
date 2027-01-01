@@ -38,6 +38,10 @@ export function SiteCopyProvider({children}:{children:ReactNode}) {
     if(row&&shared)shared.SHARED_KEYS.forEach((key,i)=>{if(row[i])map[key]=row[i]});
     const extra=detailed?.EXTRA_COPY[language.code];
     if(extra&&detailed)detailed.EXTRA_KEYS.forEach((key,i)=>{if(extra[i])map[key]=extra[i]});
+    if(detailed&&(language.code==="mr"||language.code==="hi")){
+      const column=language.code==="mr"?0:1;
+      for(const [key,values] of Object.entries(detailed.WORKFLOW_COPY))map[key]=values[column];
+    }
     const toolNames=language.tools ?? DRAFT_TOOL_COPY[language.code];
     if(toolNames && toolNames.length>=LOCALIZED_TOOL_SLUGS.length)englishToolNames.forEach((key,i)=>{map[key]=toolNames[i]});
     if(language.title)map["Free online PDF tools"]=language.title;

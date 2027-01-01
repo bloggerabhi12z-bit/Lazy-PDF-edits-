@@ -139,9 +139,9 @@ export function ToolsIndex() {
           </section>
         )}
 
-        <section className="mt-10">
+        <section className="mt-10" aria-labelledby="tool-results-heading">
           <div className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="font-display text-2xl">
+            <h2 id="tool-results-heading" className="font-display text-2xl">
               <SiteText
                 source={activeCategory === "All" ? "All available tools" : activeCategory}
               />

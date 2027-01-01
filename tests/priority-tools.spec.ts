@@ -119,6 +119,17 @@ test("JPG to PDF carries the generated PDF and selected limit into compression",
 
 test("merge keeps all pages, geometry and input order", async ({page}) => {
   await openTool(page,"merge-pdf");
+  const finishPreviews = await page.evaluateHandle(() => {
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    const pending: Array<() => void> = [];
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      pending.push(() => toBlob.apply(this, args));
+    };
+    return () => {
+      HTMLCanvasElement.prototype.toBlob = toBlob;
+      pending.forEach(convert => convert());
+    };
+  });
   await page.locator("input[type=file]").first().setInputFiles([
     {name:"first.pdf",mimeType:"application/pdf",buffer:await fixture([[300,400],[500,300]])},
     {name:"second.pdf",mimeType:"application/pdf",buffer:await fixture([[200,600]])},
@@ -128,6 +139,41 @@ test("merge keeps all pages, geometry and input order", async ({page}) => {
   await button.click();
   const pdf=await PDFDocument.load(await output(page));
   expect(pdf.getPages().map(p=>[p.getWidth(),p.getHeight()])).toEqual([[300,400],[500,300],[200,600]]);
+  await finishPreviews.evaluate(finish => finish());
+  await finishPreviews.dispose();
+});
+
+test("reorders PDFs and sends the merged result to Edit PDF", async ({ page }) => {
+  await openTool(page, "merge-pdf");
+  await page.locator('input[type="file"]').first().setInputFiles([
+    { name: "portrait.pdf", mimeType: "application/pdf", buffer: await fixture([[300, 400]]) },
+    { name: "landscape.pdf", mimeType: "application/pdf", buffer: await fixture([[500, 300]]) },
+  ]);
+  const portrait = page.getByRole("group", { name: "portrait.pdf", exact: true });
+  const landscape = page.getByRole("group", { name: "landscape.pdf", exact: true });
+  const moveEarlier = landscape.getByRole("button", { name: "Move landscape.pdf earlier" });
+  await expect(moveEarlier).toBeEnabled({ timeout: 15_000 });
+  await landscape.dragTo(portrait);
+  await expect(moveEarlier).toBeDisabled();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const moveLater = landscape.getByRole("button", { name: "Move landscape.pdf later" });
+  await moveLater.click();
+  await expect(moveLater).toBeDisabled();
+  await moveEarlier.click();
+
+  await page.getByRole("button", { name: "Merge PDF", exact: true }).click();
+  const bytes = await output(page);
+  const merged = await PDFDocument.load(bytes);
+  expect(merged.getPages().map(sheet => sheet.getSize())).toEqual([
+    { width: 500, height: 300 },
+    { width: 300, height: 400 },
+  ]);
+  await expect(page.locator("#result-preview a[download]")).toHaveCount(1);
+  await page.getByRole("button", { name: "Open in Edit PDF" }).click();
+  await expect(page).toHaveURL(/\/edit-pdf$/);
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-page-index="0"] [data-annotation-layer]')).toBeVisible({ timeout: 15_000 });
 });
 
 test("split copies the inclusive page range and rejects invalid ranges", async ({page}) => {

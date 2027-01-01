@@ -1,11 +1,11 @@
 import { SiteText } from "@/lib/site-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Gauge, Layers3, LockKeyhole, MonitorSmartphone, ShieldCheck, Sparkles, WandSparkles, Zap } from "lucide-react";
+import { ArrowRight, Check, Gauge, Layers3, LockKeyhole, MonitorSmartphone, ShieldCheck, WandSparkles, Zap } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { HomeUpload } from "@/components/site/HomeUpload";
 import { HomeToolSearch } from "@/components/site/HomeToolSearch";
-import { TOOLS, PRIORITY_TOOL_SLUGS } from "@/lib/tools-registry";
+import { getTool, PRIORITY_TOOL_SLUGS } from "@/lib/tools-registry";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { InlineAnalyticsConsent } from "@/components/site/PrivacyConsent";
 
@@ -14,7 +14,8 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const popularSlugs = PRIORITY_TOOL_SLUGS;
+const quickTools = ["merge", "compress", "edit", "jpg-to-pdf", "pdf-to-word", "rotate"].flatMap(slug => getTool(slug) ?? []);
+const moreTools = PRIORITY_TOOL_SLUGS.flatMap(slug => quickTools.some(tool => tool.slug === slug) ? [] : getTool(slug) ?? []);
 const faqs = [
   { q: "Do my PDFs leave my device?", a: "Most PDF tools run locally. Word, Excel and PowerPoint to PDF send your selected file to a conversion service. Editor drafts may remain in browser storage." },
   { q: "Which formats are supported?", a: "Lazy PDF works with PDF, JPG, PNG, DOCX, XLSX, PPTX, HTML, EPUB, ZIP exports, and plain text depending on the selected tool." },
@@ -24,20 +25,56 @@ const faqs = [
 ];
 
 function LandingPage() {
-  const popular = popularSlugs.map((slug) => TOOLS.find((tool) => tool.slug === slug)).filter(Boolean) as typeof TOOLS;
   return <div className="min-h-screen"><a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-card focus:p-3 focus:text-foreground">Skip to main content</a><Header />
     <main id="main-content" tabIndex={-1}>
-      <section className="relative overflow-hidden bg-[#fbf7ee] px-4 pb-8 pt-8 sm:px-6 sm:pb-16 sm:pt-12 dark:bg-background"><div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_18%,#fde4bd,transparent_32%)] dark:hidden" /><div className="relative mx-auto grid max-w-6xl items-center gap-6 lg:gap-12 lg:grid-cols-[1fr_0.88fr]">
-        <div><div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm ring-1 ring-black/5 dark:bg-card"><Sparkles className="h-3.5 w-3.5 text-signal" /><SiteText source={"Local-first processing"}/></div><h1 className="mt-6 max-w-4xl font-display text-3xl leading-[1.05] tracking-[-.045em] sm:text-6xl lg:text-7xl"><SiteText source={"Free online PDF tools"}/></h1><p className="mt-3 max-w-2xl text-base sm:text-lg leading-relaxed text-muted-foreground">Edit, merge, split, compress and convert PDFs without an account. Most tools run locally; Word, Excel and PowerPoint to PDF use our server.</p><HomeToolSearch /><div className="mt-6 flex flex-wrap gap-3"><Link to="/tools" className="inline-flex items-center rounded-full bg-[#18202d] px-6 py-3 text-sm font-medium text-white shadow-lg shadow-black/10"><SiteText source={"Browse tools"}/> <ArrowRight className="ml-2 h-4 w-4" /></Link><Link to="/$slug" params={{ slug: "merge-pdf" }} className="inline-flex items-center rounded-full border border-stone-200 bg-white px-6 py-3 text-sm font-medium hover:border-amber-400 dark:border-border dark:bg-card"><SiteText source={"Try Merge PDF"}/></Link></div><div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">{["Private by design", "Local-first processing", "Desktop and mobile"].map((item) => <span key={item} className="flex items-center gap-2"><Check className="h-4 w-4 text-signal" />{item}</span>)}</div></div>
-        <div id="upload" className="min-w-0">
-          <HomeUpload />
-          <InlineAnalyticsConsent className="mt-3" />
+      <section className="relative bg-[#fbf7ee] px-4 py-6 sm:px-6 sm:py-10 dark:bg-background">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_18%,#fde4bd,transparent_45%)] dark:hidden" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-5 lg:grid-cols-[1fr_0.88fr] lg:gap-x-12">
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl leading-[1.05] tracking-[-.045em] sm:text-5xl lg:text-6xl">
+              <SiteText source="Free online PDF tools" />
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
+              <SiteText source="Edit, merge, compress and convert PDFs without an account." />
+            </p>
+          </div>
+          <div id="upload" className="min-w-0">
+            <HomeUpload />
+          </div>
+          <nav aria-labelledby="home-popular-tools" className="min-w-0 lg:col-span-2">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+              <h2 id="home-popular-tools" className="font-display text-xl"><SiteText source="Popular tools" /></h2>
+              <Link to="/tools" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-signal underline-offset-4 hover:underline">
+                <SiteText source="All tools" />
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {quickTools.map(tool => (
+                <Link key={tool.slug} to="/$slug" params={{ slug: tool.seoSlug }} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2 text-sm font-medium transition hover:border-signal hover:text-signal sm:px-3">
+                  <tool.icon aria-hidden="true" className="h-4 w-4 shrink-0 text-signal" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]"><SiteText source={tool.name} /></span>
+                </Link>
+              ))}
+            </div>
+          </nav>
+          <HomeToolSearch />
+          <InlineAnalyticsConsent />
         </div>
-      </div></section>
+      </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-20"><div className="flex items-end justify-between gap-4"><div><div className="text-xs font-semibold uppercase tracking-[.2em] text-signal"><SiteText source={"Popular tools"}/></div><h2 className="mt-2 font-display text-4xl sm:text-5xl"><SiteText source={"Start with what you need."}/></h2></div><Link to="/tools" className="inline-flex shrink-0 items-center text-sm font-medium"><SiteText source={"View all"}/> <ArrowRight className="ml-2 h-4 w-4" /></Link></div><div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{popular.map((tool) => <Link key={tool.slug} to="/$slug" params={{ slug: tool.seoSlug }} className="group min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-6 shadow-sm transition hover:-translate-y-1 hover:border-signal hover:shadow-xl hover:shadow-ink/5"><div className={`grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br ${tool.accentClass}`}><tool.icon className="h-5 w-5 text-ink" /></div><h3 className="mt-3 font-display text-lg sm:text-xl"><SiteText source={tool.name}/></h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground"><SiteText source={tool.tagline}/></p><span className="mt-3 inline-flex items-center text-sm font-medium text-signal"><SiteText source={"Open tool"}/> <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" /></span></Link>)}</div></section>
-
-      <section className="bg-[#fbf7ee] px-4 pb-14 sm:px-6 dark:bg-background"><div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">{[{ icon: ShieldCheck, title: "Private by design", text: "Most tools process files on your device. Server-assisted conversions are labelled." }, { icon: Zap, title: "No upload wait for local tools", text: "Local tools avoid server round-trips. Speed depends on your file and device." }, { icon: MonitorSmartphone, title: "Works everywhere", text: "Any modern browser, on any device - no downloads or installs required." }].map((item) => <div key={item.title} className="rounded-2xl border border-stone-200/80 bg-white/85 p-6 shadow-sm dark:border-border dark:bg-card"><item.icon className="h-5 w-5 text-signal" /><h2 className="mt-4 font-display text-xl"><SiteText source={item.title}/></h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground"><SiteText source={item.text}/></p></div>)}</div></section>
+      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10" aria-labelledby="home-more-tools">
+        <h2 id="home-more-tools" className="font-display text-2xl"><SiteText source="More PDF tools" /></h2>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {moreTools.map(tool => (
+            <Link key={tool.slug} to="/$slug" params={{ slug: tool.seoSlug }} className="group min-w-0 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:border-signal hover:shadow-lg sm:p-5">
+              <div className={`grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br ${tool.accentClass}`}><tool.icon aria-hidden="true" className="h-5 w-5 text-ink" /></div>
+              <h3 className="mt-2 font-display text-lg"><SiteText source={tool.name} /></h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground"><SiteText source={tool.tagline} /></p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6" aria-labelledby="home-language-guides"><div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7"><div><h2 id="home-language-guides" className="font-display text-2xl"><SiteText source={"PDF tools in 60+ language options"}/></h2><p className="mt-2 text-sm text-muted-foreground"><SiteText source={"Choose your language for key tool controls and read our guides in Marathi, Hindi, Spanish, Filipino and more. Full translations are still in progress."}/></p></div><Link to="/blog/$slug" params={{slug:"lazypdf-60-plus-languages"}} className="inline-flex shrink-0 items-center font-semibold text-signal underline underline-offset-4"><SiteText source={"Explore language guides"}/> <ArrowRight className="ml-2 h-4 w-4"/></Link></div></section>
 

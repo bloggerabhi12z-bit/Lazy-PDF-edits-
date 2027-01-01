@@ -15,9 +15,8 @@ import { pdfBottomY } from "@/lib/pdf-editor-coordinates";
  *   font embedded).
  * - Rotation handle is enabled for text, images, and vector shapes that are
  *   exported with the same center-based rotation semantics as the editor.
- * - Sticky notes print their note text as a small visible label next to the
- *   pin on export (flat PDFs can't carry a hover-only popup), not a native
- *   hidden Acrobat comment popup.
+ * - Sticky notes retain their full text in a native PDF comment and print
+ *   a preview when the standard font supports it.
  * - Form fields are real AcroForm fields (fillable in any PDF reader) via
  *   pdf-lib. "Required" is stored and shown in the editor, but the PDF
  *   standard's required-field enforcement isn't guaranteed across readers,
@@ -355,7 +354,10 @@ export async function stampElements(
 ): Promise<Blob> {
   if (elements.length === 0) return srcBlob;
 
-  const { PDFDocument, StandardFonts, rgb, degrees, setCharacterSpacing, pushGraphicsState, popGraphicsState } = await import("pdf-lib");
+  const {
+    PDFDocument, PDFHexString, StandardFonts, rgb, degrees, setCharacterSpacing,
+    pushGraphicsState, popGraphicsState, rectangle, clip, endPath,
+  } = await import("pdf-lib");
   const fontkitModule = await import("@pdf-lib/fontkit");
   const fontkit = fontkitModule.default;
   const bytes = await srcBlob.arrayBuffer();
@@ -399,15 +401,26 @@ export async function stampElements(
 
   let form: ReturnType<(typeof doc)["getForm"]> | null = null;
   const getFormLazy = () => (form ??= doc.getForm());
+  const commentPreviewCharacters = new Set(fonts.Helvetica.getCharacterSet());
   let fieldCounter = 0;
 
   for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
     const pageElements = byPage.get(pages[pageIndex].id);
     if (!pageElements?.length) continue;
     const page = doc.getPage(pageIndex);
-    const pageHeight = page.getHeight();
+    // Match the visible box that PDF.js uses for pointer coordinates.
+    const media = page.getMediaBox();
+    const crop = page.getCropBox();
+    const left = Math.max(media.x, crop.x);
+    const bottom = Math.max(media.y, crop.y);
+    const right = Math.min(media.x + media.width, crop.x + crop.width);
+    const top = Math.min(media.y + media.height, crop.y + crop.height);
+    const validCrop = right > left && top > bottom;
+    const originX = validCrop ? left : media.x;
+    const pageHeight = validCrop ? top : media.y + media.height;
 
-    for (const element of pageElements) {
+    for (const localElement of pageElements) {
+      const element = originX === 0 ? localElement : { ...localElement, x: localElement.x + originX };
       const pdfY = pageHeight - element.y - element.height;
       const opacity = Math.max(0, Math.min(1, element.opacity));
       const rotate = ROTATABLE_TYPES.has(element.type) && element.rotation ? degrees(-element.rotation) : undefined;
@@ -504,7 +517,30 @@ export async function stampElements(
         const sticky = element as StickyElement;
         const [r, g, b] = hexToRgb01(sticky.color);
         page.drawRectangle({ x: sticky.x, y: pdfY, width: sticky.width, height: sticky.height, color: rgb(r, g, b), opacity: 0.9, borderColor: rgb(0.6, 0.5, 0), borderWidth: 0.75 });
-        if (sticky.note) page.drawText(sticky.note.slice(0, 500), { x: sticky.x + 3, y: pdfY + sticky.height - 12, size: 8, font: fonts.Helvetica, color: rgb(0.2, 0.17, 0) });
+        if (!sticky.note.trim()) continue;
+
+        const size = Math.min(18, sticky.width, sticky.height);
+        const commentRight = sticky.x + sticky.width;
+        const commentTop = pdfY + sticky.height;
+        const comment = doc.context.obj({
+          Type: "Annot",
+          Subtype: "Text",
+          Name: "Comment",
+          Rect: [commentRight - size, commentTop - size, commentRight, commentTop],
+          Contents: PDFHexString.fromText(sticky.note),
+          C: [r, g, b],
+        });
+        page.node.addAnnot(doc.context.register(comment));
+
+        if (sticky.width > 10 && sticky.height > 12) {
+          const note = sticky.note.slice(0, 500).replace(/\t/g, " ");
+          const preview = [...note].every(character => character === "\r" || character === "\n" || commentPreviewCharacters.has(character.codePointAt(0)!))
+            ? note
+            : "Open PDF comment";
+          page.pushOperators(pushGraphicsState(), rectangle(sticky.x + 3, pdfY + 3, sticky.width - 6, sticky.height - 6), clip(), endPath());
+          page.drawText(preview, { x: sticky.x + 4, y: commentTop - 12, size: 8, lineHeight: 10, maxWidth: sticky.width - 8, font: fonts.Helvetica, color: rgb(0.2, 0.17, 0) });
+          page.pushOperators(popGraphicsState());
+        }
       } else if (element.type === "field-text") {
         const field = element as FieldTextElement;
         const widget = getFormLazy().createTextField(`${field.name || "text"}_${fieldCounter++}`);

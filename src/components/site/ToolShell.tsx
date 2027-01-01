@@ -17,10 +17,10 @@ import { ToolFileDestinationContext } from "@/lib/pending-files";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { legacyNetlifyEnabled } from "@/lib/deployment-features";
 
-function DeferredResultPreview() {
+function DeferredResultPreview({ toolSlug }: { toolSlug: string }) {
   const result = useLastResult();
   if (!result) return null;
-  return <Suspense fallback={<div className="mt-6 rounded-xl border border-border bg-card p-4" role="status"><p className="text-sm"><SiteText source={"Your file is ready. Preparing preview…"}/></p><a className="mt-2 inline-flex min-h-11 items-center font-semibold text-signal underline" href={result.url} download={result.name}><SiteText source={"Download file"}/></a></div>}><ResultPreview /></Suspense>;
+  return <Suspense fallback={<div className="mt-6 rounded-xl border border-border bg-card p-4" role="status"><p className="text-sm"><SiteText source={"Your file is ready. Preparing preview…"}/></p><a className="mt-2 inline-flex min-h-11 items-center font-semibold text-signal underline" href={result.url} download={result.name}><SiteText source={"Download file"}/></a></div>}><ResultPreview toolSlug={toolSlug} /></Suspense>;
 }
 
 export function ToolShell({
@@ -99,7 +99,7 @@ export function ToolShell({
 
         <div onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest("a[download]")) trackToolEvent("tool_download_clicked", tool.slug);
-        }}><DeferredResultPreview /></div>
+        }}><DeferredResultPreview toolSlug={tool.seoSlug} /></div>
 
         <InlineAnalyticsConsent className="mx-auto mt-4 max-w-3xl" />
         <ToolSeoContent tool={tool} seo={seo} />

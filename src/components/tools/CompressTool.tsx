@@ -575,6 +575,7 @@ export function CompressTool({ initialMaxSize }: { initialMaxSize?: string }) {
       });
       downloadBlob(output === file ? file.slice(0, file.size, "application/pdf") : output, name, "application/pdf", {
         sizeLimit: targetBytes || undefined,
+        offerPdfActions: true,
       });
       trackToolEvent("tool_completed", "compress");
       trackToolEvent("compression_completed", "compress", {
