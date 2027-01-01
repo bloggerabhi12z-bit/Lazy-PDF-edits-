@@ -668,6 +668,16 @@ test("scanned PDF exports editable Word text and Excel cells from the same scree
   expect(second).toContain("Already selectable");
 });
 
+test("OCR can be retried when its engine download fails", async ({ page }) => {
+  await page.context().route(/\/tesseract\.js-core@/, route => route.abort());
+  await openTool(page, "ocr-images");
+  await page.locator('input[type="file"]').setInputFiles("public/samples/practice-application-photo.jpg");
+  const read = page.getByRole("button", { name: "Read image text", exact: true });
+  await read.click();
+  await expect(page.getByText("Could not load OCR. Check your connection and try again.")).toBeVisible({ timeout: 20_000 });
+  await expect(read).toBeEnabled();
+});
+
 test("image extraction returns embedded pixel dimensions not full page",async({page})=>{
   await openTool(page,"extract-images-from-pdf");
   const png=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=32;c.height=24;const ctx=c.getContext("2d")!;ctx.fillStyle="red";ctx.fillRect(0,0,32,24);return c.toDataURL("image/png").split(",")[1];});

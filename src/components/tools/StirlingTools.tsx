@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { canvasToBlob, extractPdfText, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 import { createMarkdownPdf } from "@/lib/text-pdf";
 import { downloadBlob, formatBytes } from "@/lib/download";
+import { createOcrWorker } from "@/lib/pdf-ocr";
 import { toast } from "sonner";
 
 function PdfAction({ file, setFile, busy, run, children }: { file: File | null; setFile: (file: File | null) => void; busy: boolean; run: () => void; children: React.ReactNode }) {
@@ -148,10 +149,9 @@ export function OcrImagesTool() {
   async function run() {
     if (!files.length) return;
     setBusy(true);
-    let worker: Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>> | undefined;
+    let worker: Awaited<ReturnType<typeof createOcrWorker>> | undefined;
     try {
-      const {createWorker}=await import("tesseract.js");
-      worker = await createWorker("eng");
+      worker = await createOcrWorker(["eng"]);
       const output: string[] = [];
       for (const file of files) {
         const result = await worker.recognize(file);
