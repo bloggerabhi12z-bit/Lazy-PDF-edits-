@@ -8,7 +8,7 @@ const BASE_URL = "https://www.lazypdf.in";
 // Dates of substantive tool updates, not build timestamps. Update only when
 // the page content or functionality actually changes.
 const TOOL_LASTMOD: Record<string, string> = {
-  "jpg-to-pdf": "2026-12-30",
+  "jpg-to-pdf": "2027-01-02",
   "png-to-pdf": "2026-11-29",
   "pdf-to-word": "2026-12-30",
   "pdf-to-excel": "2026-12-30",
@@ -16,7 +16,7 @@ const TOOL_LASTMOD: Record<string, string> = {
   "pdf-to-png": "2026-12-01",
   "word-to-pdf": "2026-12-01",
   "excel-to-pdf": "2026-12-13",
-  "compress-pdf": "2026-12-30",
+  "compress-pdf": "2027-01-02",
   "rotate-pdf": "2026-12-24",
   "flatten-pdf": "2026-12-24",
   "edit-pdf-metadata": "2026-12-16",
