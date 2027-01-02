@@ -1,5 +1,5 @@
 import { Document, ImageRun, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType } from "docx";
-import { readPdfLayout, tableGroups, type LayoutPage } from "./pdf-layout";
+import { readPdfLayout, wordReadingGroups, type LayoutPage } from "./pdf-layout";
 import { canvasToBlob, extractPdfText as extractPdfTextFromRender, loadPdf, renderPdfPageToCanvas } from "@/lib/pdf-render";
 
 /**
@@ -113,7 +113,7 @@ export async function convertPdfToEditableWord(file: File, layout?: LayoutPage[]
     const margin=36;
     const run=(text:string,size:number)=>new TextRun({text,size:Math.max(12,Math.min(96,Math.round(size*2)))});
     let previousY=0;
-    for(const group of tableGroups(page.rows)){
+    for(const group of wordReadingGroups(page)){
       if(group.table){
         const first=group.rows[0];
         const available=Math.max(120,page.width-2*margin);

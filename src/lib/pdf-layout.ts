@@ -64,18 +64,16 @@ export async function readPdfLayout(file: File, scan?: ScanOptions): Promise<Lay
       }).filter(item => Number.isFinite(item.x) && Number.isFinite(item.y));
       if (scan && !items.length) {
         scan.onScan?.(n, pdf.numPages);
+        const ocr = await import("./pdf-ocr");
         if (!worker) {
-          const ocr = await import("./pdf-ocr");
           worker = await ocr.createPdfOcrWorker(scan.language, scan.includeEnglish);
         }
         scan.signal?.throwIfAborted();
         const canvas = await renderPdfPageToCanvas(pdf, n, 3);
         try {
-          await worker.setParameters({ user_defined_dpi: String(Math.max(70, Math.round(canvas.width / vp.width * 72))) });
-          const { data: recognized } = await worker.recognize(canvas, {}, { blocks: true });
-          scan.signal?.throwIfAborted();
-          const xScale = vp.width / canvas.width;
-          const yScale = vp.height / canvas.height;
+          const { data: recognized, width, height } = await ocr.recognizeOfficeScan(worker, canvas, vp.width, scan.signal);
+          const xScale = vp.width / width;
+          const yScale = vp.height / height;
           const words: PositionedText[] = [];
           for (const block of recognized.blocks ?? []) for (const paragraph of block.paragraphs) {
             for (const line of paragraph.lines) for (const word of line.words) {
@@ -191,7 +189,18 @@ export function tableGroups(rows: LayoutRow[]): { rows: LayoutRow[]; table: bool
       const maxGap = Math.max(32, first.cells[0].size * 3);
       for (let next = index + 1; next < rows.length && rows[next].y - rows[next - 1].y < maxGap; next++) {
         const candidate = rows[next];
-        if (group.length === 1 && candidate.cells.length !== first.cells.length) break;
+        if (group.length === 1 && candidate.cells.length < first.cells.length) {
+          // A row with omitted values can appear directly below the header.
+          // Confirm the column positions with a complete row in the same table.
+          let complete = next;
+          while (complete < rows.length && rows[complete].cells.length >= 2 &&
+            rows[complete].cells.length < first.cells.length &&
+            rows[complete].y - rows[complete - 1].y < maxGap) complete++;
+          const reference = rows[complete];
+          if (!reference || reference.cells.length !== first.cells.length ||
+            reference.y - rows[complete - 1].y >= maxGap || !alignTableRow(reference, first.cells, first.cells)) break;
+          lastFull = reference.cells;
+        }
         const aligned = alignTableRow(candidate, first.cells, lastFull);
         if (!aligned) break;
         group.push(aligned);
@@ -202,4 +211,73 @@ export function tableGroups(rows: LayoutRow[]): { rows: LayoutRow[]; table: bool
     index += group.length;
   }
   return groups;
+}
+
+function findRightColumn(page: LayoutPage) {
+  const starts = page.rows.flatMap(row => row.cells)
+    .filter(cell => cell.x >= page.width * 0.3 && cell.x <= page.width * 0.76 && !isNumericText(cell.text))
+    .map(cell => cell.x)
+    .sort((a, b) => a - b);
+  let rightStart: number | undefined;
+  let mostMatches = 2;
+  for (let index = 0; index < starts.length;) {
+    const start = starts[index];
+    let end = index + 1;
+    while (end < starts.length && starts[end] - start <= 6) end++;
+    if (end - index > mostMatches) {
+      rightStart = start;
+      mostMatches = end - index;
+    }
+    index = end;
+  }
+  return rightStart;
+}
+
+export function wordReadingGroups(page: LayoutPage): ReturnType<typeof tableGroups> {
+  const rightStart = findRightColumn(page);
+  if (rightStart === undefined) return tableGroups(page.rows);
+  const boundary = rightStart - 6;
+  const sections: LayoutRow[][] = [];
+  let uninterrupted: LayoutRow[] = [];
+  let block: LayoutRow[] = [];
+  function flush() {
+    if (!block.length) return;
+    const left: LayoutRow[] = [];
+    const right: LayoutRow[] = [];
+    const leftOnly: number[] = [];
+    const rightOnly: number[] = [];
+    for (const row of block) {
+      const leftCells = row.cells.filter(cell => cell.x < boundary);
+      const rightCells = row.cells.filter(cell => cell.x >= boundary);
+      if (leftCells.length) left.push({ y: row.y, cells: leftCells });
+      if (rightCells.length) right.push({ y: row.y, cells: rightCells });
+      if (leftCells.length && !rightCells.length) leftOnly.push(row.y);
+      if (rightCells.length && !leftCells.length) rightOnly.push(row.y);
+    }
+    // Staggered text lines across both sides distinguish separate text columns
+    // from most tables. Keep the existing row order when the evidence is mixed.
+    const hasIndependentLines = (baselines: number[], opposite: LayoutRow[]) =>
+      opposite.length >= 3 && baselines.filter(y => y >= opposite[0].y && y <= opposite.at(-1)!.y).length >= 2;
+    const hasTableValues = block.some(row => row.cells.some(cell => isNumericText(cell.text)));
+    const hasRightToLeftText = block.some(row => row.cells.some(cell => /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(cell.text)));
+    if (!hasTableValues && !hasRightToLeftText &&
+      hasIndependentLines(leftOnly, right) && hasIndependentLines(rightOnly, left)) {
+      if (uninterrupted.length) sections.push(uninterrupted);
+      sections.push(left, right);
+      uninterrupted = [];
+    } else {
+      uninterrupted.push(...block);
+    }
+    block = [];
+  }
+  for (const row of page.rows) {
+    const previous = block.at(-1);
+    const crossesGutter = row.cells.some(cell => cell.x < boundary && cell.end > rightStart - 14);
+    if ((previous && row.y - previous.y > 48) || crossesGutter) flush();
+    if (crossesGutter) uninterrupted.push(row);
+    else block.push(row);
+  }
+  flush();
+  if (uninterrupted.length) sections.push(uninterrupted);
+  return sections.flatMap(tableGroups);
 }

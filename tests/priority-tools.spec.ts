@@ -686,25 +686,50 @@ test("invoice exports align numeric values with headers and keep the total insid
   ]);
 });
 
-test("scanned PDF exports editable Word text and Excel cells from the same screen", async ({ page }) => {
+test("clean and faint scans export editable Word text and Excel cells", async ({ page }) => {
   await openTool(page, "pdf-to-word");
-  const png = await page.evaluate(() => {
+  const scans = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 1120;
     canvas.height = 840;
     const ctx = canvas.getContext("2d")!;
+    const rows = [["Item", "Qty", "Price"], ["Notebook", "2", "12.50"], ["Pencil", "3", "45.00"]];
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "black";
     ctx.font = "34px sans-serif";
-    [["Item", "Qty", "Price"], ["Notebook", "2", "12.50"], ["Pencil", "3", "45.00"]]
-      .forEach((row, i) => row.forEach((value, j) => ctx.fillText(value, [80, 490, 880][j], 165 + i * 52)));
-    return canvas.toDataURL("image/png").split(",")[1];
+    rows.forEach((row, i) => row.forEach((value, j) => ctx.fillText(value, [80, 490, 880][j], 165 + i * 52)));
+    const clear = canvas.toDataURL("image/png").split(",")[1];
+
+    ctx.fillStyle = "#f2f2f2";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "36px sans-serif";
+    ctx.globalAlpha = 24 / 242;
+    ctx.fillStyle = "black";
+    [...rows, ["Total", "", "57.50"]].forEach((row, i) => {
+      row.forEach((value, j) => ctx.fillText(value, [112, 450, 730][j], 170 + i * 58));
+    });
+    ctx.globalAlpha = 1;
+    // Simulate uneven lighting and scanner streaks before JPEG compression.
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const shade = Math.floor((canvas.width - x) * 18 / canvas.width + Math.sin(y / 31) * 6 + (x * 29) % 11 - 5);
+        const i = (y * canvas.width + x) * 4;
+        pixels.data[i] -= shade;
+        pixels.data[i + 1] -= shade;
+        pixels.data[i + 2] -= shade;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return { clear, faint: canvas.toDataURL("image/jpeg", 0.89).split(",")[1] };
   });
   const pdf = await PDFDocument.create();
-  const image = await pdf.embedPng(Buffer.from(png, "base64"));
+  const image = await pdf.embedPng(Buffer.from(scans.clear, "base64"));
   pdf.addPage([560, 420]).drawImage(image, { x: 0, y: 0, width: 560, height: 420 });
   pdf.addPage([560, 420]).drawText("Already selectable", { x: 40, y: 360 });
+  const faint = await pdf.embedJpg(Buffer.from(scans.faint, "base64"));
+  pdf.addPage([560, 420]).drawImage(faint, { x: 0, y: 0, width: 560, height: 420 });
   const mixed = Buffer.from(await pdf.save());
 
   await selectPdf(page, mixed);
@@ -715,6 +740,7 @@ test("scanned PDF exports editable Word text and Excel cells from the same scree
   const document = await word.file("word/document.xml")!.async("string");
   expect(document).toContain("Notebook");
   expect(document).toContain("Already selectable");
+  expect(document).toContain("57.50");
 
   await openTool(page, "pdf-to-excel");
   await selectPdf(page, mixed);
@@ -722,10 +748,97 @@ test("scanned PDF exports editable Word text and Excel cells from the same scree
   const excel = await JSZip.loadAsync(await output(page));
   const first = await excel.file("xl/worksheets/sheet1.xml")!.async("string");
   const second = await excel.file("xl/worksheets/sheet2.xml")!.async("string");
+  const third = await excel.file("xl/worksheets/sheet3.xml")!.async("string");
   expect(first).toContain("Notebook");
   expect(first).toContain('<c r="B2"><v>2</v></c>');
   expect(first).toContain('<c r="C2"><v>12.50</v></c>');
   expect(second).toContain("Already selectable");
+  expect(third).toContain('<c r="B2"><v>2</v></c>');
+  expect(third).toContain('<c r="C2"><v>12.50</v></c>');
+  expect(third).toContain('<c r="C4"><v>57.50</v></c>');
+});
+
+test("editable Word reads the columns of a résumé in order", async ({ page }) => {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const source = pdf.addPage([595, 842]);
+  source.drawText("Morgan Lane | Engineering and operations portfolio for document quality", {
+    x: 48, y: 790, size: 14, font: bold,
+  });
+  const sidebar = ["Skills", "SQL and Python", "Pipeline monitoring", "Data validation"];
+  const main = ["Experience", "Maintained reporting workflows", "Reconciled monthly records", "Prepared documentation"];
+  sidebar.forEach((line, index) => source.drawText(line, {
+    x: 48, y: 742 - index * 27, font: index ? font : bold, size: 11,
+  }));
+  main.forEach((line, index) => source.drawText(line, {
+    x: 231, y: 742 - index * 29 - (index ? 12 : 0), font: index ? font : bold, size: 11,
+  }));
+  source.drawText("Portfolio references and further details are available by arrangement.", { x: 48, y: 592, size: 12, font });
+
+  await openTool(page, "pdf-to-word");
+  await selectPdf(page, Buffer.from(await pdf.save()));
+  await page.locator('input[name="word-mode"][value="editable"]').check();
+  await page.getByRole("button", { name: "Export to Word", exact: true }).click();
+  const word = await JSZip.loadAsync(await output(page));
+  const xml = await word.file("word/document.xml")!.async("string");
+  const paragraphs = await page.evaluate(sourceXml => {
+    const document = new DOMParser().parseFromString(sourceXml, "application/xml");
+    return Array.from(document.getElementsByTagName("w:p"), paragraph => paragraph.textContent?.trim()).filter(Boolean);
+  }, xml);
+  expect(paragraphs).toEqual([
+    "Morgan Lane | Engineering and operations portfolio for document quality",
+    ...sidebar,
+    ...main,
+    "Portfolio references and further details are available by arrangement.",
+  ]);
+});
+
+test("multi-page table exports keep a blank quantity in the first data row", async ({ page }) => {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const locations = [48, 139, 385, 520];
+  const header = ["ID", "Item", "Quantity", "Amount"];
+  const rows = [
+    [["0042", "Storage box", "3", "18.50"], ["0043", "Folders", "2", "9.00"]],
+    [["0044", "Shipping", "", "5.25"], ["0045", "Labels", "1", "4.75"], ["", "Total", "", "37.50"]],
+  ];
+  for (const values of rows) {
+    const pdfPage = pdf.addPage([595, 842]);
+    [header, ...values].forEach((row, i) => row.forEach((value, j) => {
+      if (!value) return;
+      const cellFont = i === 0 ? bold : font;
+      const offset = i > 0 && j >= 2 ? 25 - cellFont.widthOfTextAtSize(value, 11) : 0;
+      pdfPage.drawText(value, { x: locations[j] + offset, y: 762 - i * 24, font: cellFont, size: 11 });
+    }));
+  }
+  const bytes = Buffer.from(await pdf.save());
+  await openTool(page, "pdf-to-excel");
+  await selectPdf(page, bytes);
+  await expect(page.getByRole("row").filter({ hasText: "Shipping" }).getByRole("cell"))
+    .toHaveText(["0044", "Shipping", "", "5.25"], { timeout: 10000 });
+  await page.getByRole("button", { name: "Export to Excel", exact: true }).click();
+  const workbook = await JSZip.loadAsync(await output(page));
+  const first = await workbook.file("xl/worksheets/sheet1.xml")!.async("string");
+  const second = await workbook.file("xl/worksheets/sheet2.xml")!.async("string");
+  expect(first).toContain('<c r="D2"><v>18.50</v></c>');
+  expect(second).not.toContain('r="C2"');
+  expect(second).toContain('<c r="D2"><v>5.25</v></c>');
+  expect(second).toContain('<c r="D4"><v>37.50</v></c>');
+  await openTool(page, "pdf-to-word");
+  await selectPdf(page, bytes);
+  await page.locator('input[name="word-mode"][value="editable"]').check();
+  await page.getByRole("button", { name: "Export to Word", exact: true }).click();
+  const word = await JSZip.loadAsync(await output(page));
+  const xml = await word.file("word/document.xml")!.async("string");
+  const secondTable = await page.evaluate(sourceXml => {
+    const document = new DOMParser().parseFromString(sourceXml, "application/xml");
+    const table = document.getElementsByTagName("w:tbl")[1];
+    return Array.from(table?.getElementsByTagName("w:tr") ?? [], row =>
+      Array.from(row.getElementsByTagName("w:tc"), cell => cell.textContent ?? ""));
+  }, xml);
+  expect(secondTable).toEqual([header, ...rows[1]]);
 });
 
 test("OCR can be retried when its engine download fails", async ({ page }) => {
