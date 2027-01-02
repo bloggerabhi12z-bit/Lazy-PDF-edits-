@@ -634,6 +634,58 @@ test("PDF to Word creates editable tables",async({page})=>{
   expect(xml).toContain("<w:tbl>");expect(xml).toContain("Pen");expect(xml).toContain("Book");
 });
 
+test("invoice exports align numeric values with headers and keep the total inside the table", async ({ page }) => {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const source = pdf.addPage([595, 842]);
+  source.drawText("Sample invoice", { x: 52, y: 763, size: 22, font: bold });
+  const columns = [52, 148, 399, 540];
+  [
+    ["SKU", "Product", "Quantity", "Amount"],
+    ["0012", "Drawing pads", "2", "120.50"],
+    ["0013", "Credit", "1", "-20.00"],
+    ["", "Total", "", "100.50"],
+  ].forEach((row, rowIndex) => row.forEach((value, columnIndex) => {
+    if (!value) return;
+    const cellFont = rowIndex === 0 ? bold : font;
+    const rightAligned = rowIndex > 0 && columnIndex >= 2;
+    const x = columns[columnIndex] + (rightAligned ? 24 - cellFont.widthOfTextAtSize(value, 11) : 0);
+    source.drawText(value, { x, y: 699 - rowIndex * 24, size: 11, font: cellFont });
+  }));
+  const bytes = Buffer.from(await pdf.save());
+
+  await openTool(page, "pdf-to-excel");
+  await selectPdf(page, bytes);
+  await expect(page.getByRole("row").filter({ hasText: "Drawing pads" }).getByRole("cell"))
+    .toHaveText(["0012", "Drawing pads", "2", "120.50"]);
+  await page.getByRole("button", { name: "Export to Excel", exact: true }).click();
+  const workbook = await JSZip.loadAsync(await output(page));
+  const worksheet = await workbook.file("xl/worksheets/sheet1.xml")!.async("string");
+  expect(worksheet).toContain('<c r="A3" t="inlineStr"><is><t xml:space="preserve">0012</t>');
+  expect(worksheet).toContain('<c r="C3"><v>2</v></c><c r="D3"><v>120.50</v></c>');
+  expect(worksheet).toContain('<c r="D5"><v>100.50</v></c>');
+
+  await openTool(page, "pdf-to-word");
+  await selectPdf(page, bytes);
+  await page.locator('input[name="word-mode"][value="editable"]').check();
+  await page.getByRole("button", { name: "Export to Word", exact: true }).click();
+  const word = await JSZip.loadAsync(await output(page));
+  const documentXml = await word.file("word/document.xml")!.async("string");
+  const rows = await page.evaluate(xml => {
+    const document = new DOMParser().parseFromString(xml, "application/xml");
+    const table = document.getElementsByTagName("w:tbl")[0];
+    return Array.from(table?.getElementsByTagName("w:tr") ?? [], row =>
+      Array.from(row.getElementsByTagName("w:tc"), cell => cell.textContent ?? ""));
+  }, documentXml);
+  expect(rows).toEqual([
+    ["SKU", "Product", "Quantity", "Amount"],
+    ["0012", "Drawing pads", "2", "120.50"],
+    ["0013", "Credit", "1", "-20.00"],
+    ["", "Total", "", "100.50"],
+  ]);
+});
+
 test("scanned PDF exports editable Word text and Excel cells from the same screen", async ({ page }) => {
   await openTool(page, "pdf-to-word");
   const png = await page.evaluate(() => {

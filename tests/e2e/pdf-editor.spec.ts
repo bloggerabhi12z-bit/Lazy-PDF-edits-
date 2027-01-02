@@ -391,3 +391,63 @@ test('drawings resize proportionally and undo restores their original bounds', a
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect.poll(async () => Math.abs(((await object.boundingBox())?.width ?? 0) - before.width)).toBeLessThan(2);
 });
+
+test.describe('touch signature', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+
+  test('inserts on the first tap after drawing and saves the moved and resized signature', async ({ page, browserName }, testInfo) => {
+    test.skip(browserName !== 'chromium', 'Dispatches touchscreen gestures through Chromium.');
+    const fixture = await writeFixture(testInfo.outputPath('touch-signature'));
+    await openEditor(page, fixture.sourcePdf);
+    const client = await page.context().newCDPSession(page);
+    async function touch(points: { x: number; y: number }[]) {
+      for (const [index, point] of points.entries()) {
+        await client.send('Input.dispatchTouchEvent', {
+          type: index === 0 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ ...point, id: 1 }],
+        });
+      }
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+
+    await page.getByRole('button', { name: 'Signature', exact: true }).tap();
+    const canvas = page.locator('canvas.cursor-crosshair');
+    await expect(canvas).toBeVisible();
+    const pad = await canvas.boundingBox();
+    if (!pad) throw new Error('Signature pad unavailable');
+    await touch([
+      { x: pad.x + 26, y: pad.y + 108 },
+      { x: pad.x + 45, y: pad.y + 57 },
+      { x: pad.x + 67, y: pad.y + 116 },
+      { x: pad.x + 91, y: pad.y + 92 },
+      { x: pad.x + 123, y: pad.y + 97 },
+    ]);
+    await page.getByRole('button', { name: 'Insert signature', exact: true }).tap();
+    const signature = page.locator('[data-element-id^="sig-"]');
+    await expect(signature).toBeVisible();
+    const before = await signature.boundingBox();
+    if (!before) throw new Error('Inserted signature unavailable');
+    await touch(Array.from({ length: 9 }, (_, step) => ({
+      x: before.x + before.width / 2 + step * 5,
+      y: before.y + before.height / 2 + step * 4,
+    })));
+    await expect.poll(async () => (await signature.boundingBox())?.x ?? 0).toBeGreaterThan(before.x + 30);
+    const handle = await signature.getByRole('button', { name: 'Resize se', exact: true }).boundingBox();
+    if (!handle) throw new Error('Signature resize handle unavailable');
+    await touch(Array.from({ length: 9 }, (_, step) => ({
+      x: handle.x + handle.width / 2 + step * 3,
+      y: handle.y + handle.height / 2 + step * 2,
+    })));
+    await expect.poll(async () => (await signature.boundingBox())?.width ?? 0).toBeGreaterThan(before.width + 14);
+
+    await page.getByRole('button', { name: 'Save changes', exact: true }).tap();
+    await expect(page.getByRole('heading', { name: 'PDF saved', exact: true })).toBeVisible();
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PDF', exact: true }).tap();
+    const download = await downloading;
+    const exported = await PDFDocument.load(await fs.readFile(await download.path()));
+    expect(exported.getPageCount()).toBe(1);
+    const images = exported.getPage(0).node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
+    expect(images?.entries().length).toBeGreaterThan(0);
+  });
+});

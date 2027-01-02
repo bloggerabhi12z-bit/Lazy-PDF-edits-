@@ -107,33 +107,99 @@ export async function readPdfLayout(file: File, scan?: ScanOptions): Promise<Lay
     await pdf.destroy();
   }
 }
-// Column anchors cluster left-aligned entries. Right-aligned numbers can
-// match a recurring right edge. Unmatched entries get their own column.
-export function inferGrid(rows:LayoutRow[]):Grid{
-  const anchors:{x:number;end:number;count:number}[]=[];
-  function find(c:LayoutCell){return anchors.find(a=>Math.abs(a.x-c.x)<=5||(/^[+-]?[\d,.()%₹$€£\s]+$/.test(c.text)&&Math.abs(a.end-c.end)<=4));}
-  for(const row of rows)for(const c of row.cells){
-    const a=find(c);
-    if(a)a.count++;
-    else anchors.push({x:c.x,end:c.end,count:1});
-  }
-  anchors.sort((a,b)=>a.x-b.x);
-  if(anchors.length>256)throw new Error("Too many inferred columns. Split the PDF into simpler sections first.");
-  return {columns:anchors.map(a=>a.x),rows:rows.map(row=>{
-    const cells=anchors.map(()=>"");
-    for(const c of row.cells){const a=find(c);const i=a?anchors.indexOf(a):0;cells[i]+=(cells[i]?" ":"")+c.text;}
-    return cells;
-  })};
+function isNumericText(text: string) {
+  return /\d/.test(text) && /^[+-]?[\d,.()%₹$€£\s]+$/.test(text);
 }
-// Only group consecutive rows with comparable column locations; don't
-// turn every paragraph or multi-column page into a table automatically.
-export function tableGroups(rows:LayoutRow[]):{rows:LayoutRow[];table:boolean}[]{
-  const groups:{rows:LayoutRow[];table:boolean}[]=[];
-  for(let i=0;i<rows.length;){
-    const first=rows[i];let j=i+1;
-    if(first.cells.length>=2)while(j<rows.length&&rows[j].cells.length===first.cells.length&&rows[j].cells.every((c,k)=>Math.abs(c.x-first.cells[k].x)<=8||Math.abs(c.end-first.cells[k].end)<=5)&&rows[j].y-rows[j-1].y<Math.max(32,first.cells[0].size*3))j++;
-    const table=j-i>=2;
-    groups.push({rows:rows.slice(i,table?j:i+1),table});i=table?j:i+1;
+
+export function inferGrid(rows: LayoutRow[]): Grid {
+  const anchors: LayoutCell[] = [];
+  const alignedRows = tableGroups(rows).flatMap(group => group.rows);
+  function findColumn(cell: LayoutCell) {
+    const leftMatch = anchors.findIndex(anchor => Math.abs(anchor.x - cell.x) <= 5);
+    if (leftMatch >= 0 || !isNumericText(cell.text)) return leftMatch;
+    return anchors.findIndex(anchor => Math.abs(anchor.end - cell.end) <= 4);
+  }
+  for (const row of alignedRows) {
+    for (const cell of row.cells) {
+      if (cell.text && findColumn(cell) < 0) anchors.push(cell);
+    }
+  }
+  anchors.sort((a, b) => a.x - b.x);
+  if (anchors.length > 256) throw new Error("Too many inferred columns. Split the PDF into simpler sections first.");
+  return {
+    columns: anchors.map(anchor => anchor.x),
+    rows: alignedRows.map(row => {
+      const cells = anchors.map(() => "");
+      for (const cell of row.cells) {
+        if (!cell.text) continue;
+        const column = findColumn(cell);
+        cells[column] = cells[column] ? cells[column] + " " + cell.text : cell.text;
+      }
+      return cells;
+    }),
+  };
+}
+
+function columnDistance(first: LayoutCell, next: LayoutCell) {
+  const left = Math.abs(first.x - next.x) / 8;
+  const right = Math.abs(first.end - next.end) / 5;
+  return Math.min(left, right);
+}
+
+function alignTableRow(row: LayoutRow, heading: LayoutCell[], lastFull: LayoutCell[]): LayoutRow | undefined {
+  const { cells } = row;
+  if (cells.length < 2 || cells.length > heading.length) return undefined;
+  const aligned = heading.map(cell => ({ ...cell, text: "" }));
+  if (cells.length === heading.length) {
+    let matched = 0;
+    for (const [index, cell] of cells.entries()) {
+      const column = heading[index];
+      const distance = Math.min(columnDistance(column, cell), columnDistance(lastFull[index], cell));
+      if (distance <= 1) matched++;
+      else if (!isNumericText(cell.text) || Math.abs(cell.x - column.x) > Math.min(28, column.size * 2.5)) return undefined;
+      aligned[index] = { ...cell, x: column.x, end: column.end };
+    }
+    // A right-aligned value can have a small offset from its header.
+    // Require matching edges in at least half of the row to identify the table.
+    return matched * 2 >= cells.length ? { y: row.y, cells: aligned } : undefined;
+  }
+
+  let nextColumn = 0;
+  for (const cell of cells) {
+    let best = -1;
+    let bestDistance = Infinity;
+    for (let index = nextColumn; index < heading.length; index++) {
+      const distance = Math.min(columnDistance(heading[index], cell), columnDistance(lastFull[index], cell));
+      if (distance > 1 || distance >= bestDistance) continue;
+      best = index;
+      bestDistance = distance;
+    }
+    if (best < 0) return undefined;
+    aligned[best] = { ...cell, x: heading[best].x, end: heading[best].end };
+    nextColumn = best + 1;
+  }
+  return { y: row.y, cells: aligned };
+}
+
+export function tableGroups(rows: LayoutRow[]): { rows: LayoutRow[]; table: boolean }[] {
+  const groups: { rows: LayoutRow[]; table: boolean }[] = [];
+  for (let index = 0; index < rows.length;) {
+    const first = rows[index];
+    const group = [first];
+    if (first.cells.length >= 2) {
+      let lastFull = first.cells;
+      const maxGap = Math.max(32, first.cells[0].size * 3);
+      for (let next = index + 1; next < rows.length && rows[next].y - rows[next - 1].y < maxGap; next++) {
+        const candidate = rows[next];
+        if (group.length === 1 && candidate.cells.length !== first.cells.length) break;
+        const aligned = alignTableRow(candidate, first.cells, lastFull);
+        if (!aligned) break;
+        group.push(aligned);
+        if (candidate.cells.length === first.cells.length) lastFull = candidate.cells;
+      }
+    }
+    groups.push({ rows: group, table: group.length > 1 });
+    index += group.length;
   }
   return groups;
 }

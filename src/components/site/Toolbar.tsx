@@ -41,6 +41,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEditorTouchAction } from "@/hooks/use-editor-touch-action";
 import {
   FONT_OPTIONS,
   ROTATABLE_TYPES,
@@ -398,6 +399,7 @@ function ColorButton({
 }
 
 export function Toolbar(props: Props) {
+  const saveAction = useEditorTouchAction(props.onApply);
   const [moreOpen, setMoreOpen] =
     useState(false);
 
@@ -630,12 +632,12 @@ export function Toolbar(props: Props) {
 
           <button
             type="button"
-            onClick={props.onApply}
+            {...saveAction}
             disabled={
               props.processing ||
               props.busy
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-3.5 text-xs font-semibold text-white shadow-[0_8px_24px_-12px_rgba(220,38,38,0.95)] transition-colors hover:bg-red-700 disabled:pointer-events-none disabled:opacity-60"
+            className="inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-xl bg-red-600 px-3.5 text-xs font-semibold text-white shadow-[0_8px_24px_-12px_rgba(220,38,38,0.95)] transition-colors hover:bg-red-700 disabled:pointer-events-none disabled:opacity-60"
           >
             {props.processing ? (
               <Loader2 className="h-4 w-4 animate-spin" />

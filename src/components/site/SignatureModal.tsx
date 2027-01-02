@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useEditorTouchAction } from "@/hooks/use-editor-touch-action";
 import { cn } from "@/lib/utils";
 import type { SavedSignature } from "@/lib/pdf-annotations";
 
@@ -52,6 +53,7 @@ const CANVAS_HEIGHT = 420;
 export function SignatureModal(
   props: Props,
 ) {
+  const insertAction = useEditorTouchAction(() => { void handleInsert(); });
   const [
     tab,
     setTab,
@@ -1438,10 +1440,8 @@ export function SignatureModal(
             "saved" && (
             <Button
               type="button"
-              onClick={
-                handleInsert
-              }
-              className="rounded-xl bg-red-600 px-5 font-semibold text-white hover:bg-red-700"
+              {...insertAction}
+              className="min-h-11 touch-manipulation rounded-xl bg-red-600 px-5 font-semibold text-white hover:bg-red-700"
             >
               <Check className="mr-2 h-4 w-4" />
               Insert signature
