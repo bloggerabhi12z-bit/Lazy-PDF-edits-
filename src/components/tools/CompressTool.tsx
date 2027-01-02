@@ -407,6 +407,8 @@ export function CompressTool({ initialMaxSize }: { initialMaxSize?: string }) {
   const targetBytes = readTargetBytes(target, unit);
   const hasLimit = targetBytes !== null && targetBytes > 0;
   const alreadyFits = file !== null && hasLimit && file.size <= targetBytes;
+  const initialPreset = parseCompressionSize(initialMaxSize);
+  const initialTargetBytes = initialPreset && readTargetBytes(initialPreset.target, initialPreset.unit);
 
   useEffect(() => {
     if (!file) return;
@@ -432,8 +434,7 @@ export function CompressTool({ initialMaxSize }: { initialMaxSize?: string }) {
     if (next && (next.size === 0 || next.size > MAX_COMPRESSION_FILE_SIZE)) { toast.error("Select a non-empty PDF up to 50 MB."); return; }
     setInspection(null);
     setFile(next);
-    const preset = parseCompressionSize(initialMaxSize);
-    setLimit(preset?.target ?? "", preset?.unit ?? "KB");
+    setLimit(initialPreset?.target ?? "", initialPreset?.unit ?? "KB");
     setRaster(false);
     setMode("balanced");
   }
@@ -600,6 +601,7 @@ export function CompressTool({ initialMaxSize }: { initialMaxSize?: string }) {
         <div className="px-1">
           <h2 id="pdf-upload-check" className="font-display text-xl"><SiteText source="PDF upload check" /></h2>
           <p className="mt-1 text-sm text-muted-foreground"><SiteText source="Check a PDF’s exact size, page count and selectable text before you submit it." /></p>
+          {!!initialTargetBytes && <p className="mt-2 text-sm font-medium"><SiteText source="Selected upload limit" /> · <ExactSize bytes={initialTargetBytes} /></p>}
         </div>
         <DropZone onFiles={files => select(files[0] ?? null)} accept={{ "application/pdf": [".pdf"] }}
           multiple={false} maxSize={MAX_COMPRESSION_FILE_SIZE} hint={t("Select a PDF up to 50 MB.")} />

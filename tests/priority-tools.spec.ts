@@ -88,8 +88,12 @@ test("homepage search understands tasks and applies a compression limit", async 
 
 test("JPG to PDF carries the generated PDF and selected limit into compression", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openTool(page, "jpg-to-pdf");
-  await expect(page).toHaveTitle("Free JPG to PDF Converter – Combine Photos | LazyPDF");
+  await page.goto(new URL("/blog/how-to-convert-jpg-images-to-pdf", base).href);
+  await page.getByRole("link", { name: "100 KB upload limit selected" }).click();
+  await expect(page).toHaveURL(/\/jpg-to-pdf\?maxSize=100000bytes$/);
+  await expect(page).toHaveTitle("JPG to PDF Converter – Combine Photos Online | LazyPDF");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://www.lazypdf.in/jpg-to-pdf");
+  await expect(page.getByText(/Selected upload limit.*100,000 bytes/)).toBeVisible();
   await page.locator("input[type=file]").first().setInputFiles([
     "public/samples/practice-application-photo.jpg",
     "public/samples/practice-expense-photo.jpg",
@@ -102,6 +106,10 @@ test("JPG to PDF carries the generated PDF and selected limit into compression",
   await expect(limit.locator("option")).toHaveText([
     "Set in Compress PDF", "100 KB (100,000 bytes)", "200 KB (200,000 bytes)", "Under 1 MB (993,280 bytes)",
   ]);
+  await expect(limit).toHaveValue("100000bytes");
+  await expect(page.getByText("PDF exceeds the selected size limit.", { exact: true })).toBeVisible();
+  await limit.selectOption("200000bytes");
+  await expect(page.getByText("PDF meets the selected size limit.", { exact: true })).toBeVisible();
   await limit.selectOption("100000bytes");
   await page.getByRole("button", { name: "Open in Compress PDF" }).click();
   await expect(page).toHaveURL(/\/compress-pdf\?maxSize=100000bytes$/);

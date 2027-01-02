@@ -78,7 +78,9 @@ function ToolPage() {
   if (language) return <LocalizedDirectory language={language}/>;
   const tool = TOOLS.find((t) => t.slug === slug);
   if (!tool) return null;
-  return <ToolShell tool={tool}>{renderTool(tool.slug, maxSize)}</ToolShell>;
+  return <ToolShell tool={tool} photoUploadLimit={tool.slug === "jpg-to-pdf" ? maxSize : undefined}>
+    {renderTool(tool.slug, maxSize)}
+  </ToolShell>;
 }
 
 function SeoSlugNotFound() {

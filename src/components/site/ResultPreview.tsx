@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { publishResult, useLastResult } from "@/lib/result-store";
 import { formatBytes } from "@/lib/download";
 import { DEFAULT_LOCAL_FILE_LIMIT, stageFiles } from "@/lib/pending-files";
-import { MAX_COMPRESSION_FILE_SIZE } from "@/lib/compression-target";
+import { MAX_COMPRESSION_FILE_SIZE, parseCompressionSize, readTargetBytes, uploadSizePresets } from "@/lib/compression-target";
 import { toast } from "sonner";
 
 const pdfActions = [
@@ -16,18 +16,22 @@ const pdfActions = [
   { slug: "rotate-pdf", label: "Open in Rotate PDF", maxSize: DEFAULT_LOCAL_FILE_LIMIT },
 ] as const;
 
-function PdfResultActions({ source, name, toolSlug }: { source: Blob; name: string; toolSlug: string }) {
+function PdfResultActions({ source, name, toolSlug, photoUploadLimit }: { source: Blob; name: string; toolSlug: string; photoUploadLimit?: string }) {
   const navigate = useNavigate();
   const t = useSiteStrings([
-    "Set in Compress PDF", "100 KB (100,000 bytes)", "200 KB (200,000 bytes)", "Under 1 MB (993,280 bytes)",
+    "Set in Compress PDF", ...uploadSizePresets.map(({ label }) => label),
     "The tool could not open. Please try again.",
   ]);
   const limitId = useId();
-  const [limit, setLimit] = useState("");
+  const [limit, setLimit] = useState(photoUploadLimit ?? "");
   const [opening, setOpening] = useState<string | null>(null);
   const navigating = useRef(false);
   const actions = pdfActions.filter(action => action.slug !== toolSlug && source.size <= action.maxSize);
   const canCompress = actions.some(action => action.slug === "compress-pdf");
+  const target = parseCompressionSize(limit);
+  const targetBytes = target && readTargetBytes(target.target, target.unit);
+  const customTarget = photoUploadLimit && !uploadSizePresets.some(preset => preset.value === photoUploadLimit)
+    ? parseCompressionSize(photoUploadLimit) : undefined;
 
   async function openTool(slug: (typeof pdfActions)[number]["slug"]) {
     if (navigating.current) return;
@@ -49,33 +53,37 @@ function PdfResultActions({ source, name, toolSlug }: { source: Blob; name: stri
     }
   }
 
-  if (!actions.length) return null;
+  if (!actions.length && !targetBytes) return null;
 
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-border px-4 py-4 sm:px-7">
-      {canCompress && <div className="min-w-0 flex-1 basis-56">
-        <label htmlFor={limitId} className="block text-sm font-medium"><SiteText source="Upload size limit" /></label>
-        <select id={limitId} value={limit} onChange={event => setLimit(event.target.value)} disabled={opening !== null}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm sm:max-w-xs">
-          <option value="">{t("Set in Compress PDF")}</option>
-          <option value="100000bytes">{t("100 KB (100,000 bytes)")}</option>
-          <option value="200000bytes">{t("200 KB (200,000 bytes)")}</option>
-          <option value="970KB">{t("Under 1 MB (993,280 bytes)")}</option>
-        </select>
+      {(canCompress || targetBytes) && <div className="min-w-0 flex-1 basis-56">
+        {canCompress && <>
+          <label htmlFor={limitId} className="block text-sm font-medium"><SiteText source="Upload size limit" /></label>
+          <select id={limitId} value={limit} onChange={event => setLimit(event.target.value)} disabled={opening !== null}
+            className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm sm:max-w-xs">
+            <option value="">{t("Set in Compress PDF")}</option>
+            {uploadSizePresets.map(({ value, label }) => <option key={value} value={value}>{t(label)}</option>)}
+            {customTarget && <option value={photoUploadLimit}>{customTarget.target} {customTarget.unit}</option>}
+          </select>
+        </>}
+        {!!targetBytes && <p role="status" className="mt-2 text-sm text-muted-foreground">
+          <SiteText source={source.size <= targetBytes ? "PDF meets the selected size limit." : "PDF exceeds the selected size limit."} />
+        </p>}
       </div>}
-      <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+      {!!actions.length && <div className="flex w-full flex-wrap gap-2 sm:w-auto">
         {actions.map(({ slug, label }) => (
           <Button key={slug} type="button" variant="outline" className="min-h-11 flex-1 sm:flex-none" disabled={opening !== null}
             onClick={() => void openTool(slug)}>
             <SiteText source={opening === slug ? "Opening tool…" : label} />
           </Button>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
 
-export function ResultPreview({ toolSlug }: { toolSlug: string }) {
+export function ResultPreview({ toolSlug, photoUploadLimit }: { toolSlug: string; photoUploadLimit?: string }) {
   const localized = useToolLanguage();
   const result = useLastResult();
 
@@ -123,7 +131,7 @@ export function ResultPreview({ toolSlug }: { toolSlug: string }) {
           </div>
 
           {result.pdfSource && (
-            <PdfResultActions key={result.url} source={result.pdfSource} name={result.name} toolSlug={toolSlug} />
+            <PdfResultActions key={`${result.url}:${photoUploadLimit ?? ""}`} source={result.pdfSource} name={result.name} toolSlug={toolSlug} photoUploadLimit={photoUploadLimit} />
           )}
           {/* Body */}
           <div className="grid w-full max-w-full grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_300px]">

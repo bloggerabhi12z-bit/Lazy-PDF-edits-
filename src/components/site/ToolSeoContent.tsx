@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Shield, Zap, HelpCircle } from "lucide-react"
 import type { ToolMeta } from "@/lib/tools-registry";
 import { getRelatedTools, getPopularTools } from "@/lib/tools-registry";
 import type { ToolSeo } from "@/lib/tool-seo";
+import { uploadSizePresets } from "@/lib/compression-target";
 
 const GUIDE_LINKS: Record<string, { slug: string; label: string }[]> = {
   metadata: [{ slug: "pdf-version-differences-explained", label: "PDF 1.4, 1.7 and 2.0 compatibility" }, {slug: "how-to-view-edit-pdf-metadata", label: "How to check PDF properties before sharing"}],
@@ -72,8 +73,8 @@ export function ToolSeoContent({ tool, seo }: Props) {
         <p className="mt-3 leading-relaxed text-muted-foreground">
           <SiteText source="Choose the limit shown on your upload form. Compress PDF accepts generated PDFs up to 50 MB. Check the output size and zoom in on small text, stamps and signatures before submitting." />
         </p>
-        <Link to="/$slug" params={{ slug: "compress-pdf" }} className="mt-4 inline-block font-medium text-signal underline underline-offset-4">
-          <SiteText source="Set a target in Compress PDF" />
+        <Link to="/blog/$slug" params={{ slug: "how-to-convert-jpg-images-to-pdf" }} hash="try-it-with-two-practice-photos" className="mt-4 inline-block font-medium text-signal underline underline-offset-4">
+          <SiteText source="Try the photo-to-PDF upload example" />
         </Link>
       </section>}
 
@@ -91,6 +92,14 @@ export function ToolSeoContent({ tool, seo }: Props) {
           ].map(([size, description]) => <div key={size} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{size}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground"><SiteText source={description}/></p></div>)}
         </div>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground"><SiteText source={"For searchable documents, start with structural optimization. For image-heavy files, stronger compression may help, but it can remove interactive features and blur small text. Keep the original."}/></p>
+        <ul aria-label="Set a compression target" className="mt-5 flex flex-wrap gap-2">
+          {uploadSizePresets.map(({ value, label }) => <li key={value}>
+            <Link to="/$slug" params={{ slug: "compress-pdf" }} search={{ maxSize: value }} hash="top"
+              className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium hover:border-signal">
+              <SiteText source={label} />
+            </Link>
+          </li>)}
+        </ul>
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm">
           <a href="#top" className="font-semibold text-signal underline underline-offset-4"><SiteText source={"Choose a target in the compressor"}/></a>
           <Link to="/blog/$slug" params={{ slug: "make-pdf-smaller-than-1mb" }} className="font-semibold text-signal underline underline-offset-4"><SiteText source="How to compress a PDF under 1 MB"/></Link>

@@ -147,7 +147,7 @@ const OVERRIDES: Record<string, OverrideFn> = {
   }),
   compress: (base) => ({
     h1: "Compress PDF Online — Reduce PDF Size in KB or MB",
-    metaTitle: "Compress PDF Online – Set a KB or MB Limit | LazyPDF",
+    metaTitle: "Compress PDF Online – 100 KB, 200 KB or 1 MB | LazyPDF",
     metaDescription: "Reduce PDF file size in your browser. Set a target such as 100 KB, 200 KB or 1 MB, then check the actual file size and readability before downloading.",
     intro: "Reduce PDF file size for email, applications or storage. Use the PDF upload check to compare the original and compressed file against the size limit on your application form. Check the page count, whether the file opens without a password and whether the pages checked contain selectable text. The checker and compressor run in your browser.",
     benefits: [
@@ -188,8 +188,8 @@ const OVERRIDES: Record<string, OverrideFn> = {
 function prioritySeo(tool: ToolMeta, base: ToolSeo): ToolSeo | undefined {
   const data: Record<string, {title:string; description:string; input:string; action:string; detail:string; faq: FaqItem[]; features:string[]}> = {
     "jpg-to-pdf": {
-      title: "Free JPG to PDF Converter – Combine Photos | LazyPDF",
-      description: "Combine JPG photos into one PDF. Reorder pages, choose A4 or Letter, and check the file size before downloading. Free, with no account or upload.",
+      title: "JPG to PDF Converter – Combine Photos Online | LazyPDF",
+      description: "Convert JPG or JPEG photos to one PDF for free. Reorder images, choose A4 or Letter, and check whether the PDF fits your upload limit before downloading.",
       input: "Choose one or more JPG or JPEG images.",
       action: "Use the up and down arrows to arrange the pages. Choose Original image size, A4, or US Letter, then select Create PDF.",
       detail: "Combine JPG or JPEG photos into one PDF, with one photo per page. Choose Original image size to keep each photo's proportions, or A4 or US Letter for standard sheet sizes. A4 and US Letter automatically orient each sheet to match its photo and allow you to add margins. The converter runs in your browser and embeds the JPEGs without re-encoding them.",

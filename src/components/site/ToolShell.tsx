@@ -16,19 +16,22 @@ import { trackToolEvent } from "@/lib/privacy-consent";
 import { ToolFileDestinationContext } from "@/lib/pending-files";
 import { useToolLanguage } from "@/lib/use-tool-language";
 import { legacyNetlifyEnabled } from "@/lib/deployment-features";
+import { parseCompressionSize, readTargetBytes } from "@/lib/compression-target";
 
-function DeferredResultPreview({ toolSlug }: { toolSlug: string }) {
+function DeferredResultPreview({ toolSlug, photoUploadLimit }: { toolSlug: string; photoUploadLimit?: string }) {
   const result = useLastResult();
   if (!result) return null;
-  return <Suspense fallback={<div className="mt-6 rounded-xl border border-border bg-card p-4" role="status"><p className="text-sm"><SiteText source={"Your file is ready. Preparing preview…"}/></p><a className="mt-2 inline-flex min-h-11 items-center font-semibold text-signal underline" href={result.url} download={result.name}><SiteText source={"Download file"}/></a></div>}><ResultPreview toolSlug={toolSlug} /></Suspense>;
+  return <Suspense fallback={<div className="mt-6 rounded-xl border border-border bg-card p-4" role="status"><p className="text-sm"><SiteText source={"Your file is ready. Preparing preview…"}/></p><a className="mt-2 inline-flex min-h-11 items-center font-semibold text-signal underline" href={result.url} download={result.name}><SiteText source={"Download file"}/></a></div>}><ResultPreview toolSlug={toolSlug} photoUploadLimit={photoUploadLimit} /></Suspense>;
 }
 
 export function ToolShell({
   tool,
   children,
+  photoUploadLimit,
 }: {
   tool: ToolMeta;
   children: ReactNode;
+  photoUploadLimit?: string;
 }) {
   useEffect(() => {
     publishResult(null);
@@ -51,6 +54,8 @@ export function ToolShell({
     );
   }
   const seo = getToolSeo(tool);
+  const photoTarget = parseCompressionSize(photoUploadLimit);
+  const photoTargetBytes = photoTarget && readTargetBytes(photoTarget.target, photoTarget.unit);
   const serverAssisted = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].includes(tool.slug);
 
   return (
@@ -85,6 +90,9 @@ export function ToolShell({
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               <SiteText source={tool.description}/>
             </p>
+            {!!photoTargetBytes && <p className="mt-2 text-sm font-medium">
+              <SiteText source="Selected upload limit" /> · {photoTargetBytes.toLocaleString("en-US")} <SiteText source="bytes" />
+            </p>}
           </div>
         </header>
 
@@ -99,7 +107,7 @@ export function ToolShell({
 
         <div onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest("a[download]")) trackToolEvent("tool_download_clicked", tool.slug);
-        }}><DeferredResultPreview toolSlug={tool.seoSlug} /></div>
+        }}><DeferredResultPreview toolSlug={tool.seoSlug} photoUploadLimit={photoUploadLimit} /></div>
 
         <InlineAnalyticsConsent className="mx-auto mt-4 max-w-3xl" />
         <ToolSeoContent tool={tool} seo={seo} />

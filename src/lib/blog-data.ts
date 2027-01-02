@@ -202,7 +202,7 @@ export const POSTS: BlogPost[] = [
     tags: ["compress pdf","100 kb","200 kb","upload limit"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-12-16",
-    updatedAt: "2026-12-30",
+    updatedAt: "2027-01-02",
     content: `A portal with a maximum of 100 KB or 200 KB may reject a readable document. The right compression method depends on whether the file contains selectable text or photographed pages.
 
 ## Confirm the actual limit
@@ -216,6 +216,10 @@ Open Compress PDF with a [100,000-byte target](/compress-pdf?maxSize=100000bytes
 ## If the file contains photos or scans
 
 Try stronger image compression only if the output remains readable. Inspect the smallest numbers, stamps, signatures and QR codes if present. Return to the original and use a less aggressive setting when necessary. For a resume, simplify decorative images in the source document and export selectable text rather than rasterizing it.
+
+## Worked example with two photos
+
+I combined the two [practice photos](/blog/how-to-convert-jpg-images-to-pdf#try-it-with-two-practice-photos) on A4 in LazyPDF. The original PDF was **196,972 bytes** and already fit a 200,000-byte cap. For a stricter cap, I applied a **100,000-byte target** with image-only output enabled. The result was **33,652 bytes**, with both A4 pages intact. I checked the application reference and expense total in the exported copy. This result is from one Chromium run on January 2, 2027. Try the [same JPG workflow with the 100 KB target selected](/jpg-to-pdf?maxSize=100000bytes).
 
 ## Worked size calculations
 
@@ -433,8 +437,10 @@ Protect PDF processes the selected document locally. Review our [privacy policy]
     tags: ["jpg to pdf", "convert images", "images to pdf"],
     authorSlug: "lazy-pdf-team",
     publishedAt: "2026-08-01",
-    updatedAt: "2026-12-30",
+    updatedAt: "2027-01-02",
     content: `A single PDF is easier to submit than a collection of image attachments. The order and quality of your photos matter more than the conversion itself.
+
+If your form gives an exact cap, open JPG to PDF with the [100 KB upload limit selected](/jpg-to-pdf?maxSize=100000bytes) or the [200 KB upload limit selected](/jpg-to-pdf?maxSize=200000bytes). The file preview tells you whether the PDF fits. If it needs compression, the same target and PDF carry over to Compress PDF.
 
 ## Prepare your images
 
@@ -460,12 +466,12 @@ If the result is too large, choose the upload size limit in the preview and sele
 ## Try it with two practice photos
 
 1. Save the [practice application JPG](/samples/practice-application-photo.jpg) and [practice expense JPG](/samples/practice-expense-photo.jpg). Both contain fictional information.
-2. Add both JPGs to [JPG to PDF](/jpg-to-pdf). Put the application first and the expense table second, choose **A4**, and select **Create PDF**.
-3. In the result, choose **100 KB (100,000 bytes)** and select **Open in Compress PDF**. The compressor shows the file size and requested limit before you start.
+2. Open [JPG to PDF with the 100 KB limit](/jpg-to-pdf?maxSize=100000bytes). Add both images, put the application first, choose **A4**, and select **Create PDF**.
+3. The result shows the selected **100 KB (100,000 bytes)** limit. If the file exceeds it, select **Open in Compress PDF** to continue with the same PDF and limit.
 4. Enable **Allow image-only output for additional savings** and select **Compress PDF**. Check the exact output size before downloading.
 5. Confirm that the output still has two pages in order. Zoom in and read the application reference **DEMO-2026-001** and the expense total **100.50**. If the result misses the size limit or is hard to read, keep the original and retry with a target allowed by your upload form.
 
-This is a practice limit. Use the specific file-size and readability requirements for your real submission. See [LazyPDF Labs](/blog/lazypdf-labs-practice-files) for the original PDF files.`
+In a January 2, 2027 Chromium test, the two-photo PDF went from **196,972 bytes** to **33,652 bytes** under the 100,000-byte cap. Both pages retained their A4 dimensions and the example reference and total were readable. The uncompressed PDF already fit a 200,000-byte cap. Use the file-size and readability requirements for your own submission. See [LazyPDF Labs](/blog/lazypdf-labs-practice-files) for the original PDFs.`
   },
   {
     slug: "how-to-convert-pdf-to-word",

@@ -1,4 +1,9 @@
 export const MAX_COMPRESSION_FILE_SIZE = 50 * 1024 * 1024;
+export const uploadSizePresets = [
+  { value: "100000bytes", label: "100 KB (100,000 bytes)" },
+  { value: "200000bytes", label: "200 KB (200,000 bytes)" },
+  { value: "970KB", label: "Under 1 MB (993,280 bytes)" },
+] as const;
 export const sizeUnits = { KB: 1024, MB: 1024 * 1024, bytes: 1 };
 export type SizeUnit = keyof typeof sizeUnits;
 

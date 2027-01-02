@@ -5,7 +5,7 @@ import { getToolSeo } from "../src/lib/tool-seo.ts";
 const tool = { slug: "compress", name: "Compress PDF", keywords: ["compress pdf"], description: "Reduce PDF size." };
 test("compression SEO survives generic overrides", () => {
   const seo = getToolSeo(tool);
-  assert.match(seo.metaTitle, /set a KB or MB limit/i);
+  assert.match(seo.metaTitle, /100 KB, 200 KB or 1 MB/);
   assert.match(seo.metaDescription, /set a target/i);
   assert.match(seo.h1, /KB or MB/);
   assert.ok(seo.useCases.some(item => item.title.includes("Resumes")));
